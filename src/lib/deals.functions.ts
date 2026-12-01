@@ -5,11 +5,19 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   categoryInputSchema,
+  HOMEPAGE_SECTION_KEYS,
+  homepageSectionsUpdateSchema,
   normalizeCardStyle,
   productInputSchema,
+  retailerInputSchema,
+  slugifyProduct,
   voteInputSchema,
   type CategoryItem,
+  type HomepageSectionItem,
+  type HomepageSectionKey,
+  type PriceHistoryEntry,
   type ProductItem,
+  type RetailerItem,
 } from "./deals-logic";
 
 function createPublicServerSupabase() {
@@ -52,7 +60,9 @@ function mapCategory(row: Database["public"]["Tables"]["categories"]["Row"]): Ca
 function mapProduct(row: Database["public"]["Tables"]["products"]["Row"]): ProductItem {
   return {
     id: row.id,
+    slug: row.slug,
     category_id: row.category_id,
+    retailer_id: row.retailer_id,
     title: row.title,
     short_description: row.short_description,
     full_description: row.full_description,
@@ -65,15 +75,51 @@ function mapProduct(row: Database["public"]["Tables"]["products"]["Row"]): Produ
     gallery_images: row.gallery_images ?? [],
     thumbs_up: row.thumbs_up,
     thumbs_down: row.thumbs_down,
+    view_count: row.view_count,
+    click_count: row.click_count,
+    is_featured: row.is_featured,
+    is_trending: row.is_trending,
+    is_editors_pick: row.is_editors_pick,
+    promo_starts_at: row.promo_starts_at,
+    promo_ends_at: row.promo_ends_at,
     sort_order: row.sort_order,
     is_published: row.is_published,
     created_at: row.created_at,
   };
 }
 
+function mapRetailer(row: Database["public"]["Tables"]["retailers"]["Row"]): RetailerItem {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    website_url: row.website_url,
+    affiliate_program: row.affiliate_program,
+    notes: row.notes,
+    is_active: row.is_active,
+    created_at: row.created_at,
+  };
+}
+
+function mapSection(
+  row: Database["public"]["Tables"]["homepage_sections"]["Row"],
+): HomepageSectionItem {
+  const key = (HOMEPAGE_SECTION_KEYS as readonly string[]).includes(row.section_key)
+    ? (row.section_key as HomepageSectionKey)
+    : "category_blocks";
+  return {
+    id: row.id,
+    section_key: key,
+    title: row.title,
+    subtitle: row.subtitle,
+    is_visible: row.is_visible,
+    sort_order: row.sort_order,
+  };
+}
+
 export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = createPublicServerSupabase();
-  const [catRes, prodRes] = await Promise.all([
+  const [catRes, prodRes, retRes, secRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
     supabase
       .from("products")
@@ -81,15 +127,115 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
       .eq("is_published", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false }),
+    supabase.from("retailers").select("*").eq("is_active", true).order("name", { ascending: true }),
+    supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
   ]);
 
   if (catRes.error) throw new Error(catRes.error.message);
   if (prodRes.error) throw new Error(prodRes.error.message);
+  if (retRes.error) throw new Error(retRes.error.message);
+  if (secRes.error) throw new Error(secRes.error.message);
 
   return {
     categories: (catRes.data ?? []).map(mapCategory),
     products: (prodRes.data ?? []).map(mapProduct),
+    retailers: (retRes.data ?? []).map(mapRetailer),
+    homepageSections: (secRes.data ?? []).map(mapSection),
   };
+});
+
+export const getProductBySlugFn = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ slug: z.string().trim().min(1).max(160) }).parse(input))
+  .handler(async ({ data }) => {
+    const supabase = createPublicServerSupabase();
+    const { data: prodRow, error: prodErr } = await supabase
+      .from("products")
+      .select("*")
+      .eq("slug", data.slug)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (prodErr) throw new Error(prodErr.message);
+    if (!prodRow) return null;
+
+    const product = mapProduct(prodRow);
+
+    const [catRes, retRes, relatedRes, historyRes] = await Promise.all([
+      supabase.from("categories").select("*").eq("id", product.category_id).maybeSingle(),
+      product.retailer_id
+        ? supabase.from("retailers").select("*").eq("id", product.retailer_id).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      supabase
+        .from("products")
+        .select("*")
+        .eq("category_id", product.category_id)
+        .eq("is_published", true)
+        .neq("id", product.id)
+        .order("thumbs_up", { ascending: false })
+        .limit(4),
+      supabase
+        .from("product_price_history")
+        .select("id, price_display, original_price_display, price_cents, recorded_at")
+        .eq("product_id", product.id)
+        .order("recorded_at", { ascending: true }),
+    ]);
+
+    if (catRes.error) throw new Error(catRes.error.message);
+    if (relatedRes.error) throw new Error(relatedRes.error.message);
+    if (historyRes.error) throw new Error(historyRes.error.message);
+
+    const priceHistory: PriceHistoryEntry[] = (historyRes.data ?? []).map((h) => ({
+      id: h.id,
+      price_display: h.price_display,
+      original_price_display: h.original_price_display,
+      price_cents: h.price_cents,
+      recorded_at: h.recorded_at,
+    }));
+
+    return {
+      product,
+      category: catRes.data ? mapCategory(catRes.data) : null,
+      retailer: retRes.data ? mapRetailer(retRes.data) : null,
+      relatedProducts: (relatedRes.data ?? []).map(mapProduct),
+      priceHistory,
+    };
+  });
+
+export const recordProductViewFn = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        productId: z.string().uuid(),
+        voterKey: z.string().trim().min(8).max(128),
+        referrer: z.string().max(500).optional(),
+        sourceTag: z.string().max(64).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const supabase = createPublicServerSupabase();
+    const { data: viewCount, error } = await supabase.rpc("record_product_view", {
+      p_product_id: data.productId,
+      p_voter_key: data.voterKey,
+      ...(data.referrer ? { p_referrer: data.referrer } : {}),
+      ...(data.sourceTag ? { p_source_tag: data.sourceTag } : {}),
+    });
+    if (error) throw new Error(error.message);
+    return { viewCount: typeof viewCount === "number" ? viewCount : 0 };
+  });
+
+export const getPublicSiteSettingsFn = createServerFn({ method: "GET" }).handler(async () => {
+  const supabase = createPublicServerSupabase();
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key, value")
+    .eq("is_public", true);
+  if (error) throw new Error(error.message);
+  const map: Record<string, unknown> = {};
+  for (const row of data ?? []) {
+    map[row.key] = row.value;
+  }
+  return map;
 });
 
 export const getVoterVotesFn = createServerFn({ method: "POST" })
@@ -141,26 +287,39 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
     const email = typeof context.claims.email === "string" ? context.claims.email : "";
 
     if (!isAdmin) {
-      return { isAdmin: false, email, categories: [] as CategoryItem[], products: [] as ProductItem[] };
+      return {
+        isAdmin: false,
+        email,
+        categories: [] as CategoryItem[],
+        products: [] as ProductItem[],
+        retailers: [] as RetailerItem[],
+        homepageSections: [] as HomepageSectionItem[],
+      };
     }
 
-    const [catRes, prodRes] = await Promise.all([
+    const [catRes, prodRes, retRes, secRes] = await Promise.all([
       context.supabase.from("categories").select("*").order("sort_order", { ascending: true }),
       context.supabase
         .from("products")
         .select("*")
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false }),
+      context.supabase.from("retailers").select("*").order("name", { ascending: true }),
+      context.supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
     ]);
 
     if (catRes.error) throw new Error(catRes.error.message);
     if (prodRes.error) throw new Error(prodRes.error.message);
+    if (retRes.error) throw new Error(retRes.error.message);
+    if (secRes.error) throw new Error(secRes.error.message);
 
     return {
       isAdmin: true,
       email,
       categories: (catRes.data ?? []).map(mapCategory),
       products: (prodRes.data ?? []).map(mapProduct),
+      retailers: (retRes.data ?? []).map(mapRetailer),
+      homepageSections: (secRes.data ?? []).map(mapSection),
     };
   });
 
@@ -174,8 +333,14 @@ export const upsertProductFn = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Forbidden: Admin access required");
 
+    const computedSlug =
+      data.slug && data.slug.length > 0
+        ? data.slug
+        : `${slugifyProduct(data.title)}-${Math.random().toString(36).slice(2, 6)}`;
+
     const payload = {
       category_id: data.category_id,
+      retailer_id: data.retailer_id || null,
       title: data.title,
       short_description: data.short_description,
       full_description: data.full_description,
@@ -188,12 +353,18 @@ export const upsertProductFn = createServerFn({ method: "POST" })
       gallery_images: data.gallery_images,
       sort_order: data.sort_order,
       is_published: data.is_published,
+      is_featured: data.is_featured,
+      is_trending: data.is_trending,
+      is_editors_pick: data.is_editors_pick,
+      promo_starts_at: data.promo_starts_at || null,
+      promo_ends_at: data.promo_ends_at || null,
     };
 
     if (data.id) {
+      const updatePayload = data.slug && data.slug.length > 0 ? { ...payload, slug: data.slug } : payload;
       const { data: updated, error } = await context.supabase
         .from("products")
-        .update(payload)
+        .update(updatePayload)
         .eq("id", data.id)
         .select("*")
         .single();
@@ -203,7 +374,7 @@ export const upsertProductFn = createServerFn({ method: "POST" })
 
     const { data: created, error } = await context.supabase
       .from("products")
-      .insert(payload)
+      .insert({ ...payload, slug: computedSlug })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
@@ -276,4 +447,89 @@ export const deleteCategoryFn = createServerFn({ method: "POST" })
     const { error } = await context.supabase.from("categories").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { deletedId: data.id };
+  });
+
+export const upsertRetailerFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => retailerInputSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden: Admin access required");
+
+    const payload = {
+      name: data.name,
+      slug: data.slug,
+      website_url: data.website_url && data.website_url.length > 0 ? data.website_url : null,
+      affiliate_program: data.affiliate_program,
+      notes: data.notes,
+      is_active: data.is_active,
+    };
+
+    if (data.id) {
+      const { data: updated, error } = await context.supabase
+        .from("retailers")
+        .update(payload)
+        .eq("id", data.id)
+        .select("*")
+        .single();
+      if (error) throw new Error(error.message);
+      return mapRetailer(updated);
+    }
+
+    const { data: created, error } = await context.supabase
+      .from("retailers")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return mapRetailer(created);
+  });
+
+export const deleteRetailerFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden: Admin access required");
+
+    const { error } = await context.supabase.from("retailers").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { deletedId: data.id };
+  });
+
+export const saveHomepageSectionsFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => homepageSectionsUpdateSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden: Admin access required");
+
+    for (const item of data) {
+      const { error } = await context.supabase
+        .from("homepage_sections")
+        .update({
+          title: item.title,
+          subtitle: item.subtitle,
+          is_visible: item.is_visible,
+          sort_order: item.sort_order,
+        })
+        .eq("id", item.id);
+      if (error) throw new Error(error.message);
+    }
+
+    const { data: refreshed, error } = await context.supabase
+      .from("homepage_sections")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (refreshed ?? []).map(mapSection);
   });

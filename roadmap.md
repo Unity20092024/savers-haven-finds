@@ -1,10 +1,19 @@
-# Savers Haven Roadmap
+# Savers Haven — Master 6-Phase Roadmap
 
-- [ ] Enable auth providers (Email/Password, Google, Lovable) and create `product-images` storage bucket
-- [ ] Run database migration for `user_roles`, `categories`, `products`, `product_votes`, admin auto-role trigger for verified `mplsmntowers@gmail.com`, voting RPC, RLS policies, and initial 16 deals across 2 styled categories
-- [ ] Generate cohesive Neo-Brutalist studio product imagery in `src/assets/products/`
-- [ ] Build Neo-Brutalist design system in `src/styles.css` and fonts/metadata in `src/routes/__root.tsx`
-- [ ] Build server functions for catalog, voting, and admin CRUD (`src/lib/deals.functions.ts`)
-- [ ] Build storefront (`src/routes/index.tsx`) with 4-per-row grid, distinct category card styles every 8 cards, live thumbs up/down voting (numbers above thumbs), BUY HERE affiliate links, and multi-image product detail popout
-- [ ] Build Auth (`/auth`, `/reset-password`) and protected Admin Dashboard (`/_authenticated/admin`) with image upload, product CRUD, and category management
-- [ ] Add unit tests for voting/chunking/validation rules, verify in browser with Playwright, and commit changes
+## Active: Phase 1 — Discovery Pages, Retailers, Product Pages & Tracking
+- [ ] Additive DB migration (`retailers`, `product_clicks`, `product_views`, `homepage_sections`, `site_settings`, `product_price_history`, `products` additive columns + slug backfill + tracking RPCs)
+- [ ] Shared Neo-Brutalist Header (with mobile menu + search bar) & Footer
+- [ ] Server functions & pure logic for discovery, filters, search, views, retailers, homepage sections
+- [ ] Server route `/go/$slug` for validated outbound affiliate click tracking & redirect
+- [ ] Storefront routes: expanded `/`, `/deals`, `/deals/$slug`, `/categories`, `/categories/$slug`, `/trending`, `/today`, `/featured`, `/search`
+- [ ] Info/Legal pages: `/about`, `/contact`, `/privacy`, `/terms`, `/affiliate-disclosure`
+- [ ] Product popout "View full page" link + view tracking
+- [ ] Admin Dashboard Phase 1 upgrades: Retailers tab, Homepage Sections tab, Product flags/retailer/promo fields, real clicks & views counts
+- [ ] Unit tests + Desktop (1280px) & Mobile (390px) Playwright verification + row-count verification + security scan + clean build + STOP for user review
+
+## Upcoming Phases (Do NOT start until approved)
+- [ ] Phase 2 — Public Member Accounts, Profiles, Favorites/Wishlists, Product Discussions & Reactions, Deal Submissions
+- [ ] Phase 3 — "SHARE THE FIND" Viral Sharing, 1200x630 SSR Social Previews & Sharing Analytics
+- [ ] Phase 4 — Editorial Articles CMS & Technical SEO (Sitemap, JSON-LD, AdSense controls)
+- [ ] Phase 5 — Community Discussions, Polls, Quizzes, Challenges, Gamification & Email Notifications
+- [ ] Phase 6 — Expanded Admin Control Center & Real Analytics

@@ -44,6 +44,154 @@ export type Database = {
         }
         Relationships: []
       }
+      homepage_sections: {
+        Row: {
+          created_at: string
+          id: string
+          is_visible: boolean
+          section_key: string
+          sort_order: number
+          subtitle: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          section_key: string
+          sort_order?: number
+          subtitle?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          section_key?: string
+          sort_order?: number
+          subtitle?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      product_clicks: {
+        Row: {
+          clicked_at: string
+          id: string
+          product_id: string
+          referrer: string | null
+          retailer_id: string | null
+          source_tag: string | null
+          voter_key: string | null
+        }
+        Insert: {
+          clicked_at?: string
+          id?: string
+          product_id: string
+          referrer?: string | null
+          retailer_id?: string | null
+          source_tag?: string | null
+          voter_key?: string | null
+        }
+        Update: {
+          clicked_at?: string
+          id?: string
+          product_id?: string
+          referrer?: string | null
+          retailer_id?: string | null
+          source_tag?: string | null
+          voter_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_clicks_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_clicks_retailer_id_fkey"
+            columns: ["retailer_id"]
+            isOneToOne: false
+            referencedRelation: "retailers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_price_history: {
+        Row: {
+          id: string
+          original_price_display: string | null
+          price_cents: number | null
+          price_display: string
+          product_id: string
+          recorded_at: string
+        }
+        Insert: {
+          id?: string
+          original_price_display?: string | null
+          price_cents?: number | null
+          price_display: string
+          product_id: string
+          recorded_at?: string
+        }
+        Update: {
+          id?: string
+          original_price_display?: string | null
+          price_cents?: number | null
+          price_display?: string
+          product_id?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_price_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_views: {
+        Row: {
+          id: string
+          product_id: string
+          referrer: string | null
+          source_tag: string | null
+          viewed_at: string
+          voter_key: string
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          referrer?: string | null
+          source_tag?: string | null
+          viewed_at?: string
+          voter_key: string
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          referrer?: string | null
+          source_tag?: string | null
+          viewed_at?: string
+          voter_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_views_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_votes: {
         Row: {
           created_at: string
@@ -81,61 +229,88 @@ export type Database = {
           affiliate_url: string
           badge_text: string | null
           category_id: string
+          click_count: number
           created_at: string
           full_description: string
           gallery_images: string[]
           id: string
+          is_editors_pick: boolean
+          is_featured: boolean
           is_published: boolean
+          is_trending: boolean
           merchant_name: string
           original_price_display: string | null
           price_display: string
           primary_image_url: string
+          promo_ends_at: string | null
+          promo_starts_at: string | null
+          retailer_id: string | null
           short_description: string
+          slug: string
           sort_order: number
           thumbs_down: number
           thumbs_up: number
           title: string
           updated_at: string
+          view_count: number
         }
         Insert: {
           affiliate_url: string
           badge_text?: string | null
           category_id: string
+          click_count?: number
           created_at?: string
           full_description: string
           gallery_images?: string[]
           id?: string
+          is_editors_pick?: boolean
+          is_featured?: boolean
           is_published?: boolean
+          is_trending?: boolean
           merchant_name?: string
           original_price_display?: string | null
           price_display: string
           primary_image_url: string
+          promo_ends_at?: string | null
+          promo_starts_at?: string | null
+          retailer_id?: string | null
           short_description: string
+          slug: string
           sort_order?: number
           thumbs_down?: number
           thumbs_up?: number
           title: string
           updated_at?: string
+          view_count?: number
         }
         Update: {
           affiliate_url?: string
           badge_text?: string | null
           category_id?: string
+          click_count?: number
           created_at?: string
           full_description?: string
           gallery_images?: string[]
           id?: string
+          is_editors_pick?: boolean
+          is_featured?: boolean
           is_published?: boolean
+          is_trending?: boolean
           merchant_name?: string
           original_price_display?: string | null
           price_display?: string
           primary_image_url?: string
+          promo_ends_at?: string | null
+          promo_starts_at?: string | null
+          retailer_id?: string | null
           short_description?: string
+          slug?: string
           sort_order?: number
           thumbs_down?: number
           thumbs_up?: number
           title?: string
           updated_at?: string
+          view_count?: number
         }
         Relationships: [
           {
@@ -145,7 +320,71 @@ export type Database = {
             referencedRelation: "categories"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "products_retailer_id_fkey"
+            columns: ["retailer_id"]
+            isOneToOne: false
+            referencedRelation: "retailers"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      retailers: {
+        Row: {
+          affiliate_program: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string
+          slug: string
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          affiliate_program?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string
+          slug: string
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          affiliate_program?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string
+          slug?: string
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          is_public: boolean
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          is_public?: boolean
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          is_public?: boolean
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -194,6 +433,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      record_product_click: {
+        Args: {
+          p_referrer?: string
+          p_slug: string
+          p_source_tag?: string
+          p_voter_key?: string
+        }
+        Returns: {
+          affiliate_url: string
+          product_id: string
+        }[]
+      }
+      record_product_view: {
+        Args: {
+          p_product_id: string
+          p_referrer?: string
+          p_source_tag?: string
+          p_voter_key: string
+        }
+        Returns: number
       }
     }
     Enums: {
