@@ -27,11 +27,12 @@ Enable the Google provider with a Google Web OAuth client. Register the callback
 
 The Phase 0 Worker is named **savers-haven** in wrangler.jsonc. Use its workers.dev URL for staging and keep the public domain on the existing release until cutover is approved.
 
-1. In Cloudflare, open **Workers & Pages → Create application → Import a repository**. Connect GitHub and grant access to **Unity20092024/savers-haven-finds** only.
-2. On the connection form, set the Worker name to **savers-haven**, the Git branch to **codex/phase-0-independence**, and the root directory to the repository root. Set the build command to **npm run build** and the deploy command to **npx wrangler deploy**. Disable builds for other branches. Check the branch before deploying.
-3. Under **Settings → Build → Build variables and secrets**, add **NODE_VERSION** with value **24**, **VITE_SUPABASE_URL** with the independent project's URL, and **VITE_SUPABASE_PUBLISHABLE_KEY** with its publishable key. These variables are embedded in the build.
-4. Under **Settings → Variables and Secrets**, add **SUPABASE_SECRET_KEY** as a **Secret** with a current server key from the independent project. Keep this value out of build variables, Vite variables, and Git. Deploy the configuration and copy the **workers.dev** URL from the Worker dashboard.
-5. In the same Supabase project's **Authentication → URL Configuration**, allow the staging URL's exact **/auth** and **/reset-password** paths. Verify sign-in, password recovery, uploads, storefront rendering, and outbound redirects on staging before switching public traffic.
+1. In Cloudflare **Workers & Pages**, open the **savers-haven** Worker. If it does not exist and the repository import flow only offers the default branch, create a Worker named **savers-haven** using the Hello World template first. This reserves the staging Worker without building the GitHub default branch.
+2. In the Worker's **Settings → Build**, connect GitHub if needed and grant access to **Unity20092024/savers-haven-finds** only. Use the repository root, set the build command to **npm run build**, and set the deploy command to **npx wrangler deploy**.
+3. After connecting the repository, go to **Settings → Build → Branch control**. Set **Production branch** to **codex/phase-0-independence** and turn off **Enable Preview Builds**. The selected branch controls deployment to this staging Worker. Leave the public domain on its existing deployment.
+4. Under **Settings → Build → Build variables and secrets**, add **NODE_VERSION** with value **24**, **VITE_SUPABASE_URL** with the independent project's URL, and **VITE_SUPABASE_PUBLISHABLE_KEY** with its publishable key. These variables are embedded in the build.
+5. Under **Settings → Variables and Secrets**, add **SUPABASE_SECRET_KEY** as a **Secret** with a current server key from the independent project. Keep this value out of build variables, Vite variables, and Git. A push to the selected branch triggers the app build. Copy the **workers.dev** URL from the Worker dashboard.
+6. In the same Supabase project's **Authentication → URL Configuration**, allow the staging URL's exact **/auth** and **/reset-password** paths. Verify sign-in, password recovery, uploads, storefront rendering, and outbound redirects on staging before switching public traffic.
 
 For local checks, run npm run typecheck, npm run lint, npm test, and npm run build. Run npx supabase test db on a disposable local stack. Worker packaging can be checked with npx wrangler deploy --dry-run from a built checkout.
 
