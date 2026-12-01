@@ -1,6 +1,6 @@
 # Phase 1 Plan — Discovery Pages, Retailers, Product Pages and Click/View Tracking
 
-The full six-phase roadmap is saved as the approved blueprint. This plan covers Phase 1 only.
+The six-phase roadmap you approved is still the blueprint. This plan covers Phase 1 only, and I will save the full roadmap in the project when work starts.
 
 ## Checks Before Any Change (done, no changes made)
 
