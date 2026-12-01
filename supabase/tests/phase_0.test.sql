@@ -2,7 +2,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions, pg_catalog;
 
-SELECT plan(22);
+SELECT plan(23);
 
 SELECT is(
   (SELECT count(*) FROM pg_tables WHERE schemaname = 'public'
@@ -18,6 +18,7 @@ SELECT ok(has_function_privilege('service_role', 'record_product_click(text,text
 SELECT ok(NOT has_function_privilege('anon', 'cast_product_vote(uuid,text,text)', 'execute'), 'Guests use the app server for votes');
 SELECT ok(NOT has_function_privilege('authenticated', 'record_product_view(uuid,text,text,text)', 'execute'), 'User sessions cannot call the raw view RPC');
 SELECT ok(NOT has_table_privilege('authenticated', 'public.user_roles', 'insert'), 'User sessions cannot grant roles');
+SELECT is((SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = 'public.has_role(uuid,public.app_role)'::regprocedure), false, 'Role lookups run with caller privileges');
 
 INSERT INTO auth.users (id, email, email_confirmed_at)
 VALUES ('00000000-0000-4000-8000-000000000001', 'phase0-admin@example.test', now()),
