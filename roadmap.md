@@ -1,6 +1,11 @@
 # Savers Haven — Master 6-Phase Roadmap
 
-## Active: Phase 1 — Discovery Pages, Retailers, Product Pages & Tracking
+## Active: Phase 0 — Independent infrastructure
+
+- [ ] Verify catalog restoration, independent Supabase Auth and storage, and a Cloudflare Workers build.
+- [ ] Review the Phase 0 pull request and test report before switching traffic or starting Phase 1.
+
+## Approved next: Phase 1 — Discovery Pages, Retailers, Product Pages & Tracking
 - [ ] Additive DB migration (`retailers`, `product_clicks`, `product_views`, `homepage_sections`, `site_settings`, `product_price_history`, `products` additive columns + slug backfill + tracking RPCs)
 - [ ] Shared Neo-Brutalist Header (with mobile menu + search bar) & Footer
 - [ ] Server functions & pure logic for discovery, filters, search, views, retailers, homepage sections

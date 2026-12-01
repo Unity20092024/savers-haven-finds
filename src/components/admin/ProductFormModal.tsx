@@ -14,7 +14,7 @@ import {
   type ProductInput,
   type ProductItem,
 } from "@/lib/deals-logic";
-import { resolveProductImage } from "@/lib/product-images";
+import { AdminProductImage } from "@/components/admin/AdminProductImage";
 
 interface ProductFormModalProps {
   open: boolean;
@@ -93,8 +93,10 @@ export function ProductFormModal({
     try {
       const uploadedRefs: string[] = [];
       for (const file of files) {
-        if (!file.type.startsWith("image/")) {
-          toast.error(`${file.name} is not an image file.`);
+        if (
+          !["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"].includes(file.type)
+        ) {
+          toast.error(`${file.name} is not a supported image file.`);
           continue;
         }
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -147,7 +149,17 @@ export function ProductFormModal({
     const parsedOrder = Number.parseInt(sortOrder, 10);
 
     const candidate = {
-      ...(product ? { id: product.id } : {}),
+      ...(product
+        ? {
+            id: product.id,
+            retailer_id: product.retailer_id,
+            is_featured: product.is_featured,
+            is_trending: product.is_trending,
+            is_editors_pick: product.is_editors_pick,
+            promo_starts_at: product.promo_starts_at,
+            promo_ends_at: product.promo_ends_at,
+          }
+        : {}),
       category_id: categoryId,
       title,
       short_description: shortDescription,
@@ -384,8 +396,8 @@ export function ProductFormModal({
                 {images.map((ref, idx) => (
                   <div key={`${ref}-${idx}`} className="bg-paper p-1.5 brutal-border">
                     <div className="relative aspect-square overflow-hidden border-2 border-ink">
-                      <img
-                        src={resolveProductImage(ref)}
+                      <AdminProductImage
+                        reference={ref}
                         alt={`Product upload ${idx + 1}`}
                         className="h-full w-full object-cover"
                       />
@@ -444,11 +456,7 @@ export function ProductFormModal({
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                variant="brutalYellow"
-                disabled={isSaving || isUploading}
-              >
+              <Button type="submit" variant="brutalYellow" disabled={isSaving || isUploading}>
                 {isSaving ? "Saving..." : product ? "Save Changes" : "Publish Deal"}
               </Button>
             </div>

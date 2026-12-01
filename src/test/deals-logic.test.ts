@@ -13,7 +13,9 @@ import {
 function makeProduct(id: number, categoryId: string): ProductItem {
   return {
     id: `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`,
+    slug: "deal-" + id,
     category_id: categoryId,
+    retailer_id: null,
     title: `Deal ${id}`,
     short_description: "Short card description for deal.",
     full_description: "Detailed popout description for this affiliate deal.",
@@ -26,6 +28,13 @@ function makeProduct(id: number, categoryId: string): ProductItem {
     gallery_images: ["asset:mech-keyboard"],
     thumbs_up: 10,
     thumbs_down: 2,
+    view_count: 0,
+    click_count: 0,
+    is_featured: false,
+    is_trending: false,
+    is_editors_pick: false,
+    promo_starts_at: null,
+    promo_ends_at: null,
     sort_order: id,
     is_published: true,
     created_at: "2026-01-01T00:00:00Z",

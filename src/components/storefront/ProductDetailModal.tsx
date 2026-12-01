@@ -165,7 +165,7 @@ export function ProductDetailModal({
               />
               <Button asChild variant="brutalPink" size="lg" className="w-full text-base">
                 <a
-                  href={product.affiliate_url}
+                  href={"/go/" + encodeURIComponent(product.slug)}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                 >

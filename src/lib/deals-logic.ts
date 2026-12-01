@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-export const CARD_STYLES = [
-  "acid-block",
-  "zine-cutout",
-  "cyber-grid",
-  "signal-poster",
-] as const;
+export const CARD_STYLES = ["acid-block", "zine-cutout", "cyber-grid", "signal-poster"] as const;
 
 export type CardStyle = (typeof CARD_STYLES)[number];
 

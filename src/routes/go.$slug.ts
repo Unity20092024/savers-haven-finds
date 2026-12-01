@@ -16,7 +16,8 @@ export const Route = createFileRoute("/go/$slug")({
         const sourceTag = (url.searchParams.get("src") ?? "storefront").slice(0, 64);
         const referrer = (request.headers.get("referer") ?? "").slice(0, 500);
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = getSupabaseAdmin();
         const { data, error } = await supabaseAdmin.rpc("record_product_click", {
           p_slug: slug,
           p_referrer: referrer,

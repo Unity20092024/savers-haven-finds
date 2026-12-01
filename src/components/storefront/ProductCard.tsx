@@ -169,7 +169,7 @@ export function ProductCard({
 
         <Button asChild variant={cfg.buyVariant} size="lg" className="w-full text-sm">
           <a
-            href={product.affiliate_url}
+            href={"/go/" + encodeURIComponent(product.slug)}
             target="_blank"
             rel="noopener noreferrer sponsored"
             onClick={(e) => e.stopPropagation()}

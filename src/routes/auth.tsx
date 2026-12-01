@@ -1,13 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-import { ArrowLeft, KeyRound, MailCheck } from "lucide-react";
+import { ArrowLeft, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -23,7 +21,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type AuthMode = "signin" | "signup" | "forgot";
+type AuthMode = "signin" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -31,7 +29,6 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -55,18 +52,6 @@ function AuthPage() {
         if (error) throw error;
         setResetSent(true);
         toast.success("Password reset link sent.");
-      } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: { emailRedirectTo: window.location.origin },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          setConfirmationEmail(email.trim());
-        } else {
-          void navigate({ to: "/admin" });
-        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -83,20 +68,13 @@ function AuthPage() {
     }
   }
 
-  async function handleOAuth(provider: "google" | "lovable") {
+  async function handleGoogleSignIn() {
     setErrorMsg(null);
-    window.sessionStorage.setItem("sh_post_auth", "/admin");
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin,
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/auth" },
     });
-    if (result.error) {
-      window.sessionStorage.removeItem("sh_post_auth");
-      setErrorMsg(result.error.message || "Sign-in failed. Please try again.");
-      return;
-    }
-    if (result.redirected) return;
-    window.sessionStorage.removeItem("sh_post_auth");
-    void navigate({ to: "/admin" });
+    if (error) setErrorMsg(error.message);
   }
 
   return (
@@ -114,37 +92,13 @@ function AuthPage() {
         </div>
 
         <div className="space-y-5 p-6">
-          {confirmationEmail ? (
-            <div className="space-y-4 bg-brand-lime p-4 brutal-border">
-              <div className="flex items-center gap-2 font-display text-lg uppercase">
-                <MailCheck className="h-5 w-5" />
-                Check your email
-              </div>
-              <p className="text-sm font-semibold">
-                We sent a confirmation link to <span className="font-mono">{confirmationEmail}</span>
-                . Click it to verify your account, then sign in here.
-              </p>
-              <Button
-                type="button"
-                variant="brutalBlack"
-                className="w-full"
-                onClick={() => {
-                  setConfirmationEmail(null);
-                  setMode("signin");
-                }}
-              >
-                Back to Sign In
-              </Button>
-            </div>
-          ) : resetSent ? (
+          {resetSent ? (
             <div className="space-y-4 bg-brand-cyan p-4 brutal-border">
               <div className="flex items-center gap-2 font-display text-lg uppercase">
                 <KeyRound className="h-5 w-5" />
                 Reset Link Sent
               </div>
-              <p className="text-sm font-semibold">
-                Check your inbox for a password reset link.
-              </p>
+              <p className="text-sm font-semibold">Check your inbox for a password reset link.</p>
               <Button
                 type="button"
                 variant="brutalBlack"
@@ -159,29 +113,6 @@ function AuthPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant={mode === "signin" ? "brutalYellow" : "outline"}
-                  onClick={() => {
-                    setMode("signin");
-                    setErrorMsg(null);
-                  }}
-                >
-                  Sign In
-                </Button>
-                <Button
-                  type="button"
-                  variant={mode === "signup" ? "brutalPink" : "outline"}
-                  onClick={() => {
-                    setMode("signup");
-                    setErrorMsg(null);
-                  }}
-                >
-                  Create Account
-                </Button>
-              </div>
-
               {errorMsg ? (
                 <div className="bg-brand-pink p-3 font-mono text-xs font-bold text-paper brutal-border">
                   {errorMsg}
@@ -195,7 +126,7 @@ function AuthPage() {
                     variant="google"
                     className="h-11 w-full justify-center"
                     style={{ fontFamily: '"Google Sans", var(--font-sans)' }}
-                    onClick={() => void handleOAuth("google")}
+                    onClick={() => void handleGoogleSignIn()}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -223,16 +154,6 @@ function AuthPage() {
                       />
                     </svg>
                     Continue with Google
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 w-full justify-center"
-                    onClick={() => void handleOAuth("lovable")}
-                  >
-                    <LovableMark className="h-[18px] w-[18px]" />
-                    Continue with Lovable
                   </Button>
 
                   <div className="relative py-2 text-center">
@@ -272,7 +193,7 @@ function AuthPage() {
                     <Input
                       id="auth-password"
                       type="password"
-                      autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                      autoComplete="current-password"
                       minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -294,9 +215,7 @@ function AuthPage() {
                     ? "Please wait..."
                     : mode === "forgot"
                       ? "Send Reset Link"
-                      : mode === "signup"
-                        ? "Create Admin Account"
-                        : "Sign In"}
+                      : "Sign In"}
                 </Button>
               </form>
 
