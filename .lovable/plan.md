@@ -70,6 +70,30 @@ Each phase preserves the exact Savers Haven Neo-Brutalist visual identity, exist
 
 ---
 
+## 2a. Cross-Phase Requirements (Approved Additions)
+
+1. **Product Discussions** (Phase 2, tied into Phase 1 product pages): every `/deals/$slug` page and the product popout get threaded comments, replies, helpful likes, member reactions, comment reporting, and a discussion count on each product card.
+2. **Social Sharing Analytics** (Phase 3, reported in Phase 6): `share_events` records the product, share method (Facebook, copy link, native share, image download), and time. `referral_visits` records real inbound visits with source, using `?ref=` tags and the referrer header. Admin reports show share counts and actual visits separately, plus the products that bring in the most social traffic.
+3. **Price History** (table added in Phase 1, hidden until there is data): `product_price_history` stores a dated price only when an admin saves a price change. The chart shows only when at least two real dated records exist. No past prices are made up or backfilled.
+4. **Email Notifications** (Phase 2 settings, emails sent in Phase 5): `notification_preferences` lets each member opt in to emails about comment replies, discussion replies, and updates to saved products, with everything off by default. Emails go out only through Lovable's built-in email sending from a domain you own and verify, and only as one-to-one alerts. No marketing emails. Email sending waits until your domain is set up.
+5. **Social Crawler Access** (Phase 3, checked again after publishing): product pages put their own Open Graph tags (title, description, a 1200×630 image, page URL, type, image size, canonical link) in the HTML the server sends. The test fetches the published product URLs and image addresses with no sign-in, using the Facebook crawler identity, then runs them through Meta's Sharing Debugger.
+6. **Security** (every phase): no current Row Level Security rule gets weaker, and no private storage bucket becomes public. Images reach crawlers only through checked public image addresses that allow only safe file paths, block `..` path tricks, serve image files only, and reject anything else with a 404. Each phase ends with a security scan and a review of these image addresses.
+7. **Administration** (every phase): new permission checks ship in the same phase as the feature they guard. Verified admin access for `mplsmntowers@gmail.com`, the setup that grants the admin role automatically, and the current admin role record are kept. Every phase tests what admins, members, and visitors can each do.
+8. **Backup & Recovery** (before every migration): before each phase's database change, record how many rows each existing table has (products, categories, votes, user roles, uploaded images). You confirm a recent daily backup under **More → Database → Manage → Backups**, and you can take a full export (**More → Database → Manage → Settings → Export data**). Uploaded images are not part of database backups, so download them from **More → Storage**. Migrations only add things: no drops, no resets, no rewritten rows. After each migration, the row counts are checked against the recorded ones.
+
+---
+
+## 2b. Phase 1 Scope (Starting Now After Approval)
+
+- Back up first: record current row counts and ask you to confirm a recent backup.
+- Additive migration: tables `retailers`, `product_clicks`, `product_views`, `homepage_sections`, `site_settings`, `product_price_history`. New `products` columns `slug`, `retailer_id`, `is_featured`, `is_trending`, `is_editors_pick`, `promo_starts_at`, `promo_ends_at`, `view_count`, filled in for the 16 current products.
+- Pages: an expanded `/` with sections the admin can order, plus `/deals`, `/deals/$slug`, `/categories`, `/categories/$slug`, `/trending`, `/today`, `/featured`, `/search`, `/about`, `/contact`, `/privacy`, `/terms`, `/affiliate-disclosure`. A shared header with a mobile menu and a footer.
+- Outbound `BUY HERE` clicks go through a checked tracking address. Product views are counted on the server.
+- Admin: retailer manager, product flags and promotion dates, homepage section order. All protected by an admin role check.
+- Tests: unit tests for slugs, filters, and click tracking. Browser checks on desktop and mobile. Row counts checked again. Clean build. Then a stop so you can review before Phase 2.
+
+---
+
 ## 3. Technical Architecture & Conventions
 
 - **Stack**: Keep TanStack Start v1 (React 19, Vite, Tailwind CSS v4) + Lovable Cloud (PostgreSQL, Auth, Storage). No framework rewrite; all server logic uses `createServerFn` (`src/lib/*.functions.ts`) and public HTTP endpoints use TanStack server routes (`src/routes/api/public/*`).
