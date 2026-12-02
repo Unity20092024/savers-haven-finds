@@ -4,5 +4,6 @@
   "main": "./src/server.ts",
   "compatibility_date": "2026-11-23",
   "compatibility_flags": ["nodejs_compat"],
+  "previews": {},
   "observability": { "enabled": true },
 }
