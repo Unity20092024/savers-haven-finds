@@ -4,7 +4,7 @@
 
 - [x] Verify catalog restoration, independent Supabase Auth and storage, and a Cloudflare Workers build.
 - [x] Record the owner's approval and verify removal of the unreferenced staging upload.
-- [ ] Confirm rotation of the exposed database password and revocation of the exposed Supabase secret key before merging PR #1 and starting Phase 1.
+- [x] Verify Supabase secret key revocation and record owner confirmation of database password rotation.
 
 ## Approved next: Phase 1 — Storefront, product discovery, and visual design
 

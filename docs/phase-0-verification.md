@@ -20,6 +20,6 @@ The owner approved the independent infrastructure. Cloudflare Workers staging ru
 - The dependency audit identified a WebSocket advisory in build and test tooling. The lockfile now resolves the patched `ws` 8.23.1. Full and production-only npm audits then returned zero vulnerabilities. [Advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
 - The inspected staging bundles contain no privileged Supabase key. The build rejects privileged keys passed in public Vite variables.
 - Supabase Security Advisor reports the intentional server-only votes policy notice and the leaked-password protection warning. Supabase offers leaked-password screening on Pro and above. The project remains on Free. [Supabase password security](https://supabase.com/docs/guides/auth/password-security)
-- Merge is pending credential rotation. Supabase still lists the previously exposed secret API key. Database password rotation remains unverified. Replace the Worker's runtime secret, revoke the exposed key in Supabase, reset the exposed database password, and rerun the hosted checks after rotation.
+- The owner confirmed the database password reset and Worker secret replacement. The Supabase key inventory confirmed the exposed secret key was removed. The staging storefront, sign-in route, and server-only affiliate lookup passed after rotation.
 
 [Phase 0 pull request](https://github.com/Unity20092024/savers-haven-finds/pull/1)
