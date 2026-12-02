@@ -264,6 +264,9 @@ function AdminDashboard() {
             <Button asChild variant="outline">
               <a href="/engagement-admin">Engagement records</a>
             </Button>
+            <Button asChild variant="outline">
+              <a href="/community-admin">Community activities</a>
+            </Button>
             <Button
               type="button"
               variant={activeTab === "retailers" ? "brutalCyan" : "outline"}

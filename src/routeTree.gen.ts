@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AffiliateDisclosureRouteImport } from './routes/affiliate-disclosure'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FeaturedRouteImport } from './routes/featured'
 import { Route as HotRouteImport } from './routes/hot'
@@ -27,6 +28,7 @@ import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
+import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
 import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
@@ -61,6 +63,11 @@ const AffiliateDisclosureRoute = AffiliateDisclosureRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -129,6 +136,12 @@ const AuthenticatedArticlesAdminRoute =
     path: '/articles-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCommunityAdminRoute =
+  AuthenticatedCommunityAdminRouteImport.update({
+    id: '/community-admin',
+    path: '/community-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEngagementAdminRoute =
   AuthenticatedEngagementAdminRouteImport.update({
     id: '/engagement-admin',
@@ -191,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
@@ -204,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
@@ -221,6 +236,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
@@ -234,6 +250,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
@@ -253,6 +270,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
@@ -266,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
@@ -285,6 +304,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
     | '/contact'
     | '/featured'
     | '/hot'
@@ -298,6 +318,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/articles-admin'
+    | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
     | '/articles/$slug'
@@ -315,6 +336,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
     | '/contact'
     | '/featured'
     | '/hot'
@@ -328,6 +350,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/articles-admin'
+    | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
     | '/articles/$slug'
@@ -346,6 +369,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
     | '/contact'
     | '/featured'
     | '/hot'
@@ -359,6 +383,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/_authenticated/articles-admin'
+    | '/_authenticated/community-admin'
     | '/_authenticated/engagement-admin'
     | '/_authenticated/moderation'
     | '/articles/$slug'
@@ -378,6 +403,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AffiliateDisclosureRoute: typeof AffiliateDisclosureRoute
   AuthRoute: typeof AuthRoute
+  CommunityRoute: typeof CommunityRoute
   ContactRoute: typeof ContactRoute
   FeaturedRoute: typeof FeaturedRoute
   HotRoute: typeof HotRoute
@@ -434,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -527,6 +560,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedArticlesAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/community-admin': {
+      id: '/_authenticated/community-admin'
+      path: '/community-admin'
+      fullPath: '/community-admin'
+      preLoaderRoute: typeof AuthenticatedCommunityAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/engagement-admin': {
       id: '/_authenticated/engagement-admin'
       path: '/engagement-admin'
@@ -611,6 +651,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
+  AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
   AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
 }
@@ -619,6 +660,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
+  AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
   AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
 }
@@ -632,6 +674,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AffiliateDisclosureRoute: AffiliateDisclosureRoute,
   AuthRoute: AuthRoute,
+  CommunityRoute: CommunityRoute,
   ContactRoute: ContactRoute,
   FeaturedRoute: FeaturedRoute,
   HotRoute: HotRoute,

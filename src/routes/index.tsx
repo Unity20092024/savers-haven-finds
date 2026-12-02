@@ -219,7 +219,7 @@ function Index() {
               key={key}
               className={
                 section.background === "red"
-                  ? "hot-section space-y-3 rounded-xl bg-[#991c32] p-3 text-white sm:space-y-5 sm:p-6"
+                  ? "hot-section space-y-3 rounded-xl editorial-color-red p-3 sm:space-y-5 sm:p-6"
                   : "space-y-3 sm:space-y-5"
               }
               id={`homepage-${key}`}

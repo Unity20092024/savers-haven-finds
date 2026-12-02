@@ -1,3 +1,4 @@
+import { ShareGraphicButton } from "@/components/storefront/ShareGraphicButton";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -91,6 +92,12 @@ function ArticlePageContent() {
             Share article
           </button>
           <SaveArticleButton articleId={article.id} slug={article.slug} />
+          <ShareGraphicButton
+            slug={article.slug}
+            title={article.title}
+            caption={article.topic || "Savers Haven journal"}
+            image={article.image_url}
+          />
           <button
             type="button"
             className="rounded bg-paper px-3 py-2 underline"

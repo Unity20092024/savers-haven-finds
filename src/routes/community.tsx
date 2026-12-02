@@ -1,0 +1,273 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { StorefrontPage } from "@/components/storefront/Discovery";
+import { supabase } from "@/integrations/supabase/client";
+import { readRows, useMemberId } from "@/lib/community";
+import {
+  enterCommunityActivity,
+  loadCommunityActivities,
+} from "@/lib/community-activities.functions";
+
+export const Route = createFileRoute("/community")({
+  loader: () => loadCommunityActivities(),
+  head: () => ({
+    meta: [
+      { title: "Community — Savers Haven" },
+      {
+        name: "description",
+        content:
+          "Vote in polls, try quizzes, and join Savers Haven discussions and product challenges.",
+      },
+    ],
+  }),
+  component: CommunityPage,
+});
+const labels: Record<string, string> = {
+  recorded: "Vote recorded",
+  correct: "Correct answer · 5 points",
+  incorrect: "Answer recorded · 0 points",
+  pending: "Waiting for moderation",
+  approved: "Approved",
+  rejected: "Not approved",
+};
+const badge = (points: number) =>
+  points >= 50 ? "Community Champion" : points >= 15 ? "Community Regular" : "Curious Saver";
+
+function CommunityPage() {
+  const data = Route.useLoaderData();
+  const member = useMemberId();
+  const router = useRouter();
+  const own = useQuery({
+    queryKey: ["community-participation", member],
+    enabled: !!member && data.available,
+    queryFn: async () => {
+      if (!member) return { entries: [], optedIn: false };
+      const [entries, setting] = await Promise.all([
+        supabase
+          .from("community_entries")
+          .select("activity_id,status,points")
+          .eq("member_id", member)
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("community_ranking_preferences")
+          .select("opted_in")
+          .eq("member_id", member)
+          .limit(1),
+      ]);
+      return { entries: readRows(entries), optedIn: readRows(setting)[0]?.opted_in ?? false };
+    },
+  });
+  const [notice, setNotice] = useState("");
+  if (!data.available)
+    return (
+      <StorefrontPage title="Community">
+        <p>Community activities are coming soon.</p>
+      </StorefrontPage>
+    );
+  return (
+    <StorefrontPage title="Community">
+      <p className="max-w-prose text-lg">
+        Vote in polls, test your knowledge, or share an idea with other Savers Haven members.
+      </p>
+      {!member && (
+        <Link className="font-bold underline" to="/auth" search={{ next: "/community" }}>
+          Sign in to participate
+        </Link>
+      )}
+      {!data.activities.length && <p>No activities are published yet.</p>}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {data.activities.map((activity) => {
+          const past = member
+            ? own.data?.entries.find((entry) => entry.activity_id === activity.id)
+            : null;
+          const items = data.rollup.filter((row) => row.activity_id === activity.id);
+          return (
+            <article
+              key={activity.id}
+              className="min-w-0 space-y-3 rounded-xl border-2 border-ink bg-paper p-4 sm:p-5"
+            >
+              <p className="inline-flex bg-brand-yellow px-2 py-1 text-sm font-bold uppercase">
+                {activity.kind}
+              </p>
+              <h2 className="wrap-anywhere font-display text-xl">{activity.title}</h2>
+              <p className="whitespace-pre-wrap wrap-anywhere">{activity.prompt}</p>
+              {activity.closes_at && (
+                <p className="text-sm">
+                  Closes{" "}
+                  <time dateTime={activity.closes_at}>
+                    {new Date(activity.closes_at).toISOString().slice(0, 10)} UTC
+                  </time>
+                </p>
+              )}
+              {activity.kind === "poll" && (
+                <ul className="space-y-2" aria-label="Poll results">
+                  {activity.options.map((option, index) => (
+                    <li
+                      key={option}
+                      className="flex justify-between gap-3 border-b border-ink/20 pb-2"
+                    >
+                      <span className="wrap-anywhere">{option}</span>
+                      <span className="shrink-0 font-bold">
+                        {items.find((row) => row.choice === index + 1)?.votes ?? 0} votes
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {activity.kind === "discussion" && (
+                <ul className="space-y-3" aria-label="Approved replies">
+                  {items.map((row, index) => (
+                    <li key={index} className="rounded bg-white p-3">
+                      <strong>{row.display_name}</strong>
+                      <p className="whitespace-pre-wrap wrap-anywhere">{row.response}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {past ? (
+                <p role="status" className="font-bold">
+                  {labels[past.status] ?? past.status}
+                </p>
+              ) : (
+                !!member && (
+                  <ActivityEntry
+                    id={activity.id}
+                    options={activity.options}
+                    kind={activity.kind}
+                    onDone={async () => {
+                      await Promise.all([own.refetch(), router.invalidate()]);
+                    }}
+                  />
+                )
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <section className="space-y-3 rounded-xl border-2 border-ink bg-brand-cyan/20 p-4">
+        <h2 className="font-display text-xl">Community leaderboard</h2>
+        <p>
+          Correct quiz answers earn 5 points. Approved challenges earn 15 points. Rankings show
+          members with a profile who choose to appear.
+        </p>
+        {!data.leaderboard.length && <p>No members are listed yet.</p>}
+        <ol className="list-decimal space-y-1 pl-6">
+          {data.leaderboard.map((row) => (
+            <li key={row.username}>
+              <span className="font-bold">{row.display_name}</span> · {row.points} points ·{" "}
+              {badge(row.points)}
+            </li>
+          ))}
+        </ol>
+        {!!member && own.data && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={own.data.optedIn}
+              onChange={async (event) => {
+                const result = await supabase
+                  .from("community_ranking_preferences")
+                  .upsert({ opted_in: event.target.checked });
+                setNotice(
+                  result.error
+                    ? "Could not save your preference."
+                    : "Leaderboard preference saved.",
+                );
+                if (!result.error) await Promise.all([own.refetch(), router.invalidate()]);
+              }}
+            />{" "}
+            Show my profile on the leaderboard
+          </label>
+        )}
+        {notice && <p role="status">{notice}</p>}
+      </section>
+    </StorefrontPage>
+  );
+}
+
+function ActivityEntry({
+  id,
+  options,
+  kind,
+  onDone,
+}: {
+  id: string;
+  options: string[];
+  kind: string;
+  onDone: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  if (result)
+    return (
+      <p role="status" className="font-bold">
+        {labels[result] ?? result}
+      </p>
+    );
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        const form = new FormData(event.currentTarget);
+        try {
+          setResult(
+            await enterCommunityActivity({
+              data: {
+                activityId: id,
+                ...(options.length
+                  ? { choice: Number(form.get("choice")) }
+                  : { response: String(form.get("response") ?? "") }),
+              },
+            }),
+          );
+          await onDone();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Could not submit.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {options.length ? (
+        <fieldset className="space-y-2">
+          <legend className="font-bold">Choose one</legend>
+          {options.map((option, index) => (
+            <label key={option} className="flex items-center gap-2">
+              <input type="radio" name="choice" value={index + 1} required />
+              {option}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <label className="block font-bold">
+          {kind === "discussion" ? "Share a reply" : "Describe your entry"}
+          <textarea
+            name="response"
+            required
+            minLength={3}
+            maxLength={1000}
+            rows={3}
+            className="mt-1 block w-full rounded border border-ink bg-white p-2"
+          />
+          <span className="block text-sm font-normal">
+            {kind === "discussion"
+              ? "Staff review replies before they appear publicly."
+              : "Only you and the review team can see your entry."}
+          </span>
+        </label>
+      )}
+      <Button type="submit" variant="brutalBlack" disabled={busy}>
+        {kind === "poll" ? "Record vote" : "Submit response"}
+      </Button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}

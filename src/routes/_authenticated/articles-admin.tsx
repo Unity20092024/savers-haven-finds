@@ -1,3 +1,4 @@
+import { ColorSwatches, StickerThumbnails } from "@/components/admin/AppearanceOptions";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -112,6 +113,16 @@ function ColorField({
           onChange={(event) => onChange(event.target.value)}
         />
       </label>
+      {preset && (
+        <div className="w-full">
+          <ColorSwatches
+            label={`${label} swatches`}
+            colors={colors}
+            value={value}
+            onChange={onChange}
+          />
+        </div>
+      )}
       {preset && (
         <select
           aria-label={label + " preset"}
@@ -534,6 +545,13 @@ function Editor({
                   <option value="heart">Heart</option>
                 </select>
               </label>
+              <div className="sm:col-span-2">
+                <StickerThumbnails
+                  value={look.sticker}
+                  options={["trending", "fire", "heart"]}
+                  onChange={(kind) => appearance("sticker", kind)}
+                />
+              </div>
               <label>
                 Sticker corner
                 <select

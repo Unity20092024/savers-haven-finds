@@ -159,36 +159,38 @@ function ArticleInformation({
     <div
       role="group"
       aria-label="Article information"
-      className="article-information flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-4 py-3 text-sm font-semibold"
+      className="article-information flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg px-4 py-3.5 text-base font-semibold sm:px-5"
       style={{ background: bg, color: text }}
     >
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto">
         {article.author_avatar_url ? (
           <img
             src={article.author_avatar_url}
             alt=""
-            width={34}
-            height={34}
-            className="size-[34px] rounded-full object-cover"
+            width={44}
+            height={44}
+            className="size-11 rounded-full object-cover"
           />
         ) : (
-          <span className="grid size-[34px] place-items-center rounded-full bg-brand-yellow text-ink">
+          <span className="grid size-11 place-items-center rounded-full bg-brand-yellow text-ink">
             <UserRound size={18} aria-hidden />
           </span>
         )}
-        <strong className="font-bold">{article.author_name}</strong>
+        <strong className="min-w-0 wrap-anywhere text-lg font-bold leading-tight">
+          {article.author_name}
+        </strong>
       </span>
-      <span>{readingTime(article.blocks)} Min Read</span>
+      <span className="whitespace-nowrap">{readingTime(article.blocks)} Min Read</span>
       {date && <time dateTime={date.iso}>{date.short}</time>}
       <span
-        className="inline-flex items-center gap-1"
+        className="inline-flex items-center gap-2 tabular-nums"
         role="group"
         aria-label={`${views} ${views === 1 ? "view" : "views"}`}
       >
         <svg
           aria-hidden="true"
-          width="18"
-          height="18"
+          width="24"
+          height="24"
           viewBox="0 0 24 24"
           fill={readableColor(bg, design.eyeColor)}
         >
@@ -199,7 +201,11 @@ function ArticleInformation({
         </svg>
         {new Intl.NumberFormat("en-US").format(views)}
       </span>
-      {design.showFlame && <Flame aria-hidden size={23} fill="#fa432c" color="#fa432c" />}
+      {design.showFlame && (
+        <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-paper">
+          <Flame aria-hidden size={25} fill="#e32122" color="#b61123" />
+        </span>
+      )}
     </div>
   );
 }

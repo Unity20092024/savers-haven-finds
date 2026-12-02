@@ -30,3 +30,14 @@ export const cardAppearanceSchema = z.object({
     .optional(),
 });
 export type CardAppearance = z.infer<typeof cardAppearanceSchema>;
+
+export const stickerOptions = {
+  trending: "Red zigzag arrow",
+  fire: "Flame",
+  heart: "Heart",
+  bolt: "Lightning",
+  gift: "Gift",
+  wow: "Wow",
+  laugh: "Laugh",
+  clap: "Clapping hands",
+} satisfies Record<Exclude<NonNullable<CardAppearance["sticker"]>, "">, string>;

@@ -160,8 +160,8 @@ export function DiscoveryCard({
           )}
           <Heading
             className={cn(
-              "font-sans text-sm font-bold leading-tight tracking-tight group-hover:underline sm:text-lg",
-              (lead || spotlight) && "text-lg sm:text-3xl lg:text-4xl",
+              "font-sans text-[0.98rem] font-bold leading-[1.22] wrap-anywhere group-hover:underline sm:text-lg",
+              (lead || spotlight) && "text-xl tracking-tight sm:text-3xl lg:text-4xl",
             )}
           >
             {product.title}

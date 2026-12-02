@@ -14,6 +14,104 @@ export type Database = {
   }
   public: {
     Tables: {
+      community_ranking_preferences: {
+        Row: {
+          member_id: string
+          opted_in: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          member_id?: string
+          opted_in?: boolean
+        }
+        Update: {
+          member_id?: string
+          opted_in?: boolean
+        }
+        Relationships: []
+      }
+      community_entries: {
+        Row: {
+          activity_id: string
+          choice: number | null
+          created_at: string
+          id: string
+          member_id: string
+          points: number
+          response: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          choice?: number | null
+          created_at?: string
+          id?: string
+          member_id: string
+          points?: number
+          response?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status: string
+        }
+        Update: {
+          activity_id?: string
+          choice?: number | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          points?: number
+          response?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_entries_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "community_activities"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      community_activities: {
+        Row: {
+          closes_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          options: string[]
+          prompt: string
+          published: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          options?: string[]
+          prompt: string
+          published?: boolean
+          title: string
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          options?: string[]
+          prompt?: string
+          published?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
       historical_engagement_entries: {
         Row: {
           created_at: string
@@ -837,6 +935,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      community_leaderboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          points: number
+          username: string
+        }[]
+      }
+      community_activity_rollup: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activity_id: string
+          choice: number
+          display_name: string
+          response: string
+          votes: number
+        }[]
+      }
+      review_community_entry: {
+        Args: { p_approve: boolean; p_entry: string; p_reviewer: string }
+        Returns: boolean
+      }
+      enter_community_activity: {
+        Args: {
+          p_activity: string
+          p_choice?: number
+          p_member: string
+          p_response?: string
+        }
+        Returns: string
+      }
+      create_community_activity: {
+        Args: {
+          p_closes_at?: string
+          p_correct_option?: number
+          p_kind: string
+          p_options: string[]
+          p_prompt: string
+          p_title: string
+        }
+        Returns: string
+      }
       get_recorded_product_engagement: {
         Args: Record<PropertyKey, never>
         Returns: {

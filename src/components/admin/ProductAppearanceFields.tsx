@@ -1,16 +1,20 @@
-import { badgeStyles, cardStickers, type CardAppearance } from "@/lib/card-appearance";
+import { ColorSwatches, StickerThumbnails } from "./AppearanceOptions";
+import {
+  badgeStyles,
+  cardStickers,
+  stickerOptions,
+  type CardAppearance,
+} from "@/lib/card-appearance";
 
 const input = "mt-1 block w-full min-w-0 rounded border border-ink/40 bg-paper p-2";
-const names = {
-  trending: "Red zigzag arrow",
-  fire: "Flame",
-  heart: "Heart",
-  bolt: "Lightning",
-  gift: "Gift",
-  wow: "Wow",
-  laugh: "Laugh",
-  clap: "Clapping hands",
-};
+const badgeColors = [
+  ["Lime", "#c1ff2d"],
+  ["Yellow", "#ffd80a"],
+  ["Pink", "#f8a8ce"],
+  ["Blue", "#213881"],
+  ["Stone", "#19181e"],
+  ["White", "#fffdf8"],
+] as const;
 
 export function ProductAppearanceFields({
   value,
@@ -41,13 +45,20 @@ export function ProductAppearanceFields({
         >
           <option value="inherit">Inherit</option>
           <option value="">None</option>
-          {Object.entries(names).map(([key, label]) => (
+          {Object.entries(stickerOptions).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
             </option>
           ))}
         </select>
       </label>
+      <div className="sm:col-span-2">
+        <StickerThumbnails
+          value={value.sticker}
+          options={Object.keys(stickerOptions) as (keyof typeof stickerOptions)[]}
+          onChange={(kind) => patch("sticker", kind)}
+        />
+      </div>
       <label>
         Sticker side
         <select
@@ -157,6 +168,12 @@ export function ProductAppearanceFields({
               onChange={(e) => patch(key, e.target.value)}
             />
           </label>
+          <ColorSwatches
+            label={`${label} presets`}
+            colors={badgeColors}
+            value={value[key]}
+            onChange={(color) => patch(key, color)}
+          />
           {value[key] && (
             <button
               type="button"

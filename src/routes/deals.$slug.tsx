@@ -1,3 +1,5 @@
+import { ShareGraphicButton } from "@/components/storefront/ShareGraphicButton";
+import { resolveProductImage } from "@/lib/product-images";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -148,6 +150,12 @@ function DealContent() {
             >
               Share on Facebook
             </button>
+            <ShareGraphicButton
+              slug={product.slug}
+              title={product.title}
+              caption={product.price_display}
+              image={resolveProductImage(product.primary_image_url)}
+            />
           </div>
         </div>
       </div>
