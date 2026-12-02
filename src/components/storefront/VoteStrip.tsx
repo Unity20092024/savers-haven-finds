@@ -46,9 +46,7 @@ export function VoteStrip({
           userVote === "up" && "ring-2 ring-ink ring-offset-1",
         )}
       >
-        <span className="font-mono text-base font-bold leading-none tabular-nums">
-          {thumbsUp}
-        </span>
+        <span className="font-mono text-base font-bold leading-none tabular-nums">{thumbsUp}</span>
         <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide">
           <ThumbsUp className={cn("h-4 w-4", userVote === "up" && "fill-current")} />
           {winner === "up" && <span className="sr-only">Leading vote</span>}

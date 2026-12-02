@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   categoryInputSchema,
@@ -19,32 +18,6 @@ import {
   type ProductItem,
   type RetailerItem,
 } from "./deals-logic";
-
-function createPublicServerSupabase() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) {
-    throw new Error("Backend configuration missing");
-  }
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(
-          typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
-        );
-        if (init?.headers) {
-          new Headers(init.headers).forEach((value, k) => headers.set(k, value));
-        }
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
-          headers.delete("Authorization");
-        }
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
-      },
-    },
-  });
-}
 
 function mapCategory(row: Database["public"]["Tables"]["categories"]["Row"]): CategoryItem {
   return {
@@ -118,6 +91,7 @@ function mapSection(
 }
 
 export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
   const supabase = createPublicServerSupabase();
   const [catRes, prodRes, retRes, secRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
@@ -145,8 +119,9 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
 });
 
 export const getProductBySlugFn = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ slug: z.string().trim().min(1).max(160) }).parse(input))
+  .validator((input) => z.object({ slug: z.string().trim().min(1).max(160) }).parse(input))
   .handler(async ({ data }) => {
+    const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
     const supabase = createPublicServerSupabase();
     const { data: prodRow, error: prodErr } = await supabase
       .from("products")
@@ -202,7 +177,7 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
   });
 
 export const recordProductViewFn = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         productId: z.string().uuid(),
@@ -213,7 +188,8 @@ export const recordProductViewFn = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const supabase = createPublicServerSupabase();
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabase = getSupabaseAdmin();
     const { data: viewCount, error } = await supabase.rpc("record_product_view", {
       p_product_id: data.productId,
       p_voter_key: data.voterKey,
@@ -225,13 +201,14 @@ export const recordProductViewFn = createServerFn({ method: "POST" })
   });
 
 export const getPublicSiteSettingsFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
   const supabase = createPublicServerSupabase();
   const { data, error } = await supabase
     .from("site_settings")
     .select("key, value")
     .eq("is_public", true);
   if (error) throw new Error(error.message);
-  const map: Record<string, unknown> = {};
+  const map: Record<string, Json> = {};
   for (const row of data ?? []) {
     map[row.key] = row.value;
   }
@@ -239,9 +216,10 @@ export const getPublicSiteSettingsFn = createServerFn({ method: "GET" }).handler
 });
 
 export const getVoterVotesFn = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ voterKey: z.string().trim().min(8).max(128) }).parse(input))
+  .validator((input) => z.object({ voterKey: z.string().trim().min(8).max(128) }).parse(input))
   .handler(async ({ data }) => {
-    const supabase = createPublicServerSupabase();
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabase = getSupabaseAdmin();
     const { data: rows, error } = await supabase.rpc("get_voter_votes", {
       p_voter_key: data.voterKey,
     });
@@ -256,9 +234,10 @@ export const getVoterVotesFn = createServerFn({ method: "POST" })
   });
 
 export const castVoteFn = createServerFn({ method: "POST" })
-  .inputValidator((input) => voteInputSchema.parse(input))
+  .validator((input) => voteInputSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = createPublicServerSupabase();
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabase = getSupabaseAdmin();
     const { data: rows, error } = await supabase.rpc("cast_product_vote", {
       p_product_id: data.productId,
       p_voter_key: data.voterKey,
@@ -271,8 +250,7 @@ export const castVoteFn = createServerFn({ method: "POST" })
       productId: data.productId,
       thumbsUp: result.thumbs_up,
       thumbsDown: result.thumbs_down,
-      userVote:
-        result.user_vote === "up" || result.user_vote === "down" ? result.user_vote : null,
+      userVote: result.user_vote === "up" || result.user_vote === "down" ? result.user_vote : null,
     };
   });
 
@@ -284,7 +262,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
       _role: "admin",
     });
     if (roleError) throw new Error(roleError.message);
-    const email = typeof context.claims.email === "string" ? context.claims.email : "";
+    const { email } = context;
 
     if (!isAdmin) {
       return {
@@ -305,7 +283,10 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false }),
       context.supabase.from("retailers").select("*").order("name", { ascending: true }),
-      context.supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
+      context.supabase
+        .from("homepage_sections")
+        .select("*")
+        .order("sort_order", { ascending: true }),
     ]);
 
     if (catRes.error) throw new Error(catRes.error.message);
@@ -325,7 +306,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
 
 export const upsertProductFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => productInputSchema.parse(input))
+  .validator((input) => productInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -361,7 +342,8 @@ export const upsertProductFn = createServerFn({ method: "POST" })
     };
 
     if (data.id) {
-      const updatePayload = data.slug && data.slug.length > 0 ? { ...payload, slug: data.slug } : payload;
+      const updatePayload =
+        data.slug && data.slug.length > 0 ? { ...payload, slug: data.slug } : payload;
       const { data: updated, error } = await context.supabase
         .from("products")
         .update(updatePayload)
@@ -383,7 +365,7 @@ export const upsertProductFn = createServerFn({ method: "POST" })
 
 export const deleteProductFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -398,7 +380,7 @@ export const deleteProductFn = createServerFn({ method: "POST" })
 
 export const upsertCategoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => categoryInputSchema.parse(input))
+  .validator((input) => categoryInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -436,7 +418,7 @@ export const upsertCategoryFn = createServerFn({ method: "POST" })
 
 export const deleteCategoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -451,7 +433,7 @@ export const deleteCategoryFn = createServerFn({ method: "POST" })
 
 export const upsertRetailerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => retailerInputSchema.parse(input))
+  .validator((input) => retailerInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -490,7 +472,7 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
 
 export const deleteRetailerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -505,7 +487,7 @@ export const deleteRetailerFn = createServerFn({ method: "POST" })
 
 export const saveHomepageSectionsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => homepageSectionsUpdateSchema.parse(input))
+  .validator((input) => homepageSectionsUpdateSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,

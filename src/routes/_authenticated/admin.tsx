@@ -27,7 +27,7 @@ import {
   upsertProductFn,
 } from "@/lib/deals.functions";
 import { type CategoryInput, type ProductInput, type ProductItem } from "@/lib/deals-logic";
-import { resolveProductImage } from "@/lib/product-images";
+import { AdminProductImage } from "@/components/admin/AdminProductImage";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -190,9 +190,7 @@ function AdminDashboard() {
             <span className="bg-brand-yellow px-3 py-1 font-display text-xl uppercase text-ink brutal-border">
               SAVERS HAVEN // ADMIN
             </span>
-            <span className="hidden font-mono text-xs text-brand-lime sm:inline">
-              {data.email}
-            </span>
+            <span className="hidden font-mono text-xs text-brand-lime sm:inline">{data.email}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="brutalCyan" size="sm">
@@ -261,8 +259,8 @@ function AdminDashboard() {
                 key={product.id}
                 className="flex gap-4 bg-paper p-4 brutal-border brutal-shadow-sm"
               >
-                <img
-                  src={resolveProductImage(product.primary_image_url)}
+                <AdminProductImage
+                  reference={product.primary_image_url}
                   alt={product.title}
                   className="h-24 w-24 shrink-0 object-cover brutal-border"
                 />

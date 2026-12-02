@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDown, Lock, Sparkles, Zap } from "lucide-react";
@@ -8,15 +8,9 @@ import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductDetailModal } from "@/components/storefront/ProductDetailModal";
 import { castVoteFn, getStorefrontCatalog, getVoterVotesFn } from "@/lib/deals.functions";
-import {
-  buildCategoryBlocks,
-  type CardStyle,
-  type CategoryItem,
-  type ProductItem,
-} from "@/lib/deals-logic";
+import { buildCategoryBlocks, type CardStyle, type CategoryItem } from "@/lib/deals-logic";
 import { HERO_COLLAGE_IMAGE } from "@/lib/product-images";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
-import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const storefrontQueryOptions = queryOptions({
@@ -83,7 +77,6 @@ const SECTION_HEADER_STYLES: Record<
 
 function Index() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const { data } = useSuspenseQuery(storefrontQueryOptions);
   const castVote = useServerFn(castVoteFn);
   const fetchVoterVotes = useServerFn(getVoterVotesFn);
@@ -101,18 +94,7 @@ function Index() {
         .then((map) => setUserVotes(map))
         .catch(() => {});
     }
-
-    // Complete post-OAuth return to /admin if user signed in via Google/Lovable
-    const target = window.sessionStorage.getItem("sh_post_auth");
-    if (target === "/admin") {
-      void supabase.auth.getUser().then(({ data: authData }) => {
-        if (authData.user) {
-          window.sessionStorage.removeItem("sh_post_auth");
-          void navigate({ to: "/admin" });
-        }
-      });
-    }
-  }, [fetchVoterVotes, navigate]);
+  }, [fetchVoterVotes]);
 
   const blocks = useMemo(
     () => buildCategoryBlocks(data.categories, data.products),
@@ -140,10 +122,7 @@ function Index() {
     if (!key) return;
     if (!voterKey) setVoterKey(key);
 
-    const prevCatalog = queryClient.getQueryData<{
-      categories: CategoryItem[];
-      products: ProductItem[];
-    }>(storefrontQueryOptions.queryKey);
+    const prevCatalog = queryClient.getQueryData(storefrontQueryOptions.queryKey);
     const prevVote = userVotes[productId] ?? null;
 
     setPendingProductId(productId);
@@ -157,53 +136,45 @@ function Index() {
       return copy;
     });
 
-    queryClient.setQueryData(
-      storefrontQueryOptions.queryKey,
-      (old: { categories: CategoryItem[]; products: ProductItem[] } | undefined) => {
-        if (!old) return old;
-        return {
-          ...old,
-          products: old.products.map((p) => {
-            if (p.id !== productId) return p;
-            let up = p.thumbs_up;
-            let down = p.thumbs_down;
-            if (prevVote === voteType) {
-              if (voteType === "up") up = Math.max(0, up - 1);
-              else down = Math.max(0, down - 1);
-            } else if (prevVote === null) {
-              if (voteType === "up") up += 1;
-              else down += 1;
+    queryClient.setQueryData(storefrontQueryOptions.queryKey, (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        products: old.products.map((p) => {
+          if (p.id !== productId) return p;
+          let up = p.thumbs_up;
+          let down = p.thumbs_down;
+          if (prevVote === voteType) {
+            if (voteType === "up") up = Math.max(0, up - 1);
+            else down = Math.max(0, down - 1);
+          } else if (prevVote === null) {
+            if (voteType === "up") up += 1;
+            else down += 1;
+          } else {
+            if (voteType === "up") {
+              up += 1;
+              down = Math.max(0, down - 1);
             } else {
-              if (voteType === "up") {
-                up += 1;
-                down = Math.max(0, down - 1);
-              } else {
-                down += 1;
-                up = Math.max(0, up - 1);
-              }
+              down += 1;
+              up = Math.max(0, up - 1);
             }
-            return { ...p, thumbs_up: up, thumbs_down: down };
-          }),
-        };
-      },
-    );
+          }
+          return { ...p, thumbs_up: up, thumbs_down: down };
+        }),
+      };
+    });
 
     try {
       const res = await castVote({ data: { productId, voterKey: key, voteType } });
-      queryClient.setQueryData(
-        storefrontQueryOptions.queryKey,
-        (old: { categories: CategoryItem[]; products: ProductItem[] } | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            products: old.products.map((p) =>
-              p.id === productId
-                ? { ...p, thumbs_up: res.thumbsUp, thumbs_down: res.thumbsDown }
-                : p,
-            ),
-          };
-        },
-      );
+      queryClient.setQueryData(storefrontQueryOptions.queryKey, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          products: old.products.map((p) =>
+            p.id === productId ? { ...p, thumbs_up: res.thumbsUp, thumbs_down: res.thumbsDown } : p,
+          ),
+        };
+      });
       setUserVotes((prev) => {
         const copy = { ...prev };
         if (res.userVote) copy[productId] = res.userVote;
@@ -428,8 +399,8 @@ function Index() {
           <div>
             <p className="font-display text-2xl uppercase text-brand-yellow">SAVERS HAVEN</p>
             <p className="mt-1 max-w-xl font-mono text-xs text-paper/80">
-              Affiliate Disclosure: Savers Haven may earn a commission when you purchase through
-              BUY HERE partner links at no additional cost to you.
+              Affiliate Disclosure: Savers Haven may earn a commission when you purchase through BUY
+              HERE partner links at no additional cost to you.
             </p>
           </div>
           <Button asChild variant="brutalYellow" size="sm">

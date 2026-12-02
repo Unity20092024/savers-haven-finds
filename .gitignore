@@ -30,3 +30,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local configuration and database exports
+.env
+.env.*
+!.env.example
+*.backup
+*.dump
+supabase/.temp/
+supabase/.branches/
