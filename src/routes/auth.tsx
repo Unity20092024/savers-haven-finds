@@ -10,10 +10,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Admin Sign In — SAVERS HAVEN" },
-      { name: "description", content: "Sign in to manage Savers Haven products and categories." },
-      { property: "og:title", content: "Admin Sign In — SAVERS HAVEN" },
-      { property: "og:description", content: "Sign in to manage Savers Haven deals." },
+      { title: "Sign In — SAVERS HAVEN" },
+      { name: "description", content: "Sign in to your Savers Haven account." },
+      { property: "og:title", content: "Sign In — SAVERS HAVEN" },
+      { property: "og:description", content: "Sign in to your Savers Haven account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -22,6 +22,11 @@ export const Route = createFileRoute("/auth")({
 });
 
 type AuthMode = "signin" | "forgot";
+
+async function signedInDestination(userId: string) {
+  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+  return data === true ? "/admin" : "/";
+}
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -33,11 +38,15 @@ function AuthPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        void navigate({ to: "/admin" });
-      }
+    let mounted = true;
+    void supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return;
+      const to = await signedInDestination(data.user.id);
+      if (mounted) void navigate({ to });
     });
+    return () => {
+      mounted = false;
+    };
   }, [navigate]);
 
   async function handleEmailSubmit(e: FormEvent) {
@@ -53,12 +62,12 @@ function AuthPage() {
         setResetSent(true);
         toast.success("Password reset link sent.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) throw error;
-        void navigate({ to: "/admin" });
+        if (data.user) void navigate({ to: await signedInDestination(data.user.id) });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Authentication failed";
@@ -81,7 +90,7 @@ function AuthPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-brand-yellow p-4 brutal-dots">
       <div className="w-full max-w-md bg-paper brutal-border-thick brutal-shadow-lg">
         <div className="flex items-center justify-between border-b-4 border-ink bg-ink px-5 py-4 text-brand-yellow">
-          <span className="font-display text-xl uppercase">SAVERS HAVEN // ADMIN</span>
+          <span className="font-display text-xl uppercase">SAVERS HAVEN</span>
           <Link
             to="/"
             className="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-paper hover:text-brand-lime"
@@ -155,7 +164,6 @@ function AuthPage() {
                     </svg>
                     Continue with Google
                   </Button>
-
                   <div className="relative py-2 text-center">
                     <span className="absolute inset-x-0 top-1/2 border-t-2 border-ink" />
                     <span className="relative bg-paper px-3 font-mono text-xs font-bold uppercase">

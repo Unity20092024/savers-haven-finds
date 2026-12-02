@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { readDesign } from "@/lib/editorial";
 
 const SAFE_PATH_RE = /^products\/[a-zA-Z0-9._/-]+$/;
 
@@ -14,24 +15,39 @@ export const Route = createFileRoute("/api/public/media/$")({
         const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
         const supabaseAdmin = getSupabaseAdmin();
         const reference = "storage:" + rawPath;
-        const { data: references, error: lookupError } = await Promise.all([
-          supabaseAdmin
-            .from("products")
-            .select("id")
-            .eq("is_published", true)
-            .eq("primary_image_url", reference)
-            .limit(1),
-          supabaseAdmin
-            .from("products")
-            .select("id")
-            .eq("is_published", true)
-            .contains("gallery_images", [reference])
-            .limit(1),
-        ]).then(([primary, gallery]) => ({
-          data: (primary.data?.length ?? 0) + (gallery.data?.length ?? 0),
-          error: primary.error ?? gallery.error,
-        }));
-        if (lookupError || !references) return new Response("Not found", { status: 404 });
+        if (rawPath.startsWith("products/editorial/")) {
+          const { data: setting } = await supabaseAdmin
+            .from("site_settings")
+            .select("value")
+            .eq("key", "homepage_design")
+            .eq("is_public", true)
+            .maybeSingle();
+          const design = readDesign(setting?.value);
+          const used =
+            Object.values(design.sections).some(
+              (section) => section?.visible && section.artUrl === reference,
+            ) || Object.values(design.categories).some((category) => category.image === reference);
+          if (!used) return new Response("Not found", { status: 404 });
+        } else {
+          const { data: references, error: lookupError } = await Promise.all([
+            supabaseAdmin
+              .from("products")
+              .select("id")
+              .eq("is_published", true)
+              .eq("primary_image_url", reference)
+              .limit(1),
+            supabaseAdmin
+              .from("products")
+              .select("id")
+              .eq("is_published", true)
+              .contains("gallery_images", [reference])
+              .limit(1),
+          ]).then(([primary, gallery]) => ({
+            data: (primary.data?.length ?? 0) + (gallery.data?.length ?? 0),
+            error: primary.error ?? gallery.error,
+          }));
+          if (lookupError || !references) return new Response("Not found", { status: 404 });
+        }
 
         const { data, error } = await supabaseAdmin.storage
           .from("product-images")

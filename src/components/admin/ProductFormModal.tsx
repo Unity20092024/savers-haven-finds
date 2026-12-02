@@ -13,6 +13,7 @@ import {
   type CategoryItem,
   type ProductInput,
   type ProductItem,
+  type RetailerItem,
 } from "@/lib/deals-logic";
 import { AdminProductImage } from "@/components/admin/AdminProductImage";
 
@@ -20,15 +21,23 @@ interface ProductFormModalProps {
   open: boolean;
   product: ProductItem | null;
   categories: CategoryItem[];
+  retailers: RetailerItem[];
   isSaving: boolean;
   onClose: () => void;
   onSave: (input: ProductInput) => Promise<void>;
+}
+
+function dateInput(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 export function ProductFormModal({
   open,
   product,
   categories,
+  retailers,
   isSaving,
   onClose,
   onSave,
@@ -44,6 +53,14 @@ export function ProductFormModal({
   const [fullDescription, setFullDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isPublished, setIsPublished] = useState(true);
+  const [retailerId, setRetailerId] = useState("");
+  const [flags, setFlags] = useState({
+    is_featured: false,
+    is_trending: false,
+    is_editors_pick: false,
+  });
+  const [starts, setStarts] = useState("");
+  const [ends, setEnds] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [urlInput, setUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -53,6 +70,14 @@ export function ProductFormModal({
     if (!open) return;
     setFormError(null);
     setUrlInput("");
+    setRetailerId(product?.retailer_id ?? "");
+    setFlags({
+      is_featured: product?.is_featured ?? false,
+      is_trending: product?.is_trending ?? false,
+      is_editors_pick: product?.is_editors_pick ?? false,
+    });
+    setStarts(dateInput(product?.promo_starts_at));
+    setEnds(dateInput(product?.promo_ends_at));
     if (product) {
       setCategoryId(product.category_id);
       setTitle(product.title);
@@ -149,17 +174,11 @@ export function ProductFormModal({
     const parsedOrder = Number.parseInt(sortOrder, 10);
 
     const candidate = {
-      ...(product
-        ? {
-            id: product.id,
-            retailer_id: product.retailer_id,
-            is_featured: product.is_featured,
-            is_trending: product.is_trending,
-            is_editors_pick: product.is_editors_pick,
-            promo_starts_at: product.promo_starts_at,
-            promo_ends_at: product.promo_ends_at,
-          }
-        : {}),
+      ...(product ? { id: product.id } : {}),
+      retailer_id: retailerId || null,
+      ...flags,
+      promo_starts_at: starts ? new Date(starts).toISOString() : null,
+      promo_ends_at: ends ? new Date(ends).toISOString() : null,
       category_id: categoryId,
       title,
       short_description: shortDescription,
@@ -209,6 +228,63 @@ export function ProductFormModal({
             </div>
           ) : null}
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Retailer
+              <select
+                className="block w-full bg-paper p-2 brutal-border"
+                value={retailerId}
+                onChange={(e) => {
+                  setRetailerId(e.target.value);
+                  const selected = retailers.find((retailer) => retailer.id === e.target.value);
+                  if (selected) setMerchantName(selected.name);
+                }}
+              >
+                <option value="">No retailer association</option>
+                {retailers.map((retailer) => (
+                  <option value={retailer.id} key={retailer.id}>
+                    {retailer.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              {(
+                [
+                  ["is_featured", "Featured"],
+                  ["is_trending", "Trending"],
+                  ["is_editors_pick", "Editor's pick"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key}>
+                  <input
+                    type="checkbox"
+                    checked={flags[key]}
+                    onChange={(e) => setFlags({ ...flags, [key]: e.target.checked })}
+                  />{" "}
+                  {label}
+                </label>
+              ))}
+            </div>
+            <label>
+              Promotion starts
+              <input
+                type="datetime-local"
+                className="block w-full bg-paper p-2 brutal-border"
+                value={starts}
+                onChange={(e) => setStarts(e.target.value)}
+              />
+            </label>
+            <label>
+              Promotion ends
+              <input
+                type="datetime-local"
+                className="block w-full bg-paper p-2 brutal-border"
+                value={ends}
+                onChange={(e) => setEnds(e.target.value)}
+              />
+            </label>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="prod-title" className="font-mono text-xs font-bold uppercase">

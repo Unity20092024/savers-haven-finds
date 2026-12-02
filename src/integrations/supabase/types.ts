@@ -412,12 +412,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cast_recorded_product_vote: {
+        Args: { p_product_id: string; p_vote_type: string; p_voter_key: string }
+        Returns: {
+          thumbs_down: number
+          thumbs_up: number
+          user_vote: string
+        }[]
+      }
       cast_product_vote: {
         Args: { p_product_id: string; p_vote_type: string; p_voter_key: string }
         Returns: {
           thumbs_down: number
           thumbs_up: number
           user_vote: string
+        }[]
+      }
+      get_recorded_product_vote_counts: {
+        Args: { p_product_id?: string }
+        Returns: {
+          product_id: string
+          thumbs_down: number
+          thumbs_up: number
         }[]
       }
       get_voter_votes: {

@@ -6,14 +6,22 @@
 - [x] Record the owner's approval and verify removal of the unreferenced staging upload.
 - [x] Verify Supabase secret key revocation and record owner confirmation of database password rotation.
 
-## Approved next: Phase 1 — Storefront, product discovery, and visual design
+## Phase 1 — Storefront, product discovery, and visual design
 
-- [ ] Add reviewed schema changes and verify catalog identity, constraints, and RLS. Reuse the existing tables and tracking RPCs where possible.
-- [ ] Build editorial section layouts for features, mosaics, compact mobile grids, thumbnail rows, mixed grids, scrollers, categories, sliders, and ranked lists. Include consistent geometric image shapes, configurable foreground headings and oversized background words, and section-specific colors. Preserve the hero, galleries, palette, and typography.
-- [ ] Update responsive navigation, logo and favicon variants, the authenticated account menu, and existing marquee. Include scheduling, links, ordering, speed, direction, colors, visibility, pause, and reduced-motion behavior.
-- [ ] Complete permanent product and category URLs, discovery, search and filters, Trending, Featured, Today's Deals, affiliate redirects, view tracking, and charts based on actual price records. Provide About, Contact, Privacy, Terms, and Affiliate Disclosure pages.
-- [ ] Expand administration for homepage sections with live preview, editorial asset selection and upload, category imagery, retailer-specific affiliate URLs, and CSV product imports. Use verified source data for badges that claim prices, discounts, or popularity.
-- [ ] Verify functionality, security, accessibility, and responsive behavior. Capture homepage, discovery, cards, and admin design controls on mobile, tablet, and desktop. Update the development log and stop for owner review.
+- [x] Reuse existing tables and tracking RPCs. Rehearse the retailer permissions migration, restore the catalog on a clean local database, and test RLS.
+- [x] Build reusable editorial layouts, geometric image shapes, configurable foreground headings and oversized background words. Preserve the hero, galleries, palette, and display fonts.
+- [x] Update responsive navigation, the authenticated account menu, and the existing announcement marquee with scheduling, links, ordering, speed, direction, colors, visibility, pause, and reduced-motion behavior.
+- [x] Add individual product and category URLs, discovery, search, filters, Trending, Featured, Today's Deals, affiliate redirects, view tracking, and price history based on actual records. Add About, Contact, Privacy, Terms, and Affiliate Disclosure pages.
+- [x] Add homepage design controls with live previews, editorial stickers, category imagery, retailer-specific affiliate controls, and CSV product imports.
+- [x] Verify local functionality, security, and responsive layouts. Capture homepage, discovery, product layout, and administrative design controls on mobile, tablet, and desktop.
+- [ ] Review Phase 1, supply the approved logo file and public contact address, and verify hosted image management before release.
+
+## Phase 1.1 — Visual refinement
+
+- [x] Curate the actual homepage with six distinct layouts and section-level heading, border, spacing, and thumbnail controls.
+- [x] Verify loaded images and capture the homepage and each layout on mobile, tablet, and desktop.
+- [x] Audit public claims, show individual vote totals, and resolve the six React Fast Refresh warnings.
+- [ ] Complete hosted preview and provider callback verification. Await final owner review before merge or Phase 2.
 
 ## Upcoming Phases (Do NOT start until approved)
 - [ ] Phase 2 — Public Member Accounts, Profiles, Favorites/Wishlists, Product Discussions & Reactions, Deal Submissions
