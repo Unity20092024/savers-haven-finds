@@ -18,7 +18,11 @@ const navigation = [
 
 export function StorefrontHeader() {
   const { data } = useQuery(publicSettings);
-  const [account, setAccount] = useState<{ email: string; admin: boolean } | null>(null);
+  const [account, setAccount] = useState<{
+    email: string;
+    admin: boolean;
+    moderator: boolean;
+  } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -29,11 +33,22 @@ export function StorefrontHeader() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      const role = user
-        ? await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" })
-        : null;
+      const [role, moderator] = user
+        ? await Promise.all([
+            supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
+            supabase.rpc("can_moderate_community"),
+          ])
+        : [null, null];
       if (active && request === version) {
-        setAccount(user ? { email: user.email ?? "", admin: role?.data === true } : null);
+        setAccount(
+          user
+            ? {
+                email: user.email ?? "",
+                admin: role?.data === true,
+                moderator: moderator?.data === true,
+              }
+            : null,
+        );
       }
     }
     const {
@@ -106,6 +121,14 @@ export function StorefrontHeader() {
               </summary>
               <div className="absolute right-0 top-full z-10 mt-2 min-w-44 max-w-64 space-y-3 bg-paper p-3 brutal-border brutal-shadow">
                 {account.email && <p className="break-all text-sm">{account.email}</p>}
+                <Link to="/account" className="block font-bold underline">
+                  My account
+                </Link>
+                {(account.moderator || account.admin) && (
+                  <Link to="/moderation" className="block font-bold underline">
+                    Community moderation
+                  </Link>
+                )}
                 {account.admin && (
                   <Link to="/admin" className="block font-bold underline">
                     Admin dashboard
@@ -122,7 +145,7 @@ export function StorefrontHeader() {
             </details>
           ) : (
             <Button asChild variant="brutalBlack" size="sm">
-              <Link to="/auth">Sign In</Link>
+              <Link to="/auth">Sign In / Join Free</Link>
             </Button>
           )}
           <button

@@ -21,11 +21,11 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type AuthMode = "signin" | "forgot";
+type AuthMode = "signin" | "forgot" | "join";
 
 async function signedInDestination(userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  return data === true ? "/admin" : "/";
+  return data === true ? "/admin" : "/account";
 }
 
 function AuthPage() {
@@ -61,6 +61,15 @@ function AuthPage() {
         if (error) throw error;
         setResetSent(true);
         toast.success("Password reset link sent.");
+      } else if (mode === "join") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin + "/auth" },
+        });
+        if (error) throw error;
+        if (data.session) void navigate({ to: "/account" });
+        else toast.success("Check your inbox for a confirmation link.");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -173,6 +182,32 @@ function AuthPage() {
                 </div>
               ) : null}
 
+              {mode !== "forgot" && (
+                <div className="flex justify-center gap-5 text-sm">
+                  <button
+                    type="button"
+                    aria-pressed={mode === "signin"}
+                    onClick={() => {
+                      setMode("signin");
+                      setErrorMsg(null);
+                    }}
+                    className="font-bold underline underline-offset-4"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "join"}
+                    onClick={() => {
+                      setMode("join");
+                      setErrorMsg(null);
+                    }}
+                    className="font-bold underline underline-offset-4"
+                  >
+                    Join Free
+                  </button>
+                </div>
+              )}
               <form onSubmit={handleEmailSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="auth-email" className="font-mono text-xs font-bold uppercase">
@@ -201,11 +236,11 @@ function AuthPage() {
                     <Input
                       id="auth-password"
                       type="password"
-                      autoComplete="current-password"
-                      minLength={6}
+                      autoComplete={mode === "join" ? "new-password" : "current-password"}
+                      minLength={mode === "join" ? 8 : 6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
+                      placeholder={mode === "join" ? "Minimum 8 characters" : undefined}
                       className="brutal-border bg-paper"
                       required
                     />
@@ -223,7 +258,9 @@ function AuthPage() {
                     ? "Please wait..."
                     : mode === "forgot"
                       ? "Send Reset Link"
-                      : "Sign In"}
+                      : mode === "join"
+                        ? "Create Account"
+                        : "Sign In"}
                 </Button>
               </form>
 

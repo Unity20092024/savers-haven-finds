@@ -14,6 +14,289 @@ export type Database = {
   }
   public: {
     Tables: {
+      comment_reactions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          member_id: string
+          reaction: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          member_id?: string
+          reaction: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          member_id?: string
+          reaction?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "product_comments"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      comment_reports: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id?: string
+          status?: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_reports_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "product_comments"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      deal_submissions: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          note: string
+          status: string
+          title: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          note?: string
+          status?: string
+          title: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          note?: string
+          status?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      member_collections: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      member_moderators: {
+        Row: {
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: []
+      }
+      member_profiles: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          display_name: string
+          id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          created_at?: string
+          display_name: string
+          id: string
+          username: string
+        }
+        Update: {
+          avatar_path?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      member_saved_products: {
+        Row: {
+          collection_id: string | null
+          created_at: string
+          id: string
+          member_id: string
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          collection_id?: string | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          product_id: string
+        }
+        Update: {
+          collection_id?: string | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_saved_products_collection_id_member_id_fkey"
+            columns: ["collection_id", "member_id"]
+            isOneToOne: false
+            referencedRelation: "member_collections"
+            referencedColumns: ["id", "member_id"]
+          },
+          {
+            foreignKeyName: "member_saved_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      product_comments: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          parent_id: string | null
+          product_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          parent_id?: string | null
+          product_id: string
+          status?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          parent_id?: string | null
+          product_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_comments_parent_id_product_id_fkey"
+            columns: ["parent_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "product_comments"
+            referencedColumns: ["id", "product_id"]
+          },
+          {
+            foreignKeyName: "product_comments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      product_member_reactions: {
+        Row: {
+          created_at: string
+          member_id: string
+          product_id: string
+          reaction: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id?: string
+          product_id: string
+          reaction: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          product_id?: string
+          reaction?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_member_reactions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       categories: {
         Row: {
           card_style: string
@@ -412,6 +695,57 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_moderate_community: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      cast_legacy_product_vote: {
+        Args: { p_product_id: string; p_vote_type: string; p_voter_key: string }
+        Returns: {
+          thumbs_down: number
+          thumbs_up: number
+          user_vote: string
+        }[]
+      }
+      delete_member_comment: {
+        Args: { comment_id: string }
+        Returns: undefined
+      }
+      cast_member_product_vote: {
+        Args: { p_product_id: string; p_vote_type: string }
+        Returns: {
+          thumbs_down: number
+          thumbs_up: number
+          user_vote: string
+        }[]
+      }
+      community_comment_counts: {
+        Args: { p_product_ids: string[] }
+        Returns: {
+          product_id: string
+          total: number
+        }[]
+      }
+      community_reaction_counts: {
+        Args: { p_product_id: string }
+        Returns: {
+          comment_id: string
+          reaction: string
+          total: number
+        }[]
+      }
+      member_vote_history: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          product_id: string
+          vote_type: string
+        }[]
+      }
+      moderate_community: {
+        Args: { decision: string; target_id: string; target_kind: string }
+        Returns: undefined
+      }
       cast_recorded_product_vote: {
         Args: { p_product_id: string; p_vote_type: string; p_voter_key: string }
         Returns: {

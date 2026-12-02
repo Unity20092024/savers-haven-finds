@@ -140,6 +140,11 @@ export function DiscoveryCard({
           <span className="editorial-price font-mono text-sm font-bold">
             {product.price_display}
           </span>
+          {!!product.comment_count && (
+            <span className="text-xs font-bold">
+              {product.comment_count} {product.comment_count === 1 ? "comment" : "comments"}
+            </span>
+          )}
         </div>
       </Link>
       {onOpenDetail && (

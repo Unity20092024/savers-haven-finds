@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
+import { ProductCommunity } from "@/components/community/ProductCommunity";
 import { DiscoveryCard, StorefrontPage } from "@/components/storefront/Discovery";
 import { PriceHistory } from "@/components/storefront/PriceHistory";
 import { ProductGallery } from "@/components/storefront/ProductGallery";
@@ -127,6 +128,7 @@ function DealContent() {
         </div>
       </div>
       <PriceHistory entries={priceHistory} />
+      <ProductCommunity productId={product.id} />
       {relatedProducts.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-2xl uppercase">Related Finds</h2>

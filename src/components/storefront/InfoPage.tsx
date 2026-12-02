@@ -14,6 +14,7 @@ const pages = {
     word: "PRIVACY",
     paragraphs: [
       "Savers Haven uses browser storage to remember anonymous votes and, when you sign in, to maintain your session. Product views and outbound clicks are recorded to understand how the storefront is used.",
+      "Your profile display name, username, avatar and published comments are public. Your saved finds, collections and vote history are private. Moderators can review reports and submitted deals.",
       "If you sign in, Supabase Auth processes your account information. A sign-in provider may also process your information under its own privacy policy. When you follow a retailer link, the retailer’s privacy policy applies.",
     ],
   },
@@ -22,6 +23,7 @@ const pages = {
     word: "TERMS",
     paragraphs: [
       "Savers Haven provides product information and links for shopping research. Prices, availability, and promotions may change. Check the retailer’s listing before purchasing.",
+      "Keep comments and deal submissions relevant and respectful. Share only links and images you have permission to share, and avoid posting private information. Moderators may hide content that violates these terms.",
       "The retailer handles the purchase, payment, shipping, and returns under its own terms. Contact the retailer for order support.",
     ],
   },

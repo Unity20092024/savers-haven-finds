@@ -57,6 +57,7 @@ export interface PriceHistoryEntry {
 }
 
 export interface ProductItem {
+  comment_count?: number;
   id: string;
   slug: string;
   category_id: string;
