@@ -1,4 +1,4 @@
-export const reactions = {
+const reactions = {
   like: ["👍", "Like", "from-brand-cyan to-white"],
   love: ["💖", "Love", "from-brand-pink to-white"],
   laugh: ["😂", "Laugh", "from-brand-yellow to-white"],

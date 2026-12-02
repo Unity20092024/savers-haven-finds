@@ -1,7 +1,10 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(32);
+SELECT plan(34);
+
+SELECT is((select file_size_limit from storage.buckets where id='member-avatars'),2000000::bigint,'Avatar uploads are limited to 2 MB');
+SELECT is((select allowed_mime_types from storage.buckets where id='member-avatars'),ARRAY['image/jpeg','image/png','image/webp'],'Avatar uploads are restricted to raster image types');
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8000-000000000201', 'alice-phase-two@example.test'),

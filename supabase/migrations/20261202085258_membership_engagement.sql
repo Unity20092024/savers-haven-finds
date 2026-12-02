@@ -325,8 +325,8 @@ $$;
 revoke all on function public.cast_member_product_vote(uuid,text),public.member_vote_history() from public,anon;
 grant execute on function public.cast_member_product_vote(uuid,text),public.member_vote_history() to authenticated;
 
-insert into storage.buckets(id,name,public,allowed_mime_types)
-values ('member-avatars','member-avatars',true,array['image/jpeg','image/png','image/webp']);
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('member-avatars','member-avatars',true,2000000,array['image/jpeg','image/png','image/webp']);
 create policy avatar_owner_upload on storage.objects for insert to authenticated with check (
   bucket_id='member-avatars' and split_part(name,'/',1)=(select auth.uid())::text
   and name ~ '^[a-f0-9-]+/avatar\.(jpg|png|webp)$'
