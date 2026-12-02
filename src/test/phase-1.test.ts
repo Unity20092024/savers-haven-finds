@@ -47,7 +47,7 @@ describe("Phase 1 configuration", () => {
       is_visible: false,
     } as const;
     const fallback = sectionDefaults(section);
-    expect(fallback).toMatchObject({ layout: "featured", visible: true });
+    expect(fallback).toMatchObject({ layout: "mosaic", visible: true });
     expect(
       readDesign({ sections: { featured: { ...fallback, visible: false } }, categories: {} })
         .sections.featured?.visible,

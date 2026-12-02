@@ -221,7 +221,7 @@ export function filterAndSortProducts(
     }
     if (q) {
       const haystack =
-        `${p.title} ${p.short_description} ${p.full_description} ${p.merchant_name} ${p.badge_text ?? ""}`.toLowerCase();
+        `${p.title} ${p.short_description} ${p.full_description} ${p.merchant_name}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     const numericPrice = parsePriceValue(p.price_display);
@@ -290,31 +290,23 @@ export function selectCuratedProducts(
 ): ProductItem[] {
   const published = products.filter((p) => p.is_published);
   if (kind === "featured") {
-    const flagged = published.filter((p) => p.is_featured);
-    return flagged.length > 0
-      ? flagged
-      : [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 4);
+    return [...published].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   }
   if (kind === "trending") {
-    return [...published]
-      .sort((a, b) => Number(b.is_trending) - Number(a.is_trending) || b.thumbs_up - a.thumbs_up)
-      .slice(0, 8);
+    return [...published].sort(
+      (a, b) => Number(b.is_trending) - Number(a.is_trending) || b.thumbs_up - a.thumbs_up,
+    );
   }
   if (kind === "todays_deals") {
     return published.filter((product) => hasScheduledPromo(product, now));
   }
   if (kind === "most_popular") {
-    return [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 8);
+    return [...published].sort((a, b) => b.thumbs_up - a.thumbs_up);
   }
   if (kind === "recently_added") {
-    return [...published]
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-      .slice(0, 8);
+    return [...published].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   }
-  const picks = published.filter((p) => p.is_editors_pick);
-  return picks.length > 0
-    ? picks
-    : [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 4);
+  return [...published].sort((a, b) => Number(b.is_editors_pick) - Number(a.is_editors_pick));
 }
 
 export function buildCategoryBlocks(

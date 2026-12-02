@@ -36,14 +36,6 @@ export function ProductDetailModal({
             <span className="bg-ink px-2.5 py-1 font-mono text-xs font-bold uppercase text-brand-yellow">
               {categoryName}
             </span>
-            <span className="font-mono text-xs font-bold uppercase text-ink">
-              {product.merchant_name}
-            </span>
-            {product.badge_text ? (
-              <span className="bg-brand-pink px-2 py-0.5 font-mono text-xs font-bold uppercase text-ink brutal-border">
-                {product.badge_text}
-              </span>
-            ) : null}
           </div>
           <button
             type="button"
@@ -64,7 +56,7 @@ export function ProductDetailModal({
           {/* Right Details Column */}
           <div className="flex flex-col justify-between p-5 md:col-span-6">
             <div>
-              <DialogTitle className="font-display text-2xl leading-tight uppercase text-ink sm:text-3xl">
+              <DialogTitle className="font-sans text-2xl font-bold leading-tight text-ink sm:text-3xl">
                 {product.title}
               </DialogTitle>
 
@@ -72,11 +64,6 @@ export function ProductDetailModal({
                 <span className="font-mono text-3xl font-bold leading-none text-ink">
                   {product.price_display}
                 </span>
-                {product.original_price_display ? (
-                  <span className="font-mono text-base font-bold text-ink/70 line-through">
-                    {product.original_price_display}
-                  </span>
-                ) : null}
               </div>
 
               <DialogDescription className="mt-4 text-base font-semibold leading-snug text-ink">
@@ -117,7 +104,7 @@ export function ProductDetailModal({
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                 >
-                  BUY HERE ON {product.merchant_name}
+                  Visit retailer
                   <ArrowUpRight className="h-5 w-5 stroke-[3]" />
                 </a>
               </Button>

@@ -16,6 +16,13 @@
 - [x] Verify local functionality, security, and responsive layouts. Capture homepage, discovery, product layout, and administrative design controls on mobile, tablet, and desktop.
 - [ ] Review Phase 1, supply the approved logo file and public contact address, and verify hosted image management before release.
 
+## Phase 1.1 — Visual refinement
+
+- [x] Curate the actual homepage with six distinct layouts and section-level heading, border, spacing, and thumbnail controls.
+- [x] Verify loaded images and capture the homepage and each layout on mobile, tablet, and desktop.
+- [x] Audit public claims, show individual vote totals, and resolve the six React Fast Refresh warnings.
+- [ ] Complete hosted preview and provider callback verification. Await final owner review before merge or Phase 2.
+
 ## Upcoming Phases (Do NOT start until approved)
 - [ ] Phase 2 — Public Member Accounts, Profiles, Favorites/Wishlists, Product Discussions & Reactions, Deal Submissions
 - [ ] Phase 3 — "SHARE THE FIND" Viral Sharing, 1200x630 SSR Social Previews & Sharing Analytics

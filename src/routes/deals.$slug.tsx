@@ -87,13 +87,13 @@ function DealContent() {
   }
 
   return (
-    <StorefrontPage title={product.title}>
+    <StorefrontPage title={product.title} productTitle>
       <div className="grid gap-6 md:grid-cols-2">
         <ProductGallery
           title={product.title}
           images={getProductGallery(product.primary_image_url, product.gallery_images)}
         />
-        <div className="space-y-4 bg-paper p-4 brutal-border sm:p-6">
+        <div className="space-y-4 bg-paper p-4 sm:p-6">
           {category && (
             <Link
               to="/categories/$slug"
@@ -103,7 +103,6 @@ function DealContent() {
               {category.name}
             </Link>
           )}
-          <p className="font-mono text-sm font-bold uppercase">{product.merchant_name}</p>
           <p className="inline-flex bg-brand-lime px-3 py-1 font-display text-2xl brutal-border">
             {product.price_display}
           </p>
@@ -122,7 +121,7 @@ function DealContent() {
             rel="noopener noreferrer sponsored"
             className="inline-flex items-center gap-2 bg-brand-yellow px-4 py-2 font-display uppercase brutal-border brutal-shadow-sm"
           >
-            Buy at {product.merchant_name}
+            Visit retailer
             <ArrowUpRight aria-hidden size={18} />
           </a>
         </div>

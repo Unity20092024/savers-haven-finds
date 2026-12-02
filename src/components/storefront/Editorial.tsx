@@ -25,9 +25,17 @@ const icons = {
   smile: Smile,
   gift: Gift,
 };
-const verifiedLabels = new Set(["price-drop", "community-favorite", "discount", "best-seller"]);
+const claimLabels = new Set([
+  "new-find",
+  "hot-deal",
+  "price-drop",
+  "limited",
+  "community-favorite",
+  "discount",
+  "best-seller",
+]);
 
-function Decoration({ design }: { design: SectionDesign }) {
+function Decoration({ design, preview }: { design: SectionDesign; preview: boolean }) {
   if (
     design.artUrl &&
     (isAnnouncementDestination(design.artUrl) ||
@@ -52,7 +60,7 @@ function Decoration({ design }: { design: SectionDesign }) {
         className={cn("max-h-28 max-w-[25%] shrink-0", design.art === "fire" && "editorial-fire")}
       />
     );
-  if (!design.art || verifiedLabels.has(design.art)) return null;
+  if (!design.art || (!preview && claimLabels.has(design.art))) return null;
   return (
     <span
       aria-hidden
@@ -64,20 +72,28 @@ function Decoration({ design }: { design: SectionDesign }) {
   );
 }
 
-export function EditorialHeading({ design }: { design: SectionDesign }) {
+export function EditorialHeading({
+  design,
+  preview = false,
+}: {
+  design: SectionDesign;
+  preview?: boolean;
+}) {
   return (
     <div
       className={cn(
-        "relative isolate grid min-h-28 content-end gap-3 overflow-hidden p-3 brutal-border-thick brutal-shadow sm:min-h-36 sm:p-5",
-        `editorial-color-${design.accent}`,
+        "editorial-heading relative isolate grid min-h-20 content-end gap-2 sm:min-h-28",
+        `editorial-accent-${design.accent}`,
       )}
+      data-heading={design.headingStyle}
+      data-border={design.border}
       style={{ textAlign: design.alignment }}
     >
       {design.word && (
         <span
           aria-hidden
           data-word={design.word}
-          className="editorial-word pointer-events-none absolute inset-x-0 top-1/2 -z-10 -translate-y-1/2 overflow-hidden whitespace-nowrap px-2 font-display text-[clamp(2.5rem,12vw,11rem)] uppercase leading-none"
+          className="editorial-word editorial-heading-word pointer-events-none absolute inset-x-0 -z-10 truncate font-display uppercase leading-none"
           style={{
             opacity: design.opacity / 100,
             color:
@@ -94,17 +110,18 @@ export function EditorialHeading({ design }: { design: SectionDesign }) {
           !design.art && !design.artUrl && "block",
         )}
       >
-        <h2 className="min-w-0 grow wrap-anywhere font-display text-3xl uppercase leading-none sm:text-5xl xl:text-6xl">
+        <h2 className="min-w-0 grow wrap-anywhere font-display text-[clamp(1.5rem,5vw,3.7rem)] uppercase leading-[1.06] tracking-tight">
           {design.title}
         </h2>
-        <Decoration design={design} />
+        <Decoration design={design} preview={preview} />
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         {design.subtitle && <p className="text-sm font-bold sm:text-base">{design.subtitle}</p>}
         {design.seeAll && isAnnouncementDestination(design.seeAll) && (
           <a
             href={design.seeAll}
-            className="ml-auto inline-flex items-center gap-1 bg-paper px-2 py-1 font-mono text-xs font-bold uppercase brutal-border"
+            className="ml-auto inline-flex min-h-8 items-center gap-1 px-0.5 font-mono text-xs font-bold uppercase underline decoration-2 underline-offset-4"
+            aria-label={`See all: ${design.title}`}
           >
             See all <ArrowUpRight size={14} aria-hidden />
           </a>
@@ -125,12 +142,12 @@ export function EditorialLayout({
   const grid = {
     featured:
       children.length === 1 ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2",
-    mosaic: "editorial-mosaic grid grid-cols-2 gap-3 lg:grid-cols-4",
-    compact: "grid grid-cols-2 gap-3 lg:grid-cols-4",
-    horizontal: "grid gap-3 sm:grid-cols-2",
+    mosaic: "editorial-mosaic grid grid-cols-2",
+    compact: "grid grid-cols-2 lg:grid-cols-4",
+    horizontal: "grid",
     mixed: "editorial-mixed grid grid-cols-2 gap-3 lg:grid-cols-4",
     scroll:
-      "grid grid-flow-col auto-cols-[65%] gap-3 overflow-x-auto overscroll-x-contain p-1 sm:auto-cols-[33%] lg:auto-cols-[22%]",
+      "grid grid-flow-col auto-cols-[57%] snap-x snap-mandatory overflow-x-auto overscroll-x-contain p-1 sm:auto-cols-[39%] lg:auto-cols-[35%]",
     categories: "grid grid-cols-2 gap-3 lg:grid-cols-4",
     slider: "grid",
     ranked: "grid gap-3 sm:grid-cols-2",
@@ -148,7 +165,9 @@ export function EditorialLayout({
       )}
     >
       <div
-        className={grid}
+        className={cn("editorial-layout", grid)}
+        data-spacing={design.spacing}
+        data-layout={design.layout}
         tabIndex={design.layout === "scroll" ? 0 : undefined}
         aria-label={design.layout === "scroll" ? `${design.title} collection` : undefined}
       >

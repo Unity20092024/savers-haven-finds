@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Images } from "lucide-react";
 import { getStorefrontCatalog } from "@/lib/deals.functions";
 import {
   filterAndSortProducts,
@@ -11,7 +11,7 @@ import { resolveProductImage } from "@/lib/product-images";
 import { StorefrontFooter, StorefrontHeader } from "./StorefrontHeader";
 import { type HomepageDesign, type SectionDesign } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { DiscoverySearch } from "@/lib/discovery-route";
 
 type Catalog = Awaited<ReturnType<typeof getStorefrontCatalog>>;
@@ -21,16 +21,18 @@ export function StorefrontPage({
   title,
   word,
   children,
+  productTitle = false,
 }: {
   title: string;
   word?: string;
   children: ReactNode;
+  productTitle?: boolean;
 }) {
   return (
     <div className="min-h-screen bg-background">
       <StorefrontHeader />
       <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-7 sm:px-6 sm:py-10">
-        <div className="relative isolate overflow-hidden bg-brand-yellow p-5 brutal-border-thick brutal-shadow sm:p-8">
+        <div className="relative isolate overflow-hidden border-b-2 border-brand-yellow py-3 sm:py-5">
           {word && (
             <span
               aria-hidden
@@ -38,7 +40,14 @@ export function StorefrontPage({
               className="editorial-word pointer-events-none absolute right-1 top-1/2 -z-10 -translate-y-1/2 font-display text-[clamp(3rem,11vw,10rem)] uppercase leading-none text-ink/15"
             />
           )}
-          <h1 className="font-display text-3xl uppercase leading-none sm:text-5xl">{title}</h1>
+          <h1
+            className={cn(
+              "text-3xl leading-tight sm:text-5xl",
+              productTitle ? "font-sans font-bold tracking-tight" : "font-display uppercase",
+            )}
+          >
+            {title}
+          </h1>
         </div>
         {children}
       </main>
@@ -52,68 +61,97 @@ export function DiscoveryCard({
   design,
   rank,
   headingLevel = design ? 3 : 2,
+  lead = false,
+  onOpenDetail,
 }: {
   product: ProductItem;
   design?: SectionDesign;
   rank?: number | undefined;
   headingLevel?: 2 | 3;
+  lead?: boolean;
+  onOpenDetail?: (product: ProductItem) => void;
 }) {
-  const horizontal =
-    design?.layout === "horizontal" ||
-    design?.layout === "ranked" ||
-    design?.layout === "compact" ||
-    design?.layout === "featured";
+  const horizontal = design?.layout === "horizontal" || design?.layout === "ranked";
+  const spotlight = design?.layout === "featured";
   const shape = design?.shape ?? "rectangle";
+  const ratio = shape === "square" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden bg-paper brutal-border brutal-shadow-sm">
+    <article
+      data-product={product.slug}
+      data-border={design?.border ?? "fine"}
+      className={cn(
+        "editorial-card group relative flex min-w-0 flex-col bg-paper text-ink",
+        design && `editorial-accent-${design.accent}`,
+        horizontal && "editorial-card-row",
+        spotlight && "editorial-card-spotlight",
+        lead && "editorial-card-lead",
+      )}
+    >
       <Link
         to="/deals/$slug"
         params={{ slug: product.slug }}
         className={cn(
-          "flex grow flex-col focus-visible:outline-3 focus-visible:outline-offset-[-5px]",
-          horizontal && "sm:flex-row sm:items-center",
+          "flex h-full flex-col focus-visible:outline-3 focus-visible:outline-offset-2",
+          (horizontal || spotlight) && "flex-row items-center",
         )}
       >
         <div
-          className={cn(
-            "w-full",
-            horizontal && "sm:w-2/5 sm:shrink-0 sm:p-2",
-            shape !== "rectangle" && "p-1.5",
-          )}
+          className={cn("editorial-image min-w-0", `editorial-shape-${shape}`)}
+          style={{ "--editorial-image-ratio": ratio } as CSSProperties}
         >
           <img
             src={resolveProductImage(product.primary_image_url)}
             alt=""
-            loading="lazy"
+            loading={lead ? "eager" : "lazy"}
             width={816}
             height={816}
-            className={cn("w-full object-cover", `editorial-shape-${shape}`)}
-            style={{
-              aspectRatio: shape === "square" ? "1" : (design?.ratio ?? "5:4").replace(":", "/"),
-            }}
+            className="block w-full object-cover"
+            style={{ aspectRatio: ratio }}
           />
         </div>
-        <div className="flex min-w-0 grow flex-col items-start gap-2 p-2.5 sm:p-4">
-          <span className="font-mono text-[10px] font-bold uppercase">
-            {rank !== undefined && (
-              <span className="mr-1 inline-block bg-brand-yellow px-1">#{rank}</span>
-            )}
-            {product.merchant_name}
-          </span>
+        <div
+          className={cn(
+            "flex min-w-0 grow flex-col items-start gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-3",
+            onOpenDetail && "pr-12 sm:pr-13",
+          )}
+        >
+          {rank !== undefined && (
+            <span className="text-xs font-mono font-bold">{String(rank).padStart(2, "0")}</span>
+          )}
           <Heading
             className={cn(
-              "font-display text-xs uppercase leading-tight group-hover:underline sm:text-lg",
-              design?.layout === "featured" && "text-xl sm:text-4xl",
+              "font-sans text-sm font-bold leading-tight tracking-tight group-hover:underline sm:text-lg",
+              (lead || spotlight) && "text-lg sm:text-3xl lg:text-4xl",
             )}
           >
             {product.title}
           </Heading>
-          <span className="mt-auto bg-brand-lime px-2 py-0.5 font-mono text-sm font-bold brutal-border">
+          {(lead || spotlight || horizontal) && (
+            <p
+              className={cn(
+                "text-xs leading-snug text-ink/75 sm:text-sm",
+                horizontal ? "line-clamp-1" : "line-clamp-2",
+              )}
+            >
+              {product.short_description}
+            </p>
+          )}
+          <span className="editorial-price font-mono text-sm font-bold">
             {product.price_display}
           </span>
         </div>
       </Link>
+      {onOpenDetail && (
+        <button
+          type="button"
+          onClick={() => onOpenDetail(product)}
+          aria-label={`View details for ${product.title}`}
+          className="absolute bottom-1 right-1 grid size-10 place-items-center rounded-full text-ink hover:bg-brand-cyan focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
+        >
+          <Images size={17} aria-hidden />
+        </button>
+      )}
     </article>
   );
 }
@@ -123,11 +161,15 @@ export function CategoryCards({
   design,
   limit,
   headingLevel = 2,
+  section,
+  preferUnused = [],
 }: {
-  catalog: Catalog;
+  catalog: Pick<Catalog, "categories" | "products">;
   design?: HomepageDesign;
   limit?: number;
   headingLevel?: 2 | 3;
+  section?: SectionDesign;
+  preferUnused?: ProductItem[];
 }) {
   const colors = [
     "bg-brand-cyan",
@@ -138,10 +180,15 @@ export function CategoryCards({
   ];
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+    <div
+      className="editorial-layout grid grid-cols-2 sm:grid-cols-[repeat(2,minmax(0,1fr))]"
+      data-spacing={section?.spacing ?? "standard"}
+    >
       {catalog.categories.slice(0, limit ?? catalog.categories.length).map((category, index) => {
         const custom = design?.categories[category.id];
-        const photo = catalog.products.find((product) => product.category_id === category.id);
+        const photo = [...preferUnused, ...catalog.products].find(
+          (product) => product.category_id === category.id,
+        );
         const image = custom?.image
           ? resolveProductImage(custom.image)
           : photo
@@ -152,7 +199,8 @@ export function CategoryCards({
             key={category.id}
             to="/categories/$slug"
             params={{ slug: category.slug }}
-            className={`group overflow-hidden brutal-border brutal-shadow-sm ${custom ? `editorial-color-${custom.color}` : colors[index % colors.length]}`}
+            data-border={section?.border ?? "none"}
+            className={`editorial-card group overflow-hidden rounded-sm ${custom ? `editorial-color-${custom.color}` : colors[index % colors.length]}`}
           >
             {image && (
               <img
@@ -160,13 +208,15 @@ export function CategoryCards({
                 alt=""
                 width={816}
                 height={816}
-                className="aspect-[16/9] w-full border-b-[3px] border-ink object-cover"
+                loading="lazy"
+                className={cn(
+                  "aspect-[2/1] w-full object-cover sm:aspect-[3/1]",
+                  `editorial-shape-${section?.shape ?? "rectangle"}`,
+                )}
               />
             )}
             <div className="flex items-center justify-between gap-2 p-2 sm:p-4">
-              <Heading className="font-display text-sm uppercase sm:text-lg">
-                {category.name}
-              </Heading>
+              <Heading className="font-sans text-sm font-bold sm:text-xl">{category.name}</Heading>
               <ArrowUpRight size={17} className="shrink-0" aria-hidden />
             </div>
           </Link>

@@ -45,6 +45,9 @@ export const artOptions = [
   "discount",
   "best-seller",
 ] as const;
+export const headingStyles = ["open", "rule", "label", "banner"] as const;
+export const borderIntensities = ["none", "fine", "bold"] as const;
+export const sectionSpacings = ["compact", "standard", "roomy"] as const;
 export const accentColors = ["yellow", "pink", "cyan", "lime", "orange"] as const;
 
 const image = z
@@ -65,7 +68,10 @@ const sectionSchema = z.object({
   subtitle: z.string().trim().max(160),
   word: z.string().trim().max(24),
   wordColor: z.enum(marqueeColors).default("ink"),
-  opacity: z.number().int().min(0).max(30),
+  opacity: z.number().int().min(0).max(45),
+  headingStyle: z.enum(headingStyles).default("open"),
+  border: z.enum(borderIntensities).default("fine"),
+  spacing: z.enum(sectionSpacings).default("standard"),
   alignment: z.enum(["left", "center", "right"]),
   accent: z.enum(accentColors),
   background: z.enum(marqueeColors),
@@ -99,42 +105,98 @@ export type HomepageDesign = z.infer<typeof homepageDesignSchema>;
 export type SectionDesign = z.infer<typeof sectionSchema>;
 
 const defaults = {
-  category_blocks: ["BROWSE", "categories", "pink", "/categories"],
-  featured: ["DISCOVER", "featured", "yellow", "/featured"],
-  todays_deals: ["SAVINGS", "horizontal", "cyan", "/today"],
-  trending: ["TRENDING", "compact", "lime", "/trending"],
-  most_popular: ["FAVORITES", "ranked", "pink", "/deals?sort=popular"],
-  recently_added: ["NEW", "scroll", "cyan", "/deals?sort=newest"],
-  editors_picks: ["PICKS", "mosaic", "orange", "/featured"],
+  featured: [
+    "Featured Discoveries",
+    "DISCOVER",
+    "mosaic",
+    "yellow",
+    "/featured",
+    3,
+    0,
+    "rectangle",
+    "open",
+  ],
+  trending: [
+    "Hot Finds",
+    "TRENDING",
+    "horizontal",
+    "lime",
+    "/trending",
+    3,
+    10,
+    "parallelogram",
+    "rule",
+  ],
+  most_popular: ["More Finds", "EXPLORE", "compact", "pink", "/deals", 2, 20, "trapezoid", "open"],
+  category_blocks: [
+    "Shop by Category",
+    "BROWSE",
+    "categories",
+    "cyan",
+    "/categories",
+    4,
+    30,
+    "rectangle",
+    "label",
+  ],
+  editors_picks: [
+    "In the Spotlight",
+    "SPOTLIGHT",
+    "featured",
+    "orange",
+    "/featured",
+    1,
+    40,
+    "rectangle",
+    "open",
+  ],
+  recently_added: [
+    "Fresh Finds",
+    "NEW FINDS",
+    "scroll",
+    "yellow",
+    "/deals?sort=newest",
+    3,
+    50,
+    "rectangle",
+    "rule",
+  ],
+  todays_deals: [
+    "Today's Deals",
+    "SAVINGS",
+    "horizontal",
+    "cyan",
+    "/today",
+    3,
+    60,
+    "angled",
+    "rule",
+  ],
 } as const;
 
 export function sectionDefaults(section: HomepageSectionItem): SectionDesign {
-  const [word, layout, accent, seeAll] = defaults[section.section_key];
+  const [title, word, layout, accent, seeAll, limit, order, shape, headingStyle] =
+    defaults[section.section_key];
   return {
-    title: section.title,
-    subtitle: section.subtitle,
+    title,
+    subtitle: "",
     word,
-    wordColor: "ink",
-    opacity: 14,
+    wordColor: accent,
+    opacity: 32,
+    headingStyle,
+    border: "fine",
+    spacing: "standard",
     alignment: "left",
     accent,
     background: "paper",
-    visible:
-      section.is_visible ||
-      section.section_key === "featured" ||
-      section.section_key === "trending",
-    order:
-      section.section_key === "featured"
-        ? 0
-        : section.section_key === "trending"
-          ? 1
-          : Math.min(100, section.sort_order + 10),
+    visible: section.section_key !== "todays_deals" || section.is_visible,
+    order,
     layout,
-    shape: layout === "compact" ? "parallelogram" : "rectangle",
-    ratio: "5:4",
-    limit: layout === "featured" ? 1 : 8,
+    shape,
+    ratio: layout === "featured" ? "5:4" : "16:9",
+    limit,
     seeAll,
-    source: section.section_key,
+    source: section.section_key === "most_popular" ? "all" : section.section_key,
     ordering: "automatic",
     featured: [],
     art: "",
@@ -160,4 +222,43 @@ export function designProducts(design: SectionDesign, products: ProductItem[]) {
       ? published
       : selectCuratedProducts(design.source, published)
   ).slice(0, design.limit);
+}
+
+export function planHomepage(
+  sections: HomepageSectionItem[],
+  saved: HomepageDesign,
+  products: ProductItem[],
+) {
+  const published = products.filter((product) => product.is_published);
+  const ordered = HOMEPAGE_SECTION_KEYS.flatMap((key) => {
+    const row = sections.find((section) => section.section_key === key);
+    const design = saved.sections[key] ?? (row ? sectionDefaults(row) : undefined);
+    return design?.visible ? [{ key, design }] : [];
+  }).sort((a, b) => a.design.order - b.design.order);
+
+  // Reserve explicitly selected products for manual sections before filling automatic ones.
+  const manualItems = new Map<(typeof ordered)[number]["key"], ProductItem[]>();
+  const used = new Set<string>();
+  for (const { key, design } of ordered) {
+    if (design.layout === "categories" || design.ordering !== "manual") continue;
+    const items = designProducts(
+      design,
+      published.filter(({ id }) => !used.has(id)),
+    );
+    manualItems.set(key, items);
+    for (const { id } of items) used.add(id);
+  }
+
+  return ordered.map(({ key, design }) => {
+    if (design.layout === "categories") return { key, design, items: [] };
+    const manual = manualItems.get(key);
+    if (manual) return { key, design, items: manual };
+
+    const items = designProducts(
+      design,
+      published.filter(({ id }) => !used.has(id)),
+    );
+    for (const { id } of items) used.add(id);
+    return { key, design, items };
+  });
 }

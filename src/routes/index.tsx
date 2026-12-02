@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { publicSettings } from "@/lib/storefront-settings";
-import { designProducts, readDesign, sectionDefaults } from "@/lib/editorial";
+import { planHomepage, readDesign } from "@/lib/editorial";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
-import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductDetailModal } from "@/components/storefront/ProductDetailModal";
 import {
   castVoteFn,
@@ -18,7 +17,7 @@ import {
   getVoterVotesFn,
   recordProductViewFn,
 } from "@/lib/deals.functions";
-import { buildCategoryBlocks, HOMEPAGE_SECTION_KEYS, type CategoryItem } from "@/lib/deals-logic";
+import { type CategoryItem } from "@/lib/deals-logic";
 import { HERO_COLLAGE_IMAGE } from "@/lib/product-images";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
@@ -59,11 +58,9 @@ function Index() {
   const { data } = useSuspenseQuery(storefrontQueryOptions);
   const { data: settings } = useSuspenseQuery(publicSettings);
   const design = readDesign(settings.settings["homepage_design"]);
-  const sections = HOMEPAGE_SECTION_KEYS.flatMap((key) => {
-    const existing = data.homepageSections.find((item) => item.section_key === key);
-    const entry = design.sections[key] ?? (existing ? sectionDefaults(existing) : undefined);
-    return entry?.visible ? [{ id: key, design: entry }] : [];
-  }).sort((a, b) => a.design.order - b.design.order);
+  const sections = planHomepage(data.homepageSections, design, data.products);
+  const usedProducts = new Set(sections.flatMap(({ items }) => items.map(({ id }) => id)));
+  const categoryArt = data.products.filter(({ id }) => !usedProducts.has(id));
   const castVote = useServerFn(castVoteFn);
   const fetchVoterVotes = useServerFn(getVoterVotesFn);
   const recordView = useServerFn(recordProductViewFn);
@@ -94,11 +91,6 @@ function Index() {
       },
     }).catch(() => {});
   }, [recordView, selectedProductId, voterKey]);
-
-  const blocks = useMemo(
-    () => buildCategoryBlocks(data.categories, data.products),
-    [data.categories, data.products],
-  );
 
   const categoryMap = useMemo(() => {
     const map = new Map<string, CategoryItem>();
@@ -196,51 +188,44 @@ function Index() {
       <StorefrontHeader />
 
       {/* Expressive Neo-Brutalist Hero */}
-      <section id="top" className="border-b-4 border-ink bg-brand-yellow">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-12">
-          <div className="space-y-5 lg:col-span-7">
+      <section id="top" className="border-b-2 border-ink bg-brand-yellow">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-9">
+          <div className="space-y-3 lg:col-span-7">
             <p className="inline-flex items-center gap-2 bg-ink px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-brand-lime">
               <Sparkles className="h-3.5 w-3.5" />
               THE LOUDEST CURATED DEAL BLOG
             </p>
 
-            <h1 className="font-display text-5xl leading-[0.94] tracking-tight uppercase text-ink sm:text-7xl xl:text-8xl">
+            <h1 className="font-display text-[clamp(2.7rem,11vw,7rem)] leading-[0.94] tracking-tight uppercase text-ink">
               SAVERS
-              <span className="mt-1 inline-block bg-brand-pink px-3 py-1 text-paper brutal-border-thick brutal-shadow-lg sm:ml-3">
+              <span className="mt-1 inline-block bg-brand-pink px-3 py-1 text-paper brutal-border sm:ml-3">
                 HAVEN
               </span>
             </h1>
 
-            <p className="max-w-xl bg-paper p-4 text-base font-bold leading-snug text-ink brutal-border brutal-shadow sm:text-lg">
-              Hand-picked tech steals &amp; home workspace bargains. Vote thumbs up or down on every
-              drop, click any card for full photos, and hit BUY HERE to jump straight to the deal.
+            <p className="max-w-lg text-sm font-semibold leading-snug text-ink sm:text-lg">
+              Hand-picked tech and home finds. Explore the galleries, vote, or visit the retailer
+              when something catches your eye.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button asChild variant="brutalBlack" size="lg" className="text-base">
+              <Button asChild variant="brutalBlack" size="sm" className="text-xs">
                 <a href="#deals-wall">
                   EXPLORE DEALS
                   <ArrowDown className="h-5 w-5 stroke-[3]" />
                 </a>
               </Button>
-
-              <div className="flex items-center gap-2">
-                <div className="bg-brand-cyan px-3.5 py-2 font-mono text-xs font-bold uppercase brutal-border brutal-shadow-sm">
-                  <span className="block text-lg leading-none">{data.products.length}</span>
-                  LIVE DEALS
-                </div>
-              </div>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <div className="relative bg-ink p-2.5 brutal-border-thick brutal-shadow-lg">
+            <div className="relative overflow-hidden rounded-sm">
               <img
                 src={HERO_COLLAGE_IMAGE}
                 alt="Savers Haven curated tech and home deals collage"
                 width={1408}
                 height={1024}
-                className="aspect-[4/3] w-full object-cover brutal-border"
+                className="aspect-[2/1] w-full object-cover sm:aspect-[4/3]"
               />
             </div>
           </div>
@@ -249,30 +234,38 @@ function Index() {
 
       <main
         id="deals-wall"
-        className="mx-auto max-w-[1440px] space-y-10 px-4 py-8 sm:space-y-14 sm:px-6 sm:py-12"
+        className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
       >
-        {sections.map(({ id, design: section }) => {
+        {sections.map(({ key, design: section, items }) => {
           const categorySection = section.layout === "categories";
-          const products = categorySection ? [] : designProducts(section, data.products);
-          if (!categorySection && products.length === 0) return null;
+          if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
           return (
-            <section key={id} className="space-y-5">
+            <section
+              key={key}
+              id={`homepage-${key}`}
+              data-editorial-section={key}
+              className="space-y-3 sm:space-y-5"
+            >
               <EditorialHeading design={section} />
               {categorySection ? (
                 <CategoryCards
                   catalog={data}
                   design={design}
+                  section={section}
                   limit={section.limit}
                   headingLevel={3}
+                  preferUnused={categoryArt}
                 />
               ) : (
                 <EditorialLayout design={section}>
-                  {products.map((product, index) => (
+                  {items.map((product, index) => (
                     <DiscoveryCard
                       key={product.id}
                       product={product}
                       design={section}
+                      lead={section.layout === "mosaic" && index === 0}
                       rank={section.layout === "ranked" ? index + 1 : undefined}
+                      onOpenDetail={(item) => setSelectedProductId(item.id)}
                     />
                   ))}
                 </EditorialLayout>
@@ -280,31 +273,7 @@ function Index() {
             </section>
           );
         })}
-        {blocks.length === 0 && <p className="bg-paper p-4 brutal-border">No deals posted yet.</p>}
-        {blocks.map((block) => (
-          <section
-            key={block.blockId}
-            id={`cat-${block.blockId}`}
-            className="scroll-mt-40 space-y-4"
-          >
-            <h2 className="bg-brand-cyan p-3 font-display text-xl uppercase brutal-border sm:text-3xl">
-              {block.name}
-            </h2>
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-              {block.products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  cardStyle={block.cardStyle}
-                  userVote={userVotes[product.id] ?? null}
-                  isVoting={pendingProductId === product.id}
-                  onVote={handleVote}
-                  onOpenDetail={(item) => setSelectedProductId(item.id)}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
+        {data.products.length === 0 && <p>No deals posted yet.</p>}
       </main>
 
       <StorefrontFooter />

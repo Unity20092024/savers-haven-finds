@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { DiscoveryCard } from "@/components/storefront/Discovery";
+import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { resolveProductImage } from "@/lib/product-images";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,9 @@ import {
 import {
   accentColors,
   artOptions,
+  borderIntensities,
+  headingStyles,
+  sectionSpacings,
   designProducts,
   editorialLayouts,
   homepageDesignSchema,
@@ -49,7 +52,10 @@ export function HomepageDesignPanel({
   categories: CategoryItem[];
 }) {
   const [value, setValue] = useState(initial);
-  const [key, setKey] = useState(sections[0]?.section_key);
+  const [key, setKey] = useState(
+    sections.find((item) => item.section_key === "featured")?.section_key ??
+      sections[0]?.section_key,
+  );
   const [busy, setBusy] = useState(false);
   const [previewImages, setPreviewImages] = useState<Record<string, string>>({});
   const [selection, setSelection] = useState("");
@@ -138,6 +144,7 @@ export function HomepageDesignPanel({
       <label>
         {label}
         <select
+          aria-label={label}
           className={field}
           value={String(design?.[name] ?? "")}
           onChange={(e) =>
@@ -215,7 +222,7 @@ export function HomepageDesignPanel({
                   className={field}
                   type="number"
                   min={0}
-                  max={30}
+                  max={45}
                   value={design.opacity}
                   onChange={(e) => patch("opacity", Number(e.target.value))}
                 />
@@ -224,6 +231,9 @@ export function HomepageDesignPanel({
               {choose("alignment", "Alignment", ["left", "center", "right"])}
               {choose("accent", "Accent color", accentColors)}
               {choose("background", "Section background", marqueeColors)}
+              {choose("headingStyle", "Heading style", headingStyles)}
+              {choose("border", "Border intensity", borderIntensities)}
+              {choose("spacing", "Layout spacing", sectionSpacings)}
               {choose("layout", "Card layout", editorialLayouts)}
               {choose("shape", "Thumbnail shape", imageShapes)}
               {choose("ratio", "Image aspect ratio", imageRatios)}
@@ -395,9 +405,26 @@ export function HomepageDesignPanel({
               <p className="font-display uppercase">
                 Live preview {design.visible ? "" : "(hidden on homepage)"}
               </p>
-              <EditorialHeading design={preview} />
+              <EditorialHeading design={preview} preview />
               {design.layout === "categories" ? (
-                <p>Category previews are below.</p>
+                <CategoryCards
+                  catalog={{ categories, products }}
+                  design={{
+                    ...value,
+                    categories: Object.fromEntries(
+                      Object.entries(value.categories).map(([id, category]) => [
+                        id,
+                        {
+                          ...category,
+                          image: previewImages[category.image] ?? category.image,
+                        },
+                      ]),
+                    ),
+                  }}
+                  section={preview}
+                  limit={preview.limit}
+                  headingLevel={3}
+                />
               ) : (
                 <EditorialLayout design={preview}>
                   {matches.map((product, index) => (
@@ -405,6 +432,7 @@ export function HomepageDesignPanel({
                       key={product.id}
                       product={product}
                       design={preview}
+                      lead={preview.layout === "mosaic" && index === 0}
                       rank={preview.layout === "ranked" ? index + 1 : undefined}
                     />
                   ))}
