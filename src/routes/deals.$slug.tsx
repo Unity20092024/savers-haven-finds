@@ -165,7 +165,6 @@ function DealContent() {
                 product={item}
                 headingLevel={3}
                 topic={category?.name}
-                topic={category?.name}
                 buyLabel={productBuyLabel(design, item.id)}
                 appearance={{
                   ...design.categoryAppearance?.[item.category_id],
