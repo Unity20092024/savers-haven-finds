@@ -143,9 +143,25 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
   if (retRes.error) throw new Error(retRes.error.message);
   if (secRes.error) throw new Error(secRes.error.message);
 
+  const products = prodRes.data ?? [];
+  const batches = Array.from({ length: Math.ceil(products.length / 100) }, (_, index) =>
+    products.slice(index * 100, (index + 1) * 100).map((row) => row.id),
+  );
+  const comments = await Promise.all(
+    batches.map((ids) => supabase.rpc("community_comment_counts", { p_product_ids: ids })),
+  );
+  const commentCounts = new Map(
+    comments.flatMap((result) =>
+      (result.data ?? []).map((row) => [row.product_id, row.total] as const),
+    ),
+  );
+
   return {
     categories: (catRes.data ?? []).map(mapCategory),
-    products: (prodRes.data ?? []).map((row) => publicProduct(row, votes.get(row.id))),
+    products: products.map((row): ProductItem => ({
+      ...publicProduct(row, votes.get(row.id)),
+      comment_count: commentCounts.get(row.id) ?? 0,
+    })),
     retailers: (retRes.data ?? []).map(mapRetailer),
     homepageSections: (secRes.data ?? []).map(mapSection),
   };
@@ -289,14 +305,23 @@ export const saveHomepageDesignFn = createServerFn({ method: "POST" })
     return data;
   });
 
+async function memberVoteClient() {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const token = /^Bearer ([^\s,]+)$/.exec(getRequest().headers.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
+  return createPublicServerSupabase(token);
+}
+
 export const getVoterVotesFn = createServerFn({ method: "POST" })
   .validator((input) => z.object({ voterKey: z.string().trim().min(8).max(128) }).parse(input))
   .handler(async ({ data }) => {
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const supabase = getSupabaseAdmin();
-    const { data: rows, error } = await supabase.rpc("get_voter_votes", {
-      p_voter_key: data.voterKey,
-    });
+    if (data.voterKey.startsWith("member:")) throw new Error("Invalid voter key");
+    const member = await memberVoteClient();
+    const { data: rows, error } = member
+      ? await member.rpc("member_vote_history")
+      : await getSupabaseAdmin().rpc("get_voter_votes", { p_voter_key: data.voterKey });
     if (error) throw new Error(error.message);
     const voteMap: Record<string, "up" | "down"> = {};
     for (const row of rows ?? []) {
@@ -311,12 +336,15 @@ export const castVoteFn = createServerFn({ method: "POST" })
   .validator((input) => voteInputSchema.parse(input))
   .handler(async ({ data }) => {
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const supabase = getSupabaseAdmin();
-    const { data: rows, error } = await supabase.rpc("cast_recorded_product_vote", {
-      p_product_id: data.productId,
-      p_voter_key: data.voterKey,
-      p_vote_type: data.voteType,
-    });
+    if (data.voterKey.startsWith("member:")) throw new Error("Invalid voter key");
+    const member = await memberVoteClient();
+    const args = { p_product_id: data.productId, p_vote_type: data.voteType };
+    const { data: rows, error } = member
+      ? await member.rpc("cast_member_product_vote", args)
+      : await getSupabaseAdmin().rpc("cast_recorded_product_vote", {
+          ...args,
+          p_voter_key: data.voterKey,
+        });
     if (error) throw new Error(error.message);
     const result = rows?.[0];
     if (!result) throw new Error("Vote could not be recorded");

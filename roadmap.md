@@ -21,10 +21,18 @@
 - [x] Curate the actual homepage with six distinct layouts and section-level heading, border, spacing, and thumbnail controls.
 - [x] Verify loaded images and capture the homepage and each layout on mobile, tablet, and desktop.
 - [x] Audit public claims, show individual vote totals, and resolve the six React Fast Refresh warnings.
-- [ ] Complete hosted preview and provider callback verification. Await final owner review before merge or Phase 2.
+- [ ] Complete hosted artwork, voting, affiliate tracking, and authentication regression checks before merging PR #2. The owner approved Phase 1 and authorized separate Phase 2 work.
+
+## Phase 2 — Membership & Engagement
+
+- [x] Implement Google and email registration, public profiles and avatars, private favorites and named wishlists, member vote history, product discussions and reactions, and moderated deal submissions.
+- [x] Add database access controls, rate limits, private review queues, and moderation tools.
+- [ ] Finish hosted verification against the independent Supabase project and Cloudflare preview before release.
 
 ## Upcoming Phases (Do NOT start until approved)
-- [ ] Phase 2 — Public Member Accounts, Profiles, Favorites/Wishlists, Product Discussions & Reactions, Deal Submissions
+
+Retain the Newsy-inspired editorial direction and dimensional reaction stickers for the article and community phases.
+
 - [ ] Phase 3 — "SHARE THE FIND" Viral Sharing, 1200x630 SSR Social Previews & Sharing Analytics
 - [ ] Phase 4 — Editorial Articles CMS & Technical SEO (Sitemap, JSON-LD, AdSense controls)
 - [ ] Phase 5 — Community Discussions, Polls, Quizzes, Challenges, Gamification & Email Notifications
