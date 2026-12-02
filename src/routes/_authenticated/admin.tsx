@@ -258,6 +258,9 @@ function AdminDashboard() {
             >
               Homepage Design
             </Button>
+            <Button asChild variant="outline">
+              <a href="/articles-admin">Article editor</a>
+            </Button>
             <Button
               type="button"
               variant={activeTab === "retailers" ? "brutalCyan" : "outline"}

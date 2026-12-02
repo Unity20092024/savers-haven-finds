@@ -401,21 +401,9 @@ async function guestNetworkKey() {
   const { getRequest } = await import("@tanstack/react-start/server");
   const request = getRequest() as Request & { cf?: { colo?: string } };
   const address = request.cf?.colo && request.headers.get("cf-connecting-ip");
-  const secret = process.env["SUPABASE_SECRET_KEY"];
-  if (!address || !secret || !/^[a-f0-9:.]{3,45}$/i.test(address)) return undefined;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    {
-      name: "HMAC",
-      hash: "SHA-256",
-    },
-    false,
-    ["sign"],
-  );
-  const hash = await crypto.subtle.sign("HMAC", key, encoder.encode("guest-vote:" + address));
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (!address || !/^[a-f0-9:.]{3,45}$/i.test(address)) return undefined;
+  const { visitorHash } = await import("./visitor-hash.server");
+  return visitorHash("guest-vote:" + address);
 }
 
 export const castVoteFn = createServerFn({ method: "POST" })

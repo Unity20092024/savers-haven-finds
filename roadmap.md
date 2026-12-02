@@ -42,6 +42,6 @@ Retain the Newsy-inspired editorial direction and dimensional reaction stickers 
 
 - [x] A — Repair guest voting across staged schema versions, keep genuine vote totals, reuse product discussions in card popouts, add genuine ranking rules, and configure retailer CTA labels.
 - [x] B — Add live HOT and Trending layouts, circle thumbnails, image-corner stickers, topic badges, and responsive engagement controls to the existing editorial system.
-- [ ] C — Add the native article prerequisites, then implement the dedicated article information strip, contents, quotes, and editorial article cards. The current repository has no article schema, editor, or routes.
-- [ ] D — Extend product and article appearance controls and audited engagement management. Current homepage controls include ranking windows, thresholds, weights, pins, exclusions, card sizing, and live previews.
+- [x] C — Add native articles, drafts and scheduled publication, editorial cards, the dedicated information strip, accessible contents, and both quote designs. Verify the live editor and public pages against the isolated database.
+- [ ] D — Finish audited engagement corrections and product-level appearance settings. The current editors cover article appearance, global article palettes and deterministic rotation, and homepage ranking windows, thresholds, pins, exclusions, card sizing, and live previews.
 - [ ] E — Resume the remaining roadmap once the updated master requirements are verified.

@@ -191,7 +191,7 @@ export function DiscoveryCard({
           type="button"
           ref={commentButton}
           onClick={() => setDiscussion(true)}
-          aria-label={`Comments for ${product.title}`}
+          aria-label={`Comments for ${product.title}${commentCount !== undefined ? `, ${commentCount}` : ""}`}
           className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-brand-cyan"
         >
           <MessageCircle size={16} aria-hidden />

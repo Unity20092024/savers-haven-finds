@@ -25,7 +25,10 @@ import { Route as TodayRouteImport } from './routes/today'
 import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
+import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
 import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
 import { Route as DealsIndexRouteImport } from './routes/deals.index'
@@ -113,10 +116,26 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedArticlesAdminRoute =
+  AuthenticatedArticlesAdminRouteImport.update({
+    id: '/articles-admin',
+    path: '/articles-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   id: '/moderation',
   path: '/moderation',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
+  id: '/articles/',
+  path: '/articles/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/articles/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
   id: '/categories/',
@@ -170,11 +189,14 @@ export interface FileRoutesByFullPath {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -195,11 +217,14 @@ export interface FileRoutesByTo {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/articles': typeof ArticlesIndexRoute
   '/categories': typeof CategoriesIndexRoute
   '/deals': typeof DealsIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -222,11 +247,14 @@ export interface FileRoutesById {
   '/trending': typeof TrendingRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/deals/': typeof DealsIndexRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
@@ -249,11 +277,14 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/articles-admin'
     | '/moderation'
+    | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
     | '/go/$slug'
     | '/members/$username'
+    | '/articles/'
     | '/categories/'
     | '/deals/'
     | '/api/public/media/$'
@@ -274,11 +305,14 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/articles-admin'
     | '/moderation'
+    | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
     | '/go/$slug'
     | '/members/$username'
+    | '/articles'
     | '/categories'
     | '/deals'
     | '/api/public/media/$'
@@ -300,11 +334,14 @@ export interface FileRouteTypes {
     | '/trending'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/_authenticated/articles-admin'
     | '/_authenticated/moderation'
+    | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
     | '/go/$slug'
     | '/members/$username'
+    | '/articles/'
     | '/categories/'
     | '/deals/'
     | '/api/public/media/$'
@@ -325,10 +362,12 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TodayRoute: typeof TodayRoute
   TrendingRoute: typeof TrendingRoute
+  ArticlesSlugRoute: typeof ArticlesSlugRoute
   CategoriesSlugRoute: typeof CategoriesSlugRoute
   DealsSlugRoute: typeof DealsSlugRoute
   GoSlugRoute: typeof GoSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
+  ArticlesIndexRoute: typeof ArticlesIndexRoute
   CategoriesIndexRoute: typeof CategoriesIndexRoute
   DealsIndexRoute: typeof DealsIndexRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
@@ -448,12 +487,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/articles-admin': {
+      id: '/_authenticated/articles-admin'
+      path: '/articles-admin'
+      fullPath: '/articles-admin'
+      preLoaderRoute: typeof AuthenticatedArticlesAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/moderation': {
       id: '/_authenticated/moderation'
       path: '/moderation'
       fullPath: '/moderation'
       preLoaderRoute: typeof AuthenticatedModerationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/articles/': {
+      id: '/articles/'
+      path: '/articles'
+      fullPath: '/articles/'
+      preLoaderRoute: typeof ArticlesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles/$slug': {
+      id: '/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/articles/$slug'
+      preLoaderRoute: typeof ArticlesSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/categories/': {
       id: '/categories/'
@@ -510,12 +570,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
 }
 
@@ -537,10 +599,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TodayRoute: TodayRoute,
   TrendingRoute: TrendingRoute,
+  ArticlesSlugRoute: ArticlesSlugRoute,
   CategoriesSlugRoute: CategoriesSlugRoute,
   DealsSlugRoute: DealsSlugRoute,
   GoSlugRoute: GoSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
+  ArticlesIndexRoute: ArticlesIndexRoute,
   CategoriesIndexRoute: CategoriesIndexRoute,
   DealsIndexRoute: DealsIndexRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,

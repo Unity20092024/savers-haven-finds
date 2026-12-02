@@ -599,3 +599,26 @@
 .editorial-card[data-card-size="large"] h3 {
   font-size: clamp(1.1rem, 3vw, 2.15rem);
 }
+
+.article-raised {
+  border: 6px solid;
+  border-top-color: color-mix(in srgb, currentColor 35%, transparent);
+  border-left-color: color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: 4px 5px 0 #19181e;
+}
+.article-topic {
+  z-index: 2;
+}
+.article-topic-right {
+  inset-inline-start: auto;
+  inset-inline-end: 5%;
+}
+.article-topic[data-badge-style="raised"] {
+  transform: none;
+  border-width: 2px;
+}
+.article-topic[data-badge-style="ribbon"] {
+  transform: none;
+  border-left-width: 5px;
+  border-radius: 0 0.3rem 0.3rem 0;
+}

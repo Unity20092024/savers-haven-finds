@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArticleCard } from "@/components/articles/ArticleContent";
+import { getPublishedArticlesFn } from "@/lib/articles.functions";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDown, Sparkles } from "lucide-react";
@@ -27,6 +29,11 @@ const storefrontQueryOptions = queryOptions({
   queryFn: () => getStorefrontCatalog(),
 });
 
+const articlesQuery = queryOptions({
+  queryKey: ["home-editorial-articles"],
+  queryFn: () => getPublishedArticlesFn({ data: { limit: 4 } }),
+});
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -50,6 +57,7 @@ export const Route = createFileRoute("/")({
     Promise.all([
       context.queryClient.ensureQueryData(storefrontQueryOptions),
       context.queryClient.ensureQueryData(publicSettings),
+      context.queryClient.ensureQueryData(articlesQuery),
     ]),
   component: Index,
 });
@@ -57,6 +65,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storefrontQueryOptions);
+  const { data: articles } = useSuspenseQuery(articlesQuery);
   const { data: settings } = useSuspenseQuery(publicSettings);
   const design = readDesign(settings.settings["homepage_design"]);
   const sections = planHomepage(data.homepageSections, design, data.products);
@@ -259,6 +268,34 @@ function Index() {
             </section>
           );
         })}
+        {!!articles.articles.length && (
+          <section aria-labelledby="latest-articles" className="space-y-4">
+            <div className="relative isolate flex min-h-24 flex-wrap items-end justify-between gap-3 overflow-hidden pb-2">
+              <span
+                aria-hidden
+                className="absolute inset-x-0 -z-10 font-display text-[clamp(4rem,10vw,9rem)] leading-none text-brand-cyan/40"
+              >
+                READ
+              </span>
+              <h2 id="latest-articles" className="font-display text-3xl uppercase sm:text-5xl">
+                Latest articles
+              </h2>
+              <Link to="/articles" search={{ page: 1 }} className="font-bold underline">
+                See all articles
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {articles.articles.map((article, index) => (
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  globals={articles.defaults}
+                  lead={index === 0}
+                />
+              ))}
+            </div>
+          </section>
+        )}
         {data.products.length === 0 && <p>No deals posted yet.</p>}
       </main>
 

@@ -14,6 +14,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      articles: {
+        Row: {
+          appearance: NonNullable<Json>
+          author_avatar_url: string
+          author_name: string
+          blocks: NonNullable<Json>
+          created_at: string
+          excerpt: string
+          first_published_at: string | null
+          id: string
+          image_alt: string
+          image_url: string
+          published_at: string | null
+          slug: string
+          title: string
+          topic: string
+          updated_at: string
+          view_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          appearance?: NonNullable<Json>
+          author_avatar_url?: string
+          author_name: string
+          blocks?: NonNullable<Json>
+          created_at?: string
+          excerpt?: string
+          first_published_at?: string | null
+          id?: string
+          image_alt?: string
+          image_url?: string
+          published_at?: string | null
+          slug: string
+          title: string
+          topic?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          appearance?: NonNullable<Json>
+          author_avatar_url?: string
+          author_name?: string
+          blocks?: NonNullable<Json>
+          created_at?: string
+          excerpt?: string
+          first_published_at?: string | null
+          id?: string
+          image_alt?: string
+          image_url?: string
+          published_at?: string | null
+          slug?: string
+          title?: string
+          topic?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       comment_reactions: {
         Row: {
           comment_id: string
@@ -695,6 +753,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_article_view: {
+        Args: { p_article_id: string; p_visitor_hash: string }
+        Returns: number
+      }
       can_moderate_community: {
         Args: Record<PropertyKey, never>
         Returns: boolean

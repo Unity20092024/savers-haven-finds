@@ -14,6 +14,7 @@ const navigation = [
   ["/trending", "Trending"],
   ["/today", "Today's Deals"],
   ["/featured", "Featured"],
+  ["/articles", "Articles"],
 ] as const;
 
 export function StorefrontHeader() {
