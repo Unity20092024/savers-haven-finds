@@ -1,20 +1,19 @@
 # Savers Haven — Master 6-Phase Roadmap
 
-## Active: Phase 0 — Independent infrastructure
+## Phase 0 — Independent infrastructure
 
-- [ ] Verify catalog restoration, independent Supabase Auth and storage, and a Cloudflare Workers build.
-- [ ] Review the Phase 0 pull request and test report before switching traffic or starting Phase 1.
+- [x] Verify catalog restoration, independent Supabase Auth and storage, and a Cloudflare Workers build.
+- [x] Record the owner's approval and verify removal of the unreferenced staging upload.
+- [ ] Confirm rotation of the exposed database password and revocation of the exposed Supabase secret key before merging PR #1 and starting Phase 1.
 
-## Approved next: Phase 1 — Discovery Pages, Retailers, Product Pages & Tracking
-- [ ] Additive DB migration (`retailers`, `product_clicks`, `product_views`, `homepage_sections`, `site_settings`, `product_price_history`, `products` additive columns + slug backfill + tracking RPCs)
-- [ ] Shared Neo-Brutalist Header (with mobile menu + search bar) & Footer
-- [ ] Server functions & pure logic for discovery, filters, search, views, retailers, homepage sections
-- [ ] Server route `/go/$slug` for validated outbound affiliate click tracking & redirect
-- [ ] Storefront routes: expanded `/`, `/deals`, `/deals/$slug`, `/categories`, `/categories/$slug`, `/trending`, `/today`, `/featured`, `/search`
-- [ ] Info/Legal pages: `/about`, `/contact`, `/privacy`, `/terms`, `/affiliate-disclosure`
-- [ ] Product popout "View full page" link + view tracking
-- [ ] Admin Dashboard Phase 1 upgrades: Retailers tab, Homepage Sections tab, Product flags/retailer/promo fields, real clicks & views counts
-- [ ] Unit tests + Desktop (1280px) & Mobile (390px) Playwright verification + row-count verification + security scan + clean build + STOP for user review
+## Approved next: Phase 1 — Storefront, product discovery, and visual design
+
+- [ ] Add reviewed schema changes and verify catalog identity, constraints, and RLS. Reuse the existing tables and tracking RPCs where possible.
+- [ ] Build editorial section layouts for features, mosaics, compact mobile grids, thumbnail rows, mixed grids, scrollers, categories, sliders, and ranked lists. Include consistent geometric image shapes, configurable foreground headings and oversized background words, and section-specific colors. Preserve the hero, galleries, palette, and typography.
+- [ ] Update responsive navigation, logo and favicon variants, the authenticated account menu, and existing marquee. Include scheduling, links, ordering, speed, direction, colors, visibility, pause, and reduced-motion behavior.
+- [ ] Complete permanent product and category URLs, discovery, search and filters, Trending, Featured, Today's Deals, affiliate redirects, view tracking, and charts based on actual price records. Provide About, Contact, Privacy, Terms, and Affiliate Disclosure pages.
+- [ ] Expand administration for homepage sections with live preview, editorial asset selection and upload, category imagery, retailer-specific affiliate URLs, and CSV product imports. Use verified source data for badges that claim prices, discounts, or popularity.
+- [ ] Verify functionality, security, accessibility, and responsive behavior. Capture homepage, discovery, cards, and admin design controls on mobile, tablet, and desktop. Update the development log and stop for owner review.
 
 ## Upcoming Phases (Do NOT start until approved)
 - [ ] Phase 2 — Public Member Accounts, Profiles, Favorites/Wishlists, Product Discussions & Reactions, Deal Submissions

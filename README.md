@@ -23,6 +23,8 @@ After verifying the account's user ID and confirmed email in **Authentication â†
 
 Enable the Google provider with a Google Web OAuth client. Register the callback shown in Supabase, and add the app's exact /auth and /reset-password URLs in Supabase Auth URL configuration. Keep the Google secret in Supabase. Users establishing a session on the independent project sign in again. Old sessions and provider identities are excluded from the transfer.
 
+Supabase's leaked-password screening requires Pro or higher. The project stays on Free with public registration disabled during staging. Use a unique password for the administrator account. [Supabase password security](https://supabase.com/docs/guides/auth/password-security)
+
 ## Cloudflare Workers Free staging
 
 The Phase 0 Worker is named **savers-haven** in wrangler.jsonc. Use its workers.dev URL for staging and keep the public domain on the existing release until cutover is approved.
@@ -39,3 +41,5 @@ For local checks, run npm run typecheck, npm run lint, npm test, and npm run bui
 For a future hosted database change, verify the new project reference, link with npx supabase link --project-ref PROJECT_REF, and review npx supabase migration list --remote and npx supabase db push --remote --dry-run --skip-vault before applying a pending migration. The Phase 0 migrations and catalog have already been applied to the independent project.
 
 The December 1 export contains no uploaded product images. Repository assets provide the hero and catalog photos. The new bucket is private, and the public media endpoint serves only images referenced by published products.
+
+The [Phase 0 verification report](docs/phase-0-verification.md) records the restored catalog, staging tests, and outstanding credential rotation.
