@@ -22,7 +22,6 @@ export const Route = createFileRoute("/auth")({
 });
 
 type AuthMode = "signin" | "forgot";
-type SignInProvider = "google" | "facebook" | "x";
 
 async function signedInDestination(userId: string) {
   const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
@@ -78,10 +77,10 @@ function AuthPage() {
     }
   }
 
-  async function handleProviderSignIn(provider: SignInProvider) {
+  async function handleGoogleSignIn() {
     setErrorMsg(null);
     const { error } = await supabase.auth.signInWithOAuth({
-      provider,
+      provider: "google",
       options: { redirectTo: window.location.origin + "/auth" },
     });
     if (error) setErrorMsg(error.message);
@@ -136,7 +135,7 @@ function AuthPage() {
                     variant="google"
                     className="h-11 w-full justify-center"
                     style={{ fontFamily: '"Google Sans", var(--font-sans)' }}
-                    onClick={() => void handleProviderSignIn("google")}
+                    onClick={() => void handleGoogleSignIn()}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -165,23 +164,6 @@ function AuthPage() {
                     </svg>
                     Continue with Google
                   </Button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void handleProviderSignIn("facebook")}
-                    >
-                      Facebook
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void handleProviderSignIn("x")}
-                    >
-                      X
-                    </Button>
-                  </div>
-
                   <div className="relative py-2 text-center">
                     <span className="absolute inset-x-0 top-1/2 border-t-2 border-ink" />
                     <span className="relative bg-paper px-3 font-mono text-xs font-bold uppercase">
