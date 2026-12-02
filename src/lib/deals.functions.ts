@@ -61,14 +61,20 @@ function mapProduct(row: Database["public"]["Tables"]["products"]["Row"]): Produ
   };
 }
 
-function mapRetailer(row: Database["public"]["Tables"]["retailers"]["Row"]): RetailerItem {
+const PUBLIC_RETAILER_FIELDS = "id,name,slug,website_url,affiliate_program,is_active,created_at";
+
+function mapRetailer(
+  row: Omit<Database["public"]["Tables"]["retailers"]["Row"], "notes" | "updated_at"> & {
+    notes?: string;
+  },
+): RetailerItem {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     website_url: row.website_url,
     affiliate_program: row.affiliate_program,
-    notes: row.notes,
+    notes: row.notes ?? "",
     is_active: row.is_active,
     created_at: row.created_at,
   };
@@ -101,7 +107,11 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
       .eq("is_published", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false }),
-    supabase.from("retailers").select("*").eq("is_active", true).order("name", { ascending: true }),
+    supabase
+      .from("retailers")
+      .select(PUBLIC_RETAILER_FIELDS)
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
     supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
   ]);
 
@@ -138,7 +148,11 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
     const [catRes, retRes, relatedRes, historyRes] = await Promise.all([
       supabase.from("categories").select("*").eq("id", product.category_id).maybeSingle(),
       product.retailer_id
-        ? supabase.from("retailers").select("*").eq("id", product.retailer_id).maybeSingle()
+        ? supabase
+            .from("retailers")
+            .select(PUBLIC_RETAILER_FIELDS)
+            .eq("id", product.retailer_id)
+            .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       supabase
         .from("products")
@@ -275,6 +289,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
       };
     }
 
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [catRes, prodRes, retRes, secRes] = await Promise.all([
       context.supabase.from("categories").select("*").order("sort_order", { ascending: true }),
       context.supabase
@@ -282,7 +297,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
         .select("*")
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false }),
-      context.supabase.from("retailers").select("*").order("name", { ascending: true }),
+      getSupabaseAdmin().from("retailers").select("*").order("name", { ascending: true }),
       context.supabase
         .from("homepage_sections")
         .select("*")
@@ -455,19 +470,19 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
         .from("retailers")
         .update(payload)
         .eq("id", data.id)
-        .select("*")
+        .select(PUBLIC_RETAILER_FIELDS)
         .single();
       if (error) throw new Error(error.message);
-      return mapRetailer(updated);
+      return mapRetailer({ ...updated, notes: payload.notes });
     }
 
     const { data: created, error } = await context.supabase
       .from("retailers")
       .insert(payload)
-      .select("*")
+      .select(PUBLIC_RETAILER_FIELDS)
       .single();
     if (error) throw new Error(error.message);
-    return mapRetailer(created);
+    return mapRetailer({ ...created, notes: payload.notes });
   });
 
 export const deleteRetailerFn = createServerFn({ method: "POST" })
