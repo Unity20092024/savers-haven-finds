@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { ProductAppearanceFields } from "./ProductAppearanceFields";
+import { cardStickers } from "@/lib/card-appearance";
 import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
@@ -57,6 +59,8 @@ export function HomepageDesignPanel({
   const sections = [...storedSections, hotHomepageSection];
   const ranking = value.ranking ?? defaultRanking;
   const [rankingProduct, setRankingProduct] = useState("");
+  const [appearanceCategory, setAppearanceCategory] = useState("");
+  const [appearanceProduct, setAppearanceProduct] = useState("");
   const [ctaProduct, setCtaProduct] = useState("");
   const [previewRows, setPreviewRows] = useState<Awaited<
     ReturnType<typeof previewRankingFn>
@@ -397,7 +401,7 @@ export function HomepageDesignPanel({
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {choose("art", "Heading decoration", ["", ...artOptions])}
-              {choose("cornerSticker", "Image corner sticker", ["", "trending", "fire", "heart"])}
+              {choose("cornerSticker", "Image corner sticker", cardStickers)}
               {choose("topicBadges", "Show category badge", [true, false])}
               <label>
                 Image sticker size
@@ -497,6 +501,10 @@ export function HomepageDesignPanel({
                       lead={preview.layout === "mosaic" && index === 0}
                       rank={preview.layout === "ranked" ? index + 1 : undefined}
                       pinned={preview.featured.includes(product.id)}
+                      appearance={{
+                        ...value.categoryAppearance?.[product.category_id],
+                        ...value.productAppearance?.[product.id],
+                      }}
                       topic={categories.find(({ id }) => id === product.category_id)?.name}
                       buyLabel={productBuyLabel(value, product.id)}
                     />
@@ -625,6 +633,86 @@ export function HomepageDesignPanel({
             </label>
           )}
         </div>
+        <fieldset className="space-y-4 border-t border-ink/20 pt-4">
+          <legend className="font-display uppercase">Product image appearance</legend>
+          <label className="block max-w-md">
+            Category defaults
+            <select
+              className={field}
+              value={appearanceCategory}
+              onChange={(event) => setAppearanceCategory(event.target.value)}
+            >
+              <option value="">Choose a category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {appearanceCategory && (
+            <ProductAppearanceFields
+              value={value.categoryAppearance?.[appearanceCategory] ?? {}}
+              onChange={(appearance) =>
+                setValue((old) => ({
+                  ...old,
+                  categoryAppearance: {
+                    ...old.categoryAppearance,
+                    [appearanceCategory]: appearance,
+                  },
+                }))
+              }
+            />
+          )}
+          <label className="block max-w-md">
+            Product appearance override
+            <select
+              className={field}
+              value={appearanceProduct}
+              onChange={(event) => setAppearanceProduct(event.target.value)}
+            >
+              <option value="">Choose a product</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {appearanceProduct && (
+            <ProductAppearanceFields
+              value={value.productAppearance?.[appearanceProduct] ?? {}}
+              onChange={(appearance) =>
+                setValue((old) => ({
+                  ...old,
+                  productAppearance: { ...old.productAppearance, [appearanceProduct]: appearance },
+                }))
+              }
+            />
+          )}
+          {products
+            .filter(
+              (product) =>
+                product.id === appearanceProduct ||
+                (!appearanceProduct &&
+                  product.category_id === appearanceCategory &&
+                  product.is_published),
+            )
+            .slice(0, 1)
+            .map((product) => (
+              <div key={product.id} className="max-w-sm">
+                <p className="mb-2 font-bold">Product appearance preview</p>
+                <DiscoveryCard
+                  product={product}
+                  topic={categories.find((category) => category.id === product.category_id)?.name}
+                  appearance={{
+                    ...value.categoryAppearance?.[product.category_id],
+                    ...value.productAppearance?.[product.id],
+                  }}
+                />
+              </div>
+            ))}
+        </fieldset>
         <h3 className="font-display text-lg uppercase">Category cards</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {categories.map((category) => {

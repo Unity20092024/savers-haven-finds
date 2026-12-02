@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { SaveArticleButton } from "@/components/articles/SaveArticleButton";
 import { ArticleContent } from "@/components/articles/ArticleContent";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
 import {
@@ -9,6 +10,7 @@ import {
   getPublishedArticlesFn,
   recordArticleViewFn,
 } from "@/lib/articles.functions";
+import { shareOnFacebook } from "@/lib/share";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
 export const Route = createFileRoute("/articles/$slug")({
@@ -87,6 +89,14 @@ function ArticlePageContent() {
             }}
           >
             Share article
+          </button>
+          <SaveArticleButton articleId={article.id} slug={article.slug} />
+          <button
+            type="button"
+            className="rounded bg-paper px-3 py-2 underline"
+            onClick={() => shareOnFacebook(`/articles/${article.slug}`)}
+          >
+            Share on Facebook
           </button>
           <button
             type="button"

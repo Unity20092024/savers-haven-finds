@@ -25,7 +25,8 @@ import type { DiscoverySearch } from "@/lib/discovery-route";
 type Catalog = Awaited<ReturnType<typeof getStorefrontCatalog>>;
 import { FavoriteButton } from "@/components/community/FavoriteButton";
 import { ProductCommentDialog } from "@/components/community/ProductCommentDialog";
-import { ImageSticker } from "./ImageSticker";
+import { ProductImageDecorations } from "./ProductImageDecorations";
+import type { CardAppearance } from "@/lib/card-appearance";
 import { toast } from "sonner";
 
 type Collection = "featured" | "trending" | "hot" | "todays_deals";
@@ -79,6 +80,7 @@ export function DiscoveryCard({
   voting,
   topic,
   pinned = false,
+  appearance,
   buyLabel = defaultBuyLabel,
 }: {
   product: ProductItem;
@@ -90,6 +92,7 @@ export function DiscoveryCard({
   voting?: ReactNode;
   topic?: string | undefined;
   pinned?: boolean;
+  appearance?: CardAppearance | undefined;
   buyLabel?: string;
 }) {
   const commentButton = useRef<HTMLButtonElement>(null);
@@ -140,14 +143,7 @@ export function DiscoveryCard({
               style={{ aspectRatio: ratio }}
             />
           </div>
-          {design && (
-            <ImageSticker
-              kind={design.cornerSticker}
-              side={design.artPosition}
-              size={design.cornerSize}
-            />
-          )}
-          {design?.topicBadges && topic && <span className="editorial-topic">{topic}</span>}
+          <ProductImageDecorations appearance={appearance} section={design} topic={topic} />
         </div>
         <div
           className={cn(
@@ -446,6 +442,10 @@ export function Discovery({
             buyLabel={
               catalog.design ? productBuyLabel(catalog.design, product.id) : defaultBuyLabel
             }
+            appearance={{
+              ...catalog.design.categoryAppearance?.[product.category_id],
+              ...catalog.design.productAppearance?.[product.id],
+            }}
             topic={catalog.categories.find(({ id }) => id === product.category_id)?.name}
           />
         ))}

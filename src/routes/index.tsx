@@ -245,6 +245,10 @@ function Index() {
                       lead={section.layout === "mosaic" && index === 0}
                       rank={section.layout === "ranked" ? index + 1 : undefined}
                       pinned={section.featured.includes(product.id)}
+                      appearance={{
+                        ...design.categoryAppearance?.[product.category_id],
+                        ...design.productAppearance?.[product.id],
+                      }}
                       topic={categoryMap.get(product.category_id)?.name}
                       buyLabel={productBuyLabel(design, product.id)}
                       voting={
@@ -306,6 +310,14 @@ function Index() {
         product={selectedProduct}
         categoryName={
           selectedProduct ? (categoryMap.get(selectedProduct.category_id)?.name ?? "DEAL") : ""
+        }
+        appearance={
+          selectedProduct
+            ? {
+                ...design.categoryAppearance?.[selectedProduct.category_id],
+                ...design.productAppearance?.[selectedProduct.id],
+              }
+            : undefined
         }
         buyLabel={selectedProduct ? productBuyLabel(design, selectedProduct.id) : "BUY HERE"}
         userVote={selectedProduct ? (userVotes[selectedProduct.id] ?? null) : null}

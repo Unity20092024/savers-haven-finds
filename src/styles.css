@@ -622,3 +622,23 @@
   border-left-width: 5px;
   border-radius: 0 0.3rem 0.3rem 0;
 }
+
+.editorial-topic[data-badge-style="raised"] {
+  transform: none;
+  border-width: 2px;
+}
+.editorial-topic[data-badge-style="ribbon"] {
+  transform: none;
+  border-left-width: 5px;
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+.image-sticker-bolt,
+.image-sticker-wow {
+  background: radial-gradient(circle at 28% 20%, #ffc787, #ff8c13 42%, #8d3315 85%);
+  color: #231309;
+}
+.image-sticker-gift,
+.image-sticker-laugh,
+.image-sticker-clap {
+  background: radial-gradient(circle at 28% 20%, #8ef5ff, #117cb7 45%, #144773 85%);
+}

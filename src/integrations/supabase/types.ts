@@ -14,6 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      historical_engagement_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          evidence: string
+          id: string
+          metric: string
+          reason: string
+          subject_id: string
+          subject_kind: string
+          subject_title: string
+          supersedes_id: string | null
+          total: number
+          window_end: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          evidence: string
+          id?: string
+          metric: string
+          reason: string
+          subject_id: string
+          subject_kind: string
+          subject_title?: string
+          supersedes_id?: string | null
+          total: number
+          window_end: string
+          window_start: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          evidence?: string
+          id?: string
+          metric?: string
+          reason?: string
+          subject_id?: string
+          subject_kind?: string
+          subject_title?: string
+          supersedes_id?: string | null
+          total?: number
+          window_end?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historical_engagement_entries_supersedes_id_fkey"
+            columns: ["supersedes_id"]
+            isOneToOne: true
+            referencedRelation: "historical_engagement_entries"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      member_saved_articles: {
+        Row: {
+          article_id: string
+          created_at: string
+          member_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          created_at?: string
+          member_id?: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_saved_articles_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       articles: {
         Row: {
           appearance: NonNullable<Json>
@@ -753,6 +837,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_recorded_product_engagement: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          comments: number
+          downvotes: number
+          product_id: string
+          saves: number
+          upvotes: number
+          views: number
+        }[]
+      }
       record_article_view: {
         Args: { p_article_id: string; p_visitor_hash: string }
         Returns: number

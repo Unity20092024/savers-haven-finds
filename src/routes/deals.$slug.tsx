@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ProductCommunity } from "@/components/community/ProductCommunity";
 import { DiscoveryCard, StorefrontPage } from "@/components/storefront/Discovery";
 import { PriceHistory } from "@/components/storefront/PriceHistory";
+import { ProductImageDecorations } from "@/components/storefront/ProductImageDecorations";
 import { ProductGallery } from "@/components/storefront/ProductGallery";
 import { VoteStrip } from "@/components/storefront/VoteStrip";
 import {
@@ -17,6 +18,7 @@ import {
 import { getOutboundAffiliateHref } from "@/lib/deals-logic";
 import { productBuyLabel } from "@/lib/editorial";
 import { getProductGallery } from "@/lib/product-images";
+import { shareOnFacebook } from "@/lib/share";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
 export const Route = createFileRoute("/deals/$slug")({
@@ -94,10 +96,19 @@ function DealContent() {
   return (
     <StorefrontPage title={product.title} productTitle>
       <div className="grid gap-6 md:grid-cols-2">
-        <ProductGallery
-          title={product.title}
-          images={getProductGallery(product.primary_image_url, product.gallery_images)}
-        />
+        <div className="relative self-start">
+          <ProductGallery
+            title={product.title}
+            images={getProductGallery(product.primary_image_url, product.gallery_images)}
+          />
+          <ProductImageDecorations
+            topic={category?.name}
+            appearance={{
+              ...design.categoryAppearance?.[product.category_id],
+              ...design.productAppearance?.[product.id],
+            }}
+          />
+        </div>
         <div className="space-y-4 bg-paper p-4 sm:p-6">
           {category && (
             <Link
@@ -129,6 +140,15 @@ function DealContent() {
             {productBuyLabel(design, product.id)}
             <ArrowUpRight aria-hidden size={18} />
           </a>
+          <div>
+            <button
+              type="button"
+              className="text-sm font-bold underline"
+              onClick={() => shareOnFacebook(`/deals/${product.slug}`)}
+            >
+              Share on Facebook
+            </button>
+          </div>
         </div>
       </div>
       <PriceHistory entries={priceHistory} />
@@ -140,7 +160,18 @@ function DealContent() {
           <h2 className="font-display text-2xl uppercase">Related Finds</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {relatedProducts.map((item) => (
-              <DiscoveryCard key={item.id} product={item} headingLevel={3} />
+              <DiscoveryCard
+                key={item.id}
+                product={item}
+                headingLevel={3}
+                topic={category?.name}
+                topic={category?.name}
+                buyLabel={productBuyLabel(design, item.id)}
+                appearance={{
+                  ...design.categoryAppearance?.[item.category_id],
+                  ...design.productAppearance?.[item.id],
+                }}
+              />
             ))}
           </div>
         </section>

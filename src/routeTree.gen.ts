@@ -20,12 +20,14 @@ import { Route as HotRouteImport } from './routes/hot'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TodayRouteImport } from './routes/today'
 import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
+import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
@@ -91,6 +93,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -120,6 +127,12 @@ const AuthenticatedArticlesAdminRoute =
   AuthenticatedArticlesAdminRouteImport.update({
     id: '/articles-admin',
     path: '/articles-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEngagementAdminRoute =
+  AuthenticatedEngagementAdminRouteImport.update({
+    id: '/engagement-admin',
+    path: '/engagement-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
@@ -184,12 +197,14 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
@@ -212,12 +227,14 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
@@ -242,12 +259,14 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
   '/trending': typeof TrendingRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
@@ -272,12 +291,14 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/today'
     | '/trending'
     | '/account'
     | '/admin'
     | '/articles-admin'
+    | '/engagement-admin'
     | '/moderation'
     | '/articles/$slug'
     | '/categories/$slug'
@@ -300,12 +321,14 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/today'
     | '/trending'
     | '/account'
     | '/admin'
     | '/articles-admin'
+    | '/engagement-admin'
     | '/moderation'
     | '/articles/$slug'
     | '/categories/$slug'
@@ -329,12 +352,14 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/terms'
     | '/today'
     | '/trending'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/_authenticated/articles-admin'
+    | '/_authenticated/engagement-admin'
     | '/_authenticated/moderation'
     | '/articles/$slug'
     | '/categories/$slug'
@@ -359,6 +384,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TodayRoute: typeof TodayRoute
   TrendingRoute: typeof TrendingRoute
@@ -452,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -492,6 +525,13 @@ declare module '@tanstack/react-router' {
       path: '/articles-admin'
       fullPath: '/articles-admin'
       preLoaderRoute: typeof AuthenticatedArticlesAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/engagement-admin': {
+      id: '/_authenticated/engagement-admin'
+      path: '/engagement-admin'
+      fullPath: '/engagement-admin'
+      preLoaderRoute: typeof AuthenticatedEngagementAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation': {
@@ -571,6 +611,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
+  AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
 }
 
@@ -578,6 +619,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
+  AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
 }
 
@@ -596,6 +638,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TodayRoute: TodayRoute,
   TrendingRoute: TrendingRoute,

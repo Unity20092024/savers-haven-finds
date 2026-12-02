@@ -10,7 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { next?: string } => {
     const next = search["next"];
-    return typeof next === "string" && /^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next)
+    return typeof next === "string" &&
+      (/^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next) ||
+        /^\/articles\/[a-z0-9][a-z0-9-]{0,139}$/.test(next))
       ? { next }
       : {};
   },

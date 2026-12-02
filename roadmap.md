@@ -45,3 +45,10 @@ Retain the Newsy-inspired editorial direction and dimensional reaction stickers 
 - [x] C — Add native articles, drafts and scheduled publication, editorial cards, the dedicated information strip, accessible contents, and both quote designs. Verify the live editor and public pages against the isolated database.
 - [ ] D — Finish audited engagement corrections and product-level appearance settings. The current editors cover article appearance, global article palettes and deterministic rotation, and homepage ranking windows, thresholds, pins, exclusions, card sizing, and live previews.
 - [ ] E — Resume the remaining roadmap once the updated master requirements are verified.
+
+## Hosted follow-up
+
+- [x] Verify independent project identity, rehearse an encrypted application restore and apply the five compatible additive migrations.
+- [x] Add product/category sticker and badge overrides, private saved articles, append-only historical engagement records, public sitemap and Facebook share controls.
+- [ ] Finish hosted administrator browser verification with an authorized session and apply the retailer notes restriction after a compatible Worker rollout.
+- [ ] Continue tracked sharing attribution, branded share graphics, fuller SEO, article discussions and the remaining community roadmap.

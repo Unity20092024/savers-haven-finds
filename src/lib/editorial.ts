@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cardAppearanceSchema, cardStickers } from "./card-appearance";
 import { defaultRanking, rankingSchema, scoreEngagement, type RankingSettings } from "./engagement";
 import {
   HOMEPAGE_SECTION_KEYS,
@@ -105,7 +106,7 @@ const sectionSchema = z.object({
   artUrl: image,
   artPosition: z.enum(["left", "right"]),
   artSize: z.number().int().min(24).max(100),
-  cornerSticker: z.enum(["", "trending", "fire", "heart"]).default(""),
+  cornerSticker: z.enum(cardStickers).default(""),
   topicBadges: z.boolean().default(false),
   foreground: z.enum(["auto", "ink", "paper"]).default("auto"),
   cardSize: z.enum(["auto", "small", "medium", "large"]).default("auto"),
@@ -117,6 +118,8 @@ export const homepageDesignSchema = z.object({
   ranking: rankingSchema.optional(),
   buyLabel: buyLabelSchema.optional(),
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
+  productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   contactEmail: z.email().or(z.literal("")).default(""),
   categories: z.record(
     z.uuid(),
