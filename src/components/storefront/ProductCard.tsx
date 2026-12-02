@@ -36,8 +36,8 @@ const STYLE_CONFIG: Record<
   "zine-cutout": {
     shell: "bg-paper brutal-border-thick brutal-shadow-lg brutal-card-hover",
     topBar: "bg-ink text-paper border-b-[3px] border-ink",
-    badge: "bg-brand-pink text-paper -rotate-2 brutal-border",
-    priceBox: "bg-brand-pink text-paper brutal-border",
+    badge: "bg-brand-pink text-ink -rotate-2 brutal-border",
+    priceBox: "bg-brand-pink text-ink brutal-border",
     buyVariant: "brutalCyan",
     titleBlock: "bg-ink text-brand-yellow px-2.5 py-1.5 -mx-1",
   },
@@ -74,17 +74,8 @@ export function ProductCard({
   return (
     <article
       onClick={() => onOpenDetail(product)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpenDetail(product);
-        }
-      }}
-      tabIndex={0}
-      role="button"
-      aria-label={`View details for ${product.title}`}
       className={cn(
-        "group flex flex-col justify-between cursor-pointer text-left focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-brand-pink",
+        "group min-w-0 flex flex-col justify-between cursor-pointer text-left focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-brand-pink",
         cfg.shell,
       )}
     >
@@ -97,7 +88,7 @@ export function ProductCard({
           {product.badge_text ? (
             <span
               className={cn(
-                "shrink-0 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider",
+                "max-w-[60%] truncate px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider",
                 cfg.badge,
               )}
             >
@@ -113,6 +104,15 @@ export function ProductCard({
             cardStyle === "zine-cutout" && "p-2.5 bg-brand-pink/20 brutal-stripe",
           )}
         >
+          <button
+            type="button"
+            aria-label={`View details for ${product.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenDetail(product);
+            }}
+            className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-brand-pink"
+          />
           <img
             src={imageSrc}
             alt={product.title}
@@ -126,7 +126,7 @@ export function ProductCard({
           />
           <div
             className={cn(
-              "absolute bottom-2.5 left-2.5 flex items-baseline gap-1.5 px-2.5 py-1 font-mono font-bold",
+              "absolute bottom-2.5 left-1.5 flex max-w-[calc(100%-0.75rem)] flex-wrap items-baseline gap-1 px-1.5 py-1 font-mono font-bold",
               cfg.priceBox,
             )}
           >

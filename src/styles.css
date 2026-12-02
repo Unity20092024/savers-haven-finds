@@ -8,6 +8,11 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource/archivo-black/latin-400.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-600.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/space-mono/latin-700.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -246,4 +251,105 @@
   display: flex;
   width: max-content;
   animation: brutal-marquee 24s linear infinite;
+}
+
+.announcement-viewport {
+  overflow: hidden;
+}
+
+.announcement-primary a {
+  overflow-wrap: anywhere;
+}
+
+.announcement-marquee .brutal-marquee-track {
+  animation-duration: var(--marquee-duration);
+  animation-direction: var(--marquee-direction);
+  white-space: nowrap;
+}
+
+.announcement-marquee:is([data-paused="true"], :has(.announcement-primary :focus-visible))
+  .brutal-marquee-track {
+  animation: none;
+  width: auto;
+  white-space: normal;
+}
+
+.announcement-marquee:is([data-paused="true"], :has(.announcement-primary :focus-visible))
+  .announcement-primary {
+  flex-wrap: wrap;
+}
+
+.announcement-marquee:is([data-paused="true"], :has(.announcement-primary :focus-visible))
+  .announcement-copy {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-marquee .brutal-marquee-track {
+    animation: none;
+    width: auto;
+    white-space: normal;
+  }
+
+  .announcement-marquee .announcement-primary {
+    flex-wrap: wrap;
+  }
+
+  .announcement-marquee :is(.announcement-copy, .announcement-pause) {
+    display: none;
+  }
+}
+
+.editorial-color-yellow {
+  background-color: var(--brand-yellow);
+  color: var(--ink);
+}
+.editorial-color-pink {
+  background-color: var(--brand-pink);
+  color: var(--ink);
+}
+.editorial-color-cyan {
+  background-color: var(--brand-cyan);
+  color: var(--ink);
+}
+.editorial-color-lime {
+  background-color: var(--brand-lime);
+  color: var(--ink);
+}
+.editorial-color-orange {
+  background-color: var(--brand-orange);
+  color: var(--ink);
+}
+.editorial-fire {
+  fill: var(--brand-orange);
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+.editorial-shape-square {
+  aspect-ratio: 1;
+}
+.editorial-shape-rounded {
+  border-radius: 1rem;
+}
+.editorial-shape-parallelogram {
+  clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+}
+.editorial-shape-trapezoid {
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+.editorial-shape-clipped {
+  clip-path: polygon(9% 0, 100% 0, 100% 80%, 91% 100%, 0 100%, 0 20%);
+}
+.editorial-shape-angled {
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+}
+.editorial-mosaic > :first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.editorial-mixed > :nth-child(5n + 1) {
+  grid-column: span 2;
+}
+
+.editorial-word::before {
+  content: attr(data-word);
 }

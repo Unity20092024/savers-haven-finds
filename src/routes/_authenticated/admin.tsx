@@ -18,6 +18,9 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { HomepageDesignPanel } from "@/components/admin/HomepageDesignPanel";
+import { RetailerPanel } from "@/components/admin/RetailerPanel";
+import { MarqueePanel } from "@/components/admin/MarqueePanel";
 import { CategoryPanel } from "@/components/admin/CategoryPanel";
 import {
   deleteCategoryFn,
@@ -59,7 +62,9 @@ function AdminDashboard() {
     queryFn: () => fetchDashboard(),
   });
 
-  const [activeTab, setActiveTab] = useState<"products" | "categories">("products");
+  const [activeTab, setActiveTab] = useState<
+    "products" | "categories" | "site-settings" | "homepage" | "retailers"
+  >("products");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -222,7 +227,7 @@ function AdminDashboard() {
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6">
         {/* Tab Strip + Summary */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant={activeTab === "products" ? "brutalYellow" : "outline"}
@@ -239,13 +244,45 @@ function AdminDashboard() {
               <Layers className="h-4 w-4" />
               Categories ({data.categories.length})
             </Button>
+            <Button
+              type="button"
+              variant={activeTab === "site-settings" ? "brutalCyan" : "outline"}
+              onClick={() => setActiveTab("site-settings")}
+            >
+              Site Settings
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "homepage" ? "brutalPink" : "outline"}
+              onClick={() => setActiveTab("homepage")}
+            >
+              Homepage Design
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "retailers" ? "brutalCyan" : "outline"}
+              onClick={() => setActiveTab("retailers")}
+            >
+              Retailers
+            </Button>
           </div>
           <p className="font-mono text-xs font-bold uppercase text-muted-foreground">
-            Every 8 cards in a category triggers the next card style block
+            Manage the storefront catalog and design
           </p>
         </div>
 
-        {activeTab === "categories" ? (
+        {activeTab === "retailers" ? (
+          <RetailerPanel retailers={data.retailers} />
+        ) : activeTab === "homepage" ? (
+          <HomepageDesignPanel
+            initial={data.design}
+            sections={data.homepageSections}
+            products={data.products}
+            categories={data.categories}
+          />
+        ) : activeTab === "site-settings" ? (
+          <MarqueePanel initial={data.marquee} />
+        ) : activeTab === "categories" ? (
           <CategoryPanel
             categories={data.categories}
             isSaving={isSaving}
@@ -298,6 +335,8 @@ function AdminDashboard() {
                         <ThumbsDown className="h-3.5 w-3.5" />
                         {product.thumbs_down}
                       </span>
+                      <span>{product.view_count} views</span>
+                      <span>{product.click_count} clicks</span>
                       <a
                         href={product.affiliate_url}
                         target="_blank"
@@ -343,6 +382,7 @@ function AdminDashboard() {
         open={modalOpen}
         product={editingProduct}
         categories={data.categories}
+        retailers={data.retailers}
         isSaving={isSaving}
         onClose={() => {
           setModalOpen(false);

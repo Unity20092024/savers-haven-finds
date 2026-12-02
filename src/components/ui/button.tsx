@@ -21,7 +21,7 @@ const buttonVariants = cva(
         brutalYellow:
           "bg-brand-yellow text-ink brutal-border brutal-shadow uppercase tracking-wider font-display brutal-press",
         brutalPink:
-          "bg-brand-pink text-paper brutal-border brutal-shadow uppercase tracking-wider font-display brutal-press",
+          "bg-brand-pink text-ink brutal-border brutal-shadow uppercase tracking-wider font-display brutal-press",
         brutalCyan:
           "bg-brand-cyan text-ink brutal-border brutal-shadow uppercase tracking-wider font-display brutal-press",
         brutalLime:

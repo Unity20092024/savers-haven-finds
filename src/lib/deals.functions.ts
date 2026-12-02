@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { homepageDesignSchema, readDesign } from "./editorial";
+import { defaultMarquee, marqueeSchema, readMarquee } from "./marquee";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   categoryInputSchema,
@@ -61,14 +63,19 @@ function mapProduct(row: Database["public"]["Tables"]["products"]["Row"]): Produ
   };
 }
 
-function mapRetailer(row: Database["public"]["Tables"]["retailers"]["Row"]): RetailerItem {
+const PUBLIC_RETAILER_FIELDS =
+  "id,name,slug,website_url,affiliate_program,is_active,created_at,updated_at";
+
+function mapRetailer(
+  row: Omit<Database["public"]["Tables"]["retailers"]["Row"], "notes"> & { notes?: string },
+): RetailerItem {
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
     website_url: row.website_url,
     affiliate_program: row.affiliate_program,
-    notes: row.notes,
+    notes: row.notes ?? "",
     is_active: row.is_active,
     created_at: row.created_at,
   };
@@ -101,7 +108,11 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
       .eq("is_published", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false }),
-    supabase.from("retailers").select("*").eq("is_active", true).order("name", { ascending: true }),
+    supabase
+      .from("retailers")
+      .select(PUBLIC_RETAILER_FIELDS)
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
     supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
   ]);
 
@@ -138,7 +149,11 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
     const [catRes, retRes, relatedRes, historyRes] = await Promise.all([
       supabase.from("categories").select("*").eq("id", product.category_id).maybeSingle(),
       product.retailer_id
-        ? supabase.from("retailers").select("*").eq("id", product.retailer_id).maybeSingle()
+        ? supabase
+            .from("retailers")
+            .select(PUBLIC_RETAILER_FIELDS)
+            .eq("id", product.retailer_id)
+            .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
       supabase
         .from("products")
@@ -215,6 +230,44 @@ export const getPublicSiteSettingsFn = createServerFn({ method: "GET" }).handler
   return map;
 });
 
+export const saveMarqueeFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => marqueeSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (roleError) throw new Error(roleError.message);
+    if (!isAdmin) throw new Error("Administrator access required.");
+    const { error } = await context.supabase.from("site_settings").upsert({
+      key: "announcement_marquee",
+      value: data,
+      is_public: true,
+    });
+    if (error) throw new Error(error.message);
+    return data;
+  });
+
+export const saveHomepageDesignFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => homepageDesignSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (roleError) throw new Error(roleError.message);
+    if (!isAdmin) throw new Error("Administrator access required.");
+    const { error } = await context.supabase.from("site_settings").upsert({
+      key: "homepage_design",
+      value: data,
+      is_public: true,
+    });
+    if (error) throw new Error(error.message);
+    return data;
+  });
+
 export const getVoterVotesFn = createServerFn({ method: "POST" })
   .validator((input) => z.object({ voterKey: z.string().trim().min(8).max(128) }).parse(input))
   .handler(async ({ data }) => {
@@ -272,23 +325,31 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
         products: [] as ProductItem[],
         retailers: [] as RetailerItem[],
         homepageSections: [] as HomepageSectionItem[],
+        marquee: defaultMarquee,
+        design: readDesign(null),
       };
     }
 
-    const [catRes, prodRes, retRes, secRes] = await Promise.all([
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [catRes, prodRes, retRes, secRes, editorRes] = await Promise.all([
       context.supabase.from("categories").select("*").order("sort_order", { ascending: true }),
       context.supabase
         .from("products")
         .select("*")
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false }),
-      context.supabase.from("retailers").select("*").order("name", { ascending: true }),
+      getSupabaseAdmin().from("retailers").select("*").order("name", { ascending: true }),
       context.supabase
         .from("homepage_sections")
         .select("*")
         .order("sort_order", { ascending: true }),
+      context.supabase
+        .from("site_settings")
+        .select("key,value")
+        .in("key", ["announcement_marquee", "homepage_design"]),
     ]);
 
+    if (editorRes.error) throw new Error(editorRes.error.message);
     if (catRes.error) throw new Error(catRes.error.message);
     if (prodRes.error) throw new Error(prodRes.error.message);
     if (retRes.error) throw new Error(retRes.error.message);
@@ -301,6 +362,10 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
       products: (prodRes.data ?? []).map(mapProduct),
       retailers: (retRes.data ?? []).map(mapRetailer),
       homepageSections: (secRes.data ?? []).map(mapSection),
+      marquee: readMarquee(
+        editorRes.data?.find(({ key }) => key === "announcement_marquee")?.value,
+      ),
+      design: readDesign(editorRes.data?.find(({ key }) => key === "homepage_design")?.value),
     };
   });
 
@@ -441,6 +506,8 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Forbidden: Admin access required");
 
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = getSupabaseAdmin();
     const payload = {
       name: data.name,
       slug: data.slug,
@@ -451,7 +518,7 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
     };
 
     if (data.id) {
-      const { data: updated, error } = await context.supabase
+      const { data: updated, error } = await db
         .from("retailers")
         .update(payload)
         .eq("id", data.id)
@@ -461,7 +528,7 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
       return mapRetailer(updated);
     }
 
-    const { data: created, error } = await context.supabase
+    const { data: created, error } = await db
       .from("retailers")
       .insert(payload)
       .select("*")
@@ -514,4 +581,29 @@ export const saveHomepageSectionsFn = createServerFn({ method: "POST" })
       .order("sort_order", { ascending: true });
     if (error) throw new Error(error.message);
     return (refreshed ?? []).map(mapSection);
+  });
+
+export const importCatalogCsvFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ csv: z.string().min(1).max(500_000) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (roleError) throw new Error(roleError.message);
+    if (!isAdmin) throw new Error("Administrator access required.");
+    const [categories, retailers] = await Promise.all([
+      context.supabase.from("categories").select("id,slug"),
+      context.supabase.from("retailers").select("id,slug,name"),
+    ]);
+    if (categories.error || retailers.error)
+      throw new Error("Could not load category and retailer information.");
+    const { parseCatalogCsv } = await import("./catalog-csv.server");
+    const rows = parseCatalogCsv(data.csv, categories.data, retailers.data);
+    const { error } = await context.supabase.from("products").insert(rows);
+    if (error?.code === "23505")
+      throw new Error("A product slug already exists. No products were imported.");
+    if (error) throw new Error(error.message);
+    return rows.length;
   });
