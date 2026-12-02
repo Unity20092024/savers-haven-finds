@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { publicSettings } from "@/lib/storefront-settings";
-import { planHomepage, readDesign } from "@/lib/editorial";
+import { planHomepage, productBuyLabel, readDesign } from "@/lib/editorial";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
+import { VoteStrip } from "@/components/storefront/VoteStrip";
 import { ProductDetailModal } from "@/components/storefront/ProductDetailModal";
 import {
   castVoteFn,
@@ -68,16 +69,24 @@ function Index() {
   const [voterKey, setVoterKey] = useState("");
   const [userVotes, setUserVotes] = useState<Record<string, "up" | "down">>({});
   const [pendingProductId, setPendingProductId] = useState<string | null>(null);
+  const activeVote = useRef(false);
+  const voteRevision = useRef(0);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   useEffect(() => {
     const key = getOrCreateVoterKey();
     setVoterKey(key);
-    if (key) {
-      void fetchVoterVotes({ data: { voterKey: key } })
-        .then((map) => setUserVotes(map))
-        .catch(() => {});
-    }
+    if (!key) return;
+    let active = true;
+    const revision = voteRevision.current;
+    void fetchVoterVotes({ data: { voterKey: key } })
+      .then((map) => {
+        if (active && revision === voteRevision.current) setUserVotes(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [fetchVoterVotes]);
 
   useEffect(() => {
@@ -105,50 +114,15 @@ function Index() {
 
   async function handleVote(productId: string, voteType: "up" | "down") {
     const key = voterKey || getOrCreateVoterKey();
-    if (!key) return;
+    if (!key) {
+      toast.error("Enable browser storage to save a vote.");
+      return;
+    }
+    if (activeVote.current) return;
+    activeVote.current = true;
+    voteRevision.current++;
     if (!voterKey) setVoterKey(key);
-
-    const prevCatalog = queryClient.getQueryData(storefrontQueryOptions.queryKey);
-    const prevVote = userVotes[productId] ?? null;
-
     setPendingProductId(productId);
-
-    // Optimistic UI update
-    const nextVote = prevVote === voteType ? null : voteType;
-    setUserVotes((prev) => {
-      const copy = { ...prev };
-      if (nextVote) copy[productId] = nextVote;
-      else delete copy[productId];
-      return copy;
-    });
-
-    queryClient.setQueryData(storefrontQueryOptions.queryKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        products: old.products.map((p) => {
-          if (p.id !== productId) return p;
-          let up = p.thumbs_up;
-          let down = p.thumbs_down;
-          if (prevVote === voteType) {
-            if (voteType === "up") up = Math.max(0, up - 1);
-            else down = Math.max(0, down - 1);
-          } else if (prevVote === null) {
-            if (voteType === "up") up += 1;
-            else down += 1;
-          } else {
-            if (voteType === "up") {
-              up += 1;
-              down = Math.max(0, down - 1);
-            } else {
-              down += 1;
-              up = Math.max(0, up - 1);
-            }
-          }
-          return { ...p, thumbs_up: up, thumbs_down: down };
-        }),
-      };
-    });
 
     try {
       const res = await castVote({ data: { productId, voterKey: key, voteType } });
@@ -168,17 +142,9 @@ function Index() {
         return copy;
       });
     } catch {
-      if (prevCatalog) {
-        queryClient.setQueryData(storefrontQueryOptions.queryKey, prevCatalog);
-      }
-      setUserVotes((prev) => {
-        const copy = { ...prev };
-        if (prevVote) copy[productId] = prevVote;
-        else delete copy[productId];
-        return copy;
-      });
       toast.error("Could not save your vote. Try again.");
     } finally {
+      activeVote.current = false;
       setPendingProductId(null);
     }
   }
@@ -242,9 +208,13 @@ function Index() {
           return (
             <section
               key={key}
+              className={
+                section.background === "red"
+                  ? "hot-section space-y-3 rounded-xl bg-[#991c32] p-3 text-white sm:space-y-5 sm:p-6"
+                  : "space-y-3 sm:space-y-5"
+              }
               id={`homepage-${key}`}
               data-editorial-section={key}
-              className="space-y-3 sm:space-y-5"
             >
               <EditorialHeading design={section} />
               {categorySection ? (
@@ -265,6 +235,22 @@ function Index() {
                       design={section}
                       lead={section.layout === "mosaic" && index === 0}
                       rank={section.layout === "ranked" ? index + 1 : undefined}
+                      pinned={section.featured.includes(product.id)}
+                      topic={categoryMap.get(product.category_id)?.name}
+                      buyLabel={productBuyLabel(design, product.id)}
+                      voting={
+                        (section.layout === "featured" ||
+                          (section.layout === "mosaic" && index === 0)) && (
+                          <VoteStrip
+                            compact
+                            thumbsUp={product.thumbs_up}
+                            thumbsDown={product.thumbs_down}
+                            userVote={userVotes[product.id] ?? null}
+                            isPending={!!pendingProductId}
+                            onVote={(direction) => void handleVote(product.id, direction)}
+                          />
+                        )
+                      }
                       onOpenDetail={(item) => setSelectedProductId(item.id)}
                     />
                   ))}
@@ -284,8 +270,9 @@ function Index() {
         categoryName={
           selectedProduct ? (categoryMap.get(selectedProduct.category_id)?.name ?? "DEAL") : ""
         }
+        buyLabel={selectedProduct ? productBuyLabel(design, selectedProduct.id) : "BUY HERE"}
         userVote={selectedProduct ? (userVotes[selectedProduct.id] ?? null) : null}
-        isVoting={selectedProduct ? pendingProductId === selectedProduct.id : false}
+        isVoting={!!pendingProductId}
         onClose={() => setSelectedProductId(null)}
         onVote={handleVote}
       />

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RecentEngagement } from "./engagement";
 
 export const CARD_STYLES = ["acid-block", "zine-cutout", "cyber-grid", "signal-poster"] as const;
 
@@ -58,6 +59,7 @@ export interface PriceHistoryEntry {
 
 export interface ProductItem {
   comment_count?: number;
+  recent_engagement?: RecentEngagement;
   id: string;
   slug: string;
   category_id: string;

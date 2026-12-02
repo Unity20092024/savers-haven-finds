@@ -711,6 +711,30 @@ export type Database = {
         Args: { comment_id: string }
         Returns: undefined
       }
+      cast_guest_storefront_vote: {
+        Args: {
+          p_network_key?: string
+          p_product_id: string
+          p_vote_type: string
+          p_voter_key: string
+        }
+        Returns: {
+          thumbs_down: number
+          thumbs_up: number
+          user_vote: string
+        }[]
+      }
+      get_recent_product_engagement: {
+        Args: { p_days: number }
+        Returns: {
+          comments: number
+          downvotes: number
+          product_id: string
+          saves: number
+          upvotes: number
+          views: number
+        }[]
+      }
       cast_member_product_vote: {
         Args: { p_product_id: string; p_vote_type: string }
         Returns: {

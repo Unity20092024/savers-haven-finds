@@ -15,6 +15,7 @@ import {
   recordProductViewFn,
 } from "@/lib/deals.functions";
 import { getOutboundAffiliateHref } from "@/lib/deals-logic";
+import { productBuyLabel } from "@/lib/editorial";
 import { getProductGallery } from "@/lib/product-images";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
@@ -40,7 +41,7 @@ function Deal() {
 }
 
 function DealContent() {
-  const { product, category, relatedProducts, priceHistory } = Route.useLoaderData();
+  const { product, category, relatedProducts, priceHistory, design } = Route.useLoaderData();
   const [vote, setVote] = useState({
     preference: null as "up" | "down" | null,
     up: product.thumbs_up,
@@ -75,7 +76,10 @@ function DealContent() {
 
   async function submitVote(voteType: "up" | "down") {
     const voterKey = getOrCreateVoterKey();
-    if (!voterKey || pending) return;
+    if (!voterKey || pending) {
+      if (!voterKey) toast.error("Enable browser storage to save a vote.");
+      return;
+    }
     setPending(true);
     try {
       const result = await castVote({ data: { productId: product.id, voterKey, voteType } });
@@ -122,13 +126,15 @@ function DealContent() {
             rel="noopener noreferrer sponsored"
             className="inline-flex items-center gap-2 bg-brand-yellow px-4 py-2 font-display uppercase brutal-border brutal-shadow-sm"
           >
-            Visit retailer
+            {productBuyLabel(design, product.id)}
             <ArrowUpRight aria-hidden size={18} />
           </a>
         </div>
       </div>
       <PriceHistory entries={priceHistory} />
-      <ProductCommunity productId={product.id} />
+      <div id="discussion" className="scroll-mt-32">
+        <ProductCommunity productId={product.id} returnTo={`/deals/${product.slug}#discussion`} />
+      </div>
       {relatedProducts.length > 0 && (
         <section className="space-y-4">
           <h2 className="font-display text-2xl uppercase">Related Finds</h2>

@@ -37,3 +37,11 @@ Retain the Newsy-inspired editorial direction and dimensional reaction stickers 
 - [ ] Phase 4 — Editorial Articles CMS & Technical SEO (Sitemap, JSON-LD, AdSense controls)
 - [ ] Phase 5 — Community Discussions, Polls, Quizzes, Challenges, Gamification & Email Notifications
 - [ ] Phase 6 — Expanded Admin Control Center & Real Analytics
+
+## Updated master prompt delivery order
+
+- [x] A — Repair guest voting across staged schema versions, keep genuine vote totals, reuse product discussions in card popouts, add genuine ranking rules, and configure retailer CTA labels.
+- [x] B — Add live HOT and Trending layouts, circle thumbnails, image-corner stickers, topic badges, and responsive engagement controls to the existing editorial system.
+- [ ] C — Add the native article prerequisites, then implement the dedicated article information strip, contents, quotes, and editorial article cards. The current repository has no article schema, editor, or routes.
+- [ ] D — Extend product and article appearance controls and audited engagement management. Current homepage controls include ranking windows, thresholds, weights, pins, exclusions, card sizing, and live previews.
+- [ ] E — Resume the remaining roadmap once the updated master requirements are verified.

@@ -10,6 +10,7 @@ import { getProductGallery } from "@/lib/product-images";
 interface ProductDetailModalProps {
   product: ProductItem | null;
   categoryName: string;
+  buyLabel: string;
   userVote: "up" | "down" | null;
   isVoting: boolean;
   onClose: () => void;
@@ -19,6 +20,7 @@ interface ProductDetailModalProps {
 export function ProductDetailModal({
   product,
   categoryName,
+  buyLabel,
   userVote,
   isVoting,
   onClose,
@@ -104,7 +106,7 @@ export function ProductDetailModal({
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                 >
-                  Visit retailer
+                  {buyLabel}
                   <ArrowUpRight className="h-5 w-5 stroke-[3]" />
                 </a>
               </Button>
