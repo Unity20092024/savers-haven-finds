@@ -1,7 +1,8 @@
-import { ShareGraphicButton } from "@/components/storefront/ShareGraphicButton";
+import { PageAdvertising } from "@/components/storefront/AdPlacement";
+import { SharingActions } from "@/components/storefront/SharingActions";
+import { socialCopy, socialHead } from "@/lib/social-metadata";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { SaveArticleButton } from "@/components/articles/SaveArticleButton";
 import { ArticleContent } from "@/components/articles/ArticleContent";
@@ -11,7 +12,6 @@ import {
   getPublishedArticlesFn,
   recordArticleViewFn,
 } from "@/lib/articles.functions";
-import { shareOnFacebook } from "@/lib/share";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
 export const Route = createFileRoute("/articles/$slug")({
@@ -28,18 +28,28 @@ export const Route = createFileRoute("/articles/$slug")({
     };
   },
   head: ({ loaderData }) => {
-    const article = loaderData?.article;
+    if (!loaderData) return {};
+    const { article, origin } = loaderData;
+    const social = socialCopy(
+      article.title,
+      article.excerpt,
+      article.image_url,
+      article.appearance.social,
+    );
+    const head = socialHead({
+      ...social,
+      origin,
+      path: `/articles/${article.slug}`,
+      type: "article",
+      imageAlt: article.image_alt || article.title,
+    });
     return {
-      meta: article
-        ? [
-            { title: `${article.title} — Savers Haven` },
-            { name: "description", content: article.excerpt },
-            { property: "og:type", content: "article" },
-            { property: "og:title", content: article.title },
-            { property: "og:description", content: article.excerpt },
-            ...(article.image_url ? [{ property: "og:image", content: article.image_url }] : []),
-          ]
-        : [],
+      ...head,
+      meta: [
+        { title: `${article.title} — Savers Haven` },
+        { name: "description", content: article.excerpt },
+        ...head.meta,
+      ],
     };
   },
   component: ArticlePage,
@@ -50,7 +60,7 @@ function ArticlePage() {
   return <ArticlePageContent key={data.article.id} />;
 }
 function ArticlePageContent() {
-  const { article, defaults, related } = Route.useLoaderData();
+  const { article, defaults, related, origin } = Route.useLoaderData();
   const [views, setViews] = useState(article.view_count);
   const record = useServerFn(recordArticleViewFn);
   useEffect(() => {
@@ -72,54 +82,13 @@ function ArticlePageContent() {
       <main className="mx-auto space-y-10 px-4 py-8 sm:py-12">
         <ArticleContent article={article} globals={defaults} views={views} />
         <div className="mx-auto flex max-w-[76ch] flex-wrap gap-3 text-sm font-bold">
-          <button
-            type="button"
-            className="rounded bg-brand-cyan px-3 py-2 underline"
-            onClick={async () => {
-              try {
-                if (navigator.share)
-                  await navigator.share({ title: article.title, url: window.location.href });
-                else {
-                  await navigator.clipboard.writeText(window.location.href);
-                  toast.success("Article link copied.");
-                }
-              } catch (error) {
-                if (!(error instanceof DOMException && error.name === "AbortError"))
-                  toast.error("Could not share this article.");
-              }
-            }}
-          >
-            Share article
-          </button>
           <SaveArticleButton articleId={article.id} slug={article.slug} />
-          <ShareGraphicButton
-            slug={article.slug}
+          <SharingActions
+            url={new URL(`/articles/${article.slug}`, origin).href}
             title={article.title}
-            caption={article.topic || "Savers Haven journal"}
-            image={article.image_url}
           />
-          <button
-            type="button"
-            className="rounded bg-paper px-3 py-2 underline"
-            onClick={() => shareOnFacebook(`/articles/${article.slug}`)}
-          >
-            Share on Facebook
-          </button>
-          <button
-            type="button"
-            className="rounded bg-paper px-3 py-2 underline"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(window.location.href);
-                toast.success("Article link copied.");
-              } catch {
-                toast.error("Could not copy the article link.");
-              }
-            }}
-          >
-            Copy link
-          </button>
         </div>
+        <PageAdvertising location="article" />
         {!!related.length && (
           <section className="mx-auto max-w-[76ch] space-y-3">
             <h2 className="font-display text-xl uppercase">More to read</h2>

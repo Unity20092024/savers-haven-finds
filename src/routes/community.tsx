@@ -1,3 +1,4 @@
+import { PageAdvertising } from "@/components/storefront/AdPlacement";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -69,6 +70,7 @@ function CommunityPage() {
     );
   return (
     <StorefrontPage title="Community">
+      <PageAdvertising location="community" />
       <p className="max-w-prose text-lg">
         Vote in polls, test your knowledge, or share an idea with other Savers Haven members.
       </p>

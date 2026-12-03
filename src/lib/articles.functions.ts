@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { homeArticleSectionSchema } from "./homepage-editorial";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
 import { articleSchema, readArticleGlobals, articleGlobalSchema, type Article } from "./articles";
@@ -56,6 +57,47 @@ export const getPublishedArticlesFn = createServerFn({ method: "GET" })
     return { articles: result.data ?? [], total: result.count ?? 0, defaults };
   });
 
+export const getHomepageArticles = createServerFn({ method: "GET" })
+  .validator((input) => z.array(homeArticleSectionSchema).max(12).parse(input))
+  .handler(async ({ data: sections }) => {
+    const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
+    const db = createPublicServerSupabase();
+    const now = new Date().toISOString();
+    const recent = new Date(Date.now() - 30 * 86400_000).toISOString();
+    const lists = await Promise.all(
+      sections
+        .filter((section) => section.visible)
+        .map(async (section) => {
+          if (section.source === "manual" && !section.featured.length)
+            return { id: section.id, articles: [] };
+          let query = db.from("articles").select(selectArticleCard).lte("published_at", now);
+          if (section.topic) query = query.eq("topic", section.topic);
+          if (section.source === "manual") query = query.in("id", section.featured);
+          if (section.source === "trending") query = query.gte("published_at", recent);
+          if (section.source === "popular" || section.source === "trending")
+            query = query.gt("view_count", 0).order("view_count", { ascending: false });
+          const { data, error } = await query
+            .order("published_at", { ascending: false })
+            .order("id")
+            .limit(36);
+          if (error && error.code !== "PGRST205")
+            throw new Error("Could not load homepage articles.");
+          const articles = (data ?? []).map((item) => ({
+            ...item,
+            appearance: articleSchema.shape.appearance.safeParse(item.appearance).data ?? {},
+          }));
+          if (section.source === "manual") {
+            const order = new Map(section.featured.map((id, index) => [id, index]));
+            articles.sort(
+              (first, second) => (order.get(first.id) ?? 0) - (order.get(second.id) ?? 0),
+            );
+          }
+          return { id: section.id, articles };
+        }),
+    );
+    return lists;
+  });
+
 export const getArticleFn = createServerFn({ method: "GET" })
   .validator((input) =>
     z.object({ slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,139}$/) }).parse(input),
@@ -72,7 +114,10 @@ export const getArticleFn = createServerFn({ method: "GET" })
       articleGlobals(),
     ]);
     if (result.error && result.error.code !== "PGRST205") throw new Error(result.error.message);
-    return result.data ? { article: articleFromRow(result.data), defaults } : null;
+    const { getRequest } = await import("@tanstack/react-start/server");
+    return result.data
+      ? { article: articleFromRow(result.data), defaults, origin: new URL(getRequest().url).origin }
+      : null;
   });
 
 export const recordArticleViewFn = createServerFn({ method: "POST" })

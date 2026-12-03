@@ -131,11 +131,6 @@ export function StorefrontHeader() {
                     Community moderation
                   </Link>
                 )}
-                {account.admin && (
-                  <Link to="/admin" className="block font-bold underline">
-                    Admin dashboard
-                  </Link>
-                )}
                 <button
                   type="button"
                   className="font-bold underline"

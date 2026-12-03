@@ -1,3 +1,4 @@
+import { SocialMetadataFields } from "@/components/admin/SocialMetadataFields";
 import { ColorSwatches, StickerThumbnails } from "@/components/admin/AppearanceOptions";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -247,6 +248,15 @@ function Editor({
             Article Appearance
           </Button>
         </div>
+        {mode === "appearance" && (
+          <SocialMetadataFields
+            title={article.title}
+            description={article.excerpt}
+            image={article.image_url}
+            value={look.social}
+            onChange={(social) => appearance("social", social)}
+          />
+        )}
         {mode === "content" ? (
           <>
             <label className="block">

@@ -1,4 +1,5 @@
-import { ShareGraphicButton } from "@/components/storefront/ShareGraphicButton";
+import { SharingActions } from "@/components/storefront/SharingActions";
+import { socialCopy, socialHead } from "@/lib/social-metadata";
 import { resolveProductImage } from "@/lib/product-images";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -20,7 +21,6 @@ import {
 import { getOutboundAffiliateHref } from "@/lib/deals-logic";
 import { productBuyLabel } from "@/lib/editorial";
 import { getProductGallery } from "@/lib/product-images";
-import { shareOnFacebook } from "@/lib/share";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
 export const Route = createFileRoute("/deals/$slug")({
@@ -30,12 +30,37 @@ export const Route = createFileRoute("/deals/$slug")({
     if (!deal) throw notFound();
     return deal;
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `${loaderData?.product.title ?? "Deal"} — Savers Haven` },
-      { name: "description", content: loaderData?.product.short_description },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const { product, origin, design } = loaderData;
+    const overrides = design.productAppearance?.[product.id]?.social;
+    const image = resolveProductImage(product.primary_image_url);
+    const social = socialCopy(
+      `Would You Buy This? ${product.title}`,
+      product.short_description,
+      image,
+      overrides,
+    );
+    const head = socialHead({
+      origin,
+      path: `/deals/${product.slug}`,
+      type: "product",
+      ...social,
+      imageAlt: product.title,
+      size:
+        !overrides?.image && product.primary_image_url.startsWith("asset:")
+          ? { width: 816, height: 816 }
+          : undefined,
+    });
+    return {
+      ...head,
+      meta: [
+        { title: `${product.title} — Savers Haven` },
+        { name: "description", content: product.short_description },
+        ...head.meta,
+      ],
+    };
+  },
   component: Deal,
 });
 
@@ -45,7 +70,8 @@ function Deal() {
 }
 
 function DealContent() {
-  const { product, category, relatedProducts, priceHistory, design } = Route.useLoaderData();
+  const { product, category, relatedProducts, priceHistory, design, origin } =
+    Route.useLoaderData();
   const [vote, setVote] = useState({
     preference: null as "up" | "down" | null,
     up: product.thumbs_up,
@@ -126,37 +152,29 @@ function DealContent() {
           </p>
           <p className="font-bold">{product.short_description}</p>
           <p className="whitespace-pre-line">{product.full_description}</p>
-          <VoteStrip
-            thumbsUp={vote.up}
-            thumbsDown={vote.down}
-            userVote={vote.preference}
-            isPending={pending}
-            onVote={(type) => void submitVote(type)}
-          />
           <a
             href={getOutboundAffiliateHref(product.slug, "product-page")}
             target="_blank"
             rel="noopener noreferrer sponsored"
-            className="inline-flex items-center gap-2 bg-brand-yellow px-4 py-2 font-display uppercase brutal-border brutal-shadow-sm"
+            className="inline-flex min-h-12 items-center gap-2 bg-brand-yellow px-5 py-2 font-display uppercase brutal-border brutal-shadow-sm"
           >
             {productBuyLabel(design, product.id)}
             <ArrowUpRight aria-hidden size={18} />
           </a>
-          <div>
-            <button
-              type="button"
-              className="text-sm font-bold underline"
-              onClick={() => shareOnFacebook(`/deals/${product.slug}`)}
-            >
-              Share on Facebook
-            </button>
-            <ShareGraphicButton
-              slug={product.slug}
-              title={product.title}
-              caption={product.price_display}
-              image={resolveProductImage(product.primary_image_url)}
+          <div className="max-w-52">
+            <VoteStrip
+              thumbsUp={vote.up}
+              thumbsDown={vote.down}
+              userVote={vote.preference}
+              isPending={pending}
+              onVote={(type) => void submitVote(type)}
+              compact
             />
           </div>
+          <SharingActions
+            url={new URL(`/deals/${product.slug}`, origin).href}
+            title={product.title}
+          />
         </div>
       </div>
       <PriceHistory entries={priceHistory} />

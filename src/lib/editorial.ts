@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { adPlacementSchema, homeArticleSectionSchema } from "./homepage-editorial";
 import { cardAppearanceSchema, cardStickers } from "./card-appearance";
 import { defaultRanking, rankingSchema, scoreEngagement, type RankingSettings } from "./engagement";
 import {
@@ -115,11 +116,17 @@ const sectionSchema = z.object({
 });
 export const homepageDesignSchema = z.object({
   sections: z.partialRecord(z.enum(homepageDesignKeys), sectionSchema),
+  articleSections: z.array(homeArticleSectionSchema).max(12).optional(),
+  ads: z.array(adPlacementSchema).max(20).optional(),
   ranking: rankingSchema.optional(),
   buyLabel: buyLabelSchema.optional(),
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
   productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  aboutTeam: z
+    .array(z.object({ name: z.string().trim().max(80), role: z.string().trim().max(100), image }))
+    .max(2)
+    .optional(),
   contactEmail: z.email().or(z.literal("")).default(""),
   categories: z.record(
     z.uuid(),

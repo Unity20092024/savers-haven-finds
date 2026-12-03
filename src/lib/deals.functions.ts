@@ -283,7 +283,9 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
       recorded_at: h.recorded_at,
     }));
 
+    const { getRequest } = await import("@tanstack/react-start/server");
     return {
+      origin: new URL(getRequest().url).origin,
       product: publicProduct(prodRow, votes.get(prodRow.id)),
       design: readDesign(designResult.data?.value),
       category: catRes.data ? mapCategory(catRes.data) : null,

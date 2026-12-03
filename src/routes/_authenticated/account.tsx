@@ -24,6 +24,14 @@ function Account() {
   const memberId = useMemberId();
   const navigate = useNavigate();
   const cache = useQueryClient();
+  const adminRole = useQuery({
+    queryKey: ["account-admin-role", user.id],
+    enabled: memberId === user.id,
+    queryFn: async () => {
+      const result = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      return result.data === true;
+    },
+  });
   const data = useQuery({
     queryKey: ["member-account", memberId],
     enabled: memberId === user.id,
@@ -114,6 +122,14 @@ function Account() {
             {label}
           </a>
         ))}
+        {memberId === user.id && adminRole.data && (
+          <Link
+            to="/admin"
+            className="rounded-full border border-ink px-3 py-2 text-sm font-bold underline"
+          >
+            Admin dashboard
+          </Link>
+        )}
         <button
           type="button"
           className="px-3 py-2 text-sm font-bold underline"

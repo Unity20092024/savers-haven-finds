@@ -1,3 +1,5 @@
+import { EditorialPlacementFields } from "./EditorialPlacementFields";
+import { SocialMetadataFields } from "./SocialMetadataFields";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -712,6 +714,26 @@ export function HomepageDesignPanel({
                 />
               </div>
             ))}
+          {products
+            .filter((product) => product.id === appearanceProduct)
+            .map((product) => (
+              <SocialMetadataFields
+                key={product.id}
+                title={`Would You Buy This? ${product.title}`}
+                description={product.short_description}
+                image={resolveProductImage(product.primary_image_url)}
+                value={value.productAppearance?.[product.id]?.social}
+                onChange={(social) =>
+                  setValue((old) => ({
+                    ...old,
+                    productAppearance: {
+                      ...old.productAppearance,
+                      [product.id]: { ...old.productAppearance?.[product.id], social },
+                    },
+                  }))
+                }
+              />
+            ))}
         </fieldset>
         <h3 className="font-display text-lg uppercase">Category cards</h3>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -785,6 +807,75 @@ export function HomepageDesignPanel({
           {busy ? "Working…" : "Save Homepage Design"}
         </Button>
       </fieldset>
+      <fieldset className="space-y-3 border-t border-ink/30 pt-4">
+        <legend className="font-display">About Us team photos</legend>
+        {[0, 1].map((index) => {
+          const team = value.aboutTeam ?? [];
+          const member = team[index] ?? { name: "", role: "", image: "" };
+          const update = (patch: Partial<typeof member>) =>
+            setValue((old) => ({
+              ...old,
+              aboutTeam: [0, 1].map((position) => ({
+                ...(old.aboutTeam?.[position] ?? { name: "", role: "", image: "" }),
+                ...(position === index ? patch : {}),
+              })),
+            }));
+          return (
+            <fieldset
+              className="grid gap-3 rounded border border-ink/25 p-3 sm:grid-cols-3"
+              key={index}
+            >
+              <legend className="font-bold">Team photo {index + 1}</legend>
+              <label>
+                Name
+                <input
+                  className={field}
+                  maxLength={80}
+                  value={member.name}
+                  onChange={(event) => update({ name: event.target.value })}
+                />
+              </label>
+              <label>
+                Role
+                <input
+                  className={field}
+                  maxLength={100}
+                  value={member.role}
+                  onChange={(event) => update({ role: event.target.value })}
+                />
+              </label>
+              <label>
+                Photo URL
+                <input
+                  className={field}
+                  value={member.image}
+                  onChange={(event) => update({ image: event.target.value })}
+                />
+              </label>
+              <label>
+                Upload team photo
+                <input
+                  className={field}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void upload(file, (image) => update({ image }));
+                  }}
+                />
+              </label>
+            </fieldset>
+          );
+        })}
+      </fieldset>
+      <EditorialPlacementFields
+        sections={value.articleSections}
+        ads={value.ads}
+        setSections={(articleSections) => setValue((old) => ({ ...old, articleSections }))}
+        setAds={(ads) => setValue((old) => ({ ...old, ads }))}
+        upload={upload}
+        uploadedPreviews={previewImages}
+      />
     </form>
   );
 }

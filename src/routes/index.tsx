@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArticleCard } from "@/components/articles/ArticleContent";
-import { getPublishedArticlesFn } from "@/lib/articles.functions";
+import { AdPlacement } from "@/components/storefront/AdPlacement";
+import { HomeArticleSection } from "@/components/articles/HomeArticleSection";
+import { getHomepageArticles } from "@/lib/articles.functions";
+import { isActiveAd, newArticleSection } from "@/lib/homepage-editorial";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDown, Sparkles } from "lucide-react";
@@ -29,10 +31,7 @@ const storefrontQueryOptions = queryOptions({
   queryFn: () => getStorefrontCatalog(),
 });
 
-const articlesQuery = queryOptions({
-  queryKey: ["home-editorial-articles"],
-  queryFn: () => getPublishedArticlesFn({ data: { limit: 4 } }),
-});
+const defaultArticleSections = [newArticleSection("whats-the-tea")];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -53,19 +52,25 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(storefrontQueryOptions),
+  loader: async ({ context }) => {
+    const [settings] = await Promise.all([
       context.queryClient.ensureQueryData(publicSettings),
-      context.queryClient.ensureQueryData(articlesQuery),
-    ]),
+      context.queryClient.ensureQueryData(storefrontQueryOptions),
+    ]);
+    const sections =
+      readDesign(settings.settings["homepage_design"]).articleSections ?? defaultArticleSections;
+    return {
+      articles: await getHomepageArticles({ data: sections }),
+      now: new Date().toISOString(),
+    };
+  },
   component: Index,
 });
 
 function Index() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storefrontQueryOptions);
-  const { data: articles } = useSuspenseQuery(articlesQuery);
+  const { articles: articleLists, now } = Route.useLoaderData();
   const { data: settings } = useSuspenseQuery(publicSettings);
   const design = readDesign(settings.settings["homepage_design"]);
   const sections = planHomepage(data.homepageSections, design, data.products);
@@ -158,6 +163,20 @@ function Index() {
     }
   }
 
+  const usedArticles = new Set<string>();
+  const pageSections = [
+    ...sections.map((section) => ({
+      kind: "products" as const,
+      order: section.design.order,
+      section,
+    })),
+    ...(design.ads ?? [])
+      .filter((ad) => ad.location === "homepage" && isActiveAd(ad, now))
+      .map((ad) => ({ kind: "ad" as const, order: ad.order, ad })),
+    ...(design.articleSections ?? defaultArticleSections)
+      .filter(({ visible }) => visible)
+      .map((section) => ({ kind: "articles" as const, order: section.order, section })),
+  ].sort((first, second) => first.order - second.order);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <StorefrontHeader />
@@ -211,7 +230,20 @@ function Index() {
         id="deals-wall"
         className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
       >
-        {sections.map(({ key, design: section, items }) => {
+        {pageSections.map((entry) => {
+          if (entry.kind === "ad") return <AdPlacement key={entry.ad.id} ad={entry.ad} />;
+          if (entry.kind === "articles") {
+            const items = (
+              articleLists.find((list) => list.id === entry.section.id)?.articles ?? []
+            )
+              .filter((item) => !usedArticles.has(item.id))
+              .slice(0, entry.section.limit);
+            items.forEach(({ id }) => usedArticles.add(id));
+            return (
+              <HomeArticleSection key={entry.section.id} section={entry.section} articles={items} />
+            );
+          }
+          const { key, design: section, items } = entry.section;
           const categorySection = section.layout === "categories";
           if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
           return (
@@ -272,34 +304,6 @@ function Index() {
             </section>
           );
         })}
-        {!!articles.articles.length && (
-          <section aria-labelledby="latest-articles" className="space-y-4">
-            <div className="relative isolate flex min-h-24 flex-wrap items-end justify-between gap-3 overflow-hidden pb-2">
-              <span
-                aria-hidden
-                className="absolute inset-x-0 -z-10 font-display text-[clamp(4rem,10vw,9rem)] leading-none text-brand-cyan/40"
-              >
-                READ
-              </span>
-              <h2 id="latest-articles" className="font-display text-3xl uppercase sm:text-5xl">
-                Latest articles
-              </h2>
-              <Link to="/articles" search={{ page: 1 }} className="font-bold underline">
-                See all articles
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {articles.articles.map((article, index) => (
-                <ArticleCard
-                  key={article.id}
-                  article={article}
-                  globals={articles.defaults}
-                  lead={index === 0}
-                />
-              ))}
-            </div>
-          </section>
-        )}
         {data.products.length === 0 && <p>No deals posted yet.</p>}
       </main>
 

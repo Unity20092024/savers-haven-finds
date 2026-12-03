@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { socialMetadataSchema } from "./social-metadata";
 
 const color = z.string().regex(/^#[a-f0-9]{6}$/i);
 export const articlePalettes = {
@@ -37,6 +38,7 @@ export const articleAppearance = z.object({
   badgeSide: z.enum(["left", "right"]).optional(),
   badgeVisible: z.boolean().optional(),
   cardLayout: z.enum(["image", "overlay", "horizontal"]).optional(),
+  social: socialMetadataSchema.optional(),
 });
 const block = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("paragraph"), text: z.string().trim().min(1).max(6000) }),

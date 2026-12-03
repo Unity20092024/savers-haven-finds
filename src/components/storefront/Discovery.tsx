@@ -1,3 +1,4 @@
+import { PageAdvertising } from "./AdPlacement";
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Images, MessageCircle, Share2 } from "lucide-react";
@@ -361,6 +362,7 @@ export function Discovery({
   const input = "min-w-0 w-full bg-paper p-2 text-sm brutal-border";
   return (
     <StorefrontPage title={title} word={word}>
+      <PageAdvertising location={path.startsWith("/categories/") ? "category" : "discovery"} />
       <form
         action={path}
         role="search"

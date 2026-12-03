@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { socialMetadataSchema } from "./social-metadata";
 
 export const cardStickers = [
   "",
@@ -13,6 +14,7 @@ export const cardStickers = [
 ] as const;
 export const badgeStyles = ["angled", "raised", "ribbon"] as const;
 export const cardAppearanceSchema = z.object({
+  social: socialMetadataSchema.optional(),
   sticker: z.enum(cardStickers).optional(),
   stickerSide: z.enum(["left", "right"]).optional(),
   stickerSize: z.number().int().min(24).max(96).optional(),
