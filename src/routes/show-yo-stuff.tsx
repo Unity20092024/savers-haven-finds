@@ -121,6 +121,7 @@ function PhotoBoard() {
                 key={entry.id}
                 photo={entry}
                 liked={own.data?.likes.includes(entry.id) ?? false}
+                likeDisabled={!!member && !own.data}
                 onLike={() => {
                   if (!member) {
                     void router.navigate({

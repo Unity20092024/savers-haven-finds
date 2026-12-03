@@ -8,10 +8,12 @@ export function CommunityPhotoCard({
   photo,
   liked,
   onLike,
+  likeDisabled = false,
 }: {
   photo: Photo;
   liked?: boolean;
   onLike?: () => void;
+  likeDisabled?: boolean;
 }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-ink/20 bg-paper">
@@ -57,7 +59,8 @@ export function CommunityPhotoCard({
               type="button"
               aria-label={liked ? "Remove like" : "Like photo"}
               aria-pressed={liked}
-              className="grid size-11 place-items-center rounded-full text-2xl hover:bg-brand-pink/35"
+              disabled={likeDisabled}
+              className="grid size-11 place-items-center rounded-full text-2xl hover:bg-brand-pink/35 disabled:opacity-50"
               onClick={onLike}
             >
               <span aria-hidden>{liked ? "❤️" : "🩷"}</span>
