@@ -21,6 +21,7 @@ import { Route as HotRouteImport } from './routes/hot'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as ShowYoStuffRouteImport } from './routes/show-yo-stuff'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TodayRouteImport } from './routes/today'
@@ -39,6 +40,7 @@ import { Route as DealsIndexRouteImport } from './routes/deals.index'
 import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as GoSlugRouteImport } from './routes/go.$slug'
 import { Route as MembersUsernameRouteImport } from './routes/members/$username'
+import { Route as ApiCommunityPhotoIdRouteImport } from './routes/api/community-photo.$id'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -98,6 +100,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShowYoStuffRoute = ShowYoStuffRouteImport.update({
+  id: '/show-yo-stuff',
+  path: '/show-yo-stuff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -193,6 +200,11 @@ const MembersUsernameRoute = MembersUsernameRouteImport.update({
   path: '/members/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCommunityPhotoIdRoute = ApiCommunityPhotoIdRouteImport.update({
+  id: '/api/community-photo/$id',
+  path: '/api/community-photo/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
   id: '/api/public/media/$',
   path: '/api/public/media/$',
@@ -211,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
@@ -229,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/articles/': typeof ArticlesIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/deals/': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesByTo {
@@ -243,6 +257,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
@@ -261,6 +276,7 @@ export interface FileRoutesByTo {
   '/articles': typeof ArticlesIndexRoute
   '/categories': typeof CategoriesIndexRoute
   '/deals': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesById {
@@ -277,6 +293,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/today': typeof TodayRoute
@@ -295,6 +312,7 @@ export interface FileRoutesById {
   '/articles/': typeof ArticlesIndexRoute
   '/categories/': typeof CategoriesIndexRoute
   '/deals/': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRouteTypes {
@@ -311,6 +329,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/show-yo-stuff'
     | '/sitemap.xml'
     | '/terms'
     | '/today'
@@ -329,6 +348,7 @@ export interface FileRouteTypes {
     | '/articles/'
     | '/categories/'
     | '/deals/'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -343,6 +363,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/show-yo-stuff'
     | '/sitemap.xml'
     | '/terms'
     | '/today'
@@ -361,6 +382,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/categories'
     | '/deals'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   id:
     | '__root__'
@@ -376,6 +398,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/search'
+    | '/show-yo-stuff'
     | '/sitemap.xml'
     | '/terms'
     | '/today'
@@ -394,6 +417,7 @@ export interface FileRouteTypes {
     | '/articles/'
     | '/categories/'
     | '/deals/'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   fileRoutesById: FileRoutesById
 }
@@ -410,6 +434,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
+  ShowYoStuffRoute: typeof ShowYoStuffRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TodayRoute: typeof TodayRoute
@@ -422,6 +447,7 @@ export interface RootRouteChildren {
   ArticlesIndexRoute: typeof ArticlesIndexRoute
   CategoriesIndexRoute: typeof CategoriesIndexRoute
   DealsIndexRoute: typeof DealsIndexRoute
+  ApiCommunityPhotoIdRoute: typeof ApiCommunityPhotoIdRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
 }
 
@@ -509,6 +535,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/show-yo-stuff': {
+      id: '/show-yo-stuff'
+      path: '/show-yo-stuff'
+      fullPath: '/show-yo-stuff'
+      preLoaderRoute: typeof ShowYoStuffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -637,6 +670,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MembersUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/community-photo/$id': {
+      id: '/api/community-photo/$id'
+      path: '/api/community-photo/$id'
+      fullPath: '/api/community-photo/$id'
+      preLoaderRoute: typeof ApiCommunityPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/media/$': {
       id: '/api/public/media/$'
       path: '/api/public/media/$'
@@ -681,6 +721,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
+  ShowYoStuffRoute: ShowYoStuffRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TodayRoute: TodayRoute,
@@ -693,6 +734,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArticlesIndexRoute: ArticlesIndexRoute,
   CategoriesIndexRoute: CategoriesIndexRoute,
   DealsIndexRoute: DealsIndexRoute,
+  ApiCommunityPhotoIdRoute: ApiCommunityPhotoIdRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
 }
 export const routeTree = rootRouteImport

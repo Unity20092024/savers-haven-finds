@@ -70,6 +70,13 @@ function CommunityPage() {
     );
   return (
     <StorefrontPage title="Community">
+      <Link
+        to="/show-yo-stuff"
+        search={{ photo: undefined, post: undefined }}
+        className="font-bold underline"
+      >
+        Show Yo Stuff photo gallery
+      </Link>
       <PageAdvertising location="community" />
       <p className="max-w-prose text-lg">
         Vote in polls, test your knowledge, or share an idea with other Savers Haven members.

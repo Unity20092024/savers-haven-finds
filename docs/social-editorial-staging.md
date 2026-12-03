@@ -1,0 +1,14 @@
+# Social sharing, editorial, advertising and community staging
+
+| Updated prompt scope | Implementation and verification |
+| --- | --- |
+| 1–2. Sharing and purchase controls | Server-rendered product and article Open Graph tags, direct canonical links, Facebook, native share where supported, copy, metadata overrides and previews. Public graphics download removed. Product detail keeps BUY HERE first, separate from compact voting and sharing. Facebook-compatible raw HTML verified on hosted products and an isolated article. Meta's rendered debugger and the approved production domain are pending. |
+| 3–5. What’s the Tea? | Reorderable dark article collections, featured overlay, grid, horizontal, ranked, compact and mixed layouts. Latest, most-viewed, recently published with views, and manual sources. Topic filters, admin controls and previews. The dedicated category-count tile and additional metadata combinations remain open. |
+| 6–7. Advertising | Responsive image placements, upload, routing by placement, schedule, preview, destination validation and AdSense configuration fields. AdSense script is dormant. Dedicated desktop sidebar placements and live AdSense integration remain open. |
+| 8–14. Show Yo Stuff | Gallery and homepage collection, sign-in return, consent, metadata-stripped JPEG preparation, pending/approved/rejected states, private staging storage, staff preview, recorded likes and moderation audit. Submission comments, reporting, policy editor and remaining moderation workflows are still pending. |
+| 15–17. Database and release | Alternate retailer and photo migrations are additive and were exercised against the isolated database. No migrations from this batch were applied to shared hosted Supabase. Preview app code handles the pre-migration state. Production routing, deployment, and existing data were untouched. |
+| Additional work | About Us supports two overlapping owner-supplied team photo cards. The admin shortcut moved to the signed-in account page. Alternate retailer offers use the existing redirect path and provide actual retailer-level click totals, alongside the primary BUY HERE link. |
+
+The Cloudflare deployment API returned HTTP 400, code 9106, while fetching the active legacy Worker version. All six JavaScript assets in the live homepage response match the logged Phase 0 deployment. The exact active version and rollback target require confirmation in the Cloudflare dashboard before releasing draft PR #5. The associated retailer notes grant remains unapplied and requires hosted storefront and authenticated admin verification first.
+
+A read-only hosted Supabase preflight confirmed 16 published products, 5 retailers and 1 account, alongside existing views, clicks and votes. Both browser roles still held the retailer notes grant. No fixture activity was written to hosted Supabase.

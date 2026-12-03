@@ -1,3 +1,4 @@
+import { CommunityPhotoQueue } from "@/components/admin/CommunityPhotoQueue";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StorefrontPage } from "@/components/storefront/Discovery";
@@ -65,6 +66,7 @@ function Moderation() {
   const data = memberId && role.data === true ? queue.data : undefined;
   return (
     <StorefrontPage title="Community Moderation">
+      <CommunityPhotoQueue moderator={role.data === true} />
       {role.isError && <p role="alert">Could not verify moderator access.</p>}
       {role.data === false && <p role="alert">Moderator access required.</p>}
       {(role.isPending || (role.data && queue.isPending)) && (

@@ -181,6 +181,7 @@ export function StorefrontHeader() {
 export function StorefrontFooter() {
   const links = [
     ["/about", "About"],
+    ["/show-yo-stuff", "Show Yo Stuff"],
     ["/contact", "Contact"],
     ["/privacy", "Privacy"],
     ["/terms", "Terms"],

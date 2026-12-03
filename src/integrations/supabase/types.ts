@@ -14,6 +14,219 @@ export type Database = {
   }
   public: {
     Tables: {
+      photo_submissions: {
+        Row: {
+          caption: string;
+          category_id: string | null;
+          created_at: string;
+          featured: boolean;
+          id: string;
+          member_id: string;
+          object_path: string;
+          published_at: string | null;
+          reason: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caption: string;
+          category_id?: string | null;
+          created_at?: string;
+          featured?: boolean;
+          id: string;
+          member_id: string;
+          object_path: string;
+          published_at?: string | null;
+          reason?: string | null;
+          status?: string;
+        };
+        Update: {
+          caption?: string;
+          category_id?: string | null;
+          created_at?: string;
+          featured?: boolean;
+          id?: string;
+          member_id?: string;
+          object_path?: string;
+          published_at?: string | null;
+          reason?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_submissions_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_submission_terms: {
+        Row: {
+          body: string;
+          created_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          version: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      photo_submission_consent: {
+        Row: {
+          accepted_at: string;
+          member_id: string;
+          policy_version: number;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          member_id: string;
+          policy_version: number;
+          submission_id: string;
+        };
+        Update: {
+          accepted_at?: string;
+          member_id?: string;
+          policy_version?: number;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_submission_consent_policy_version_fkey";
+            columns: ["policy_version"];
+            isOneToOne: false;
+            referencedRelation: "photo_submission_terms";
+            referencedColumns: ["version"];
+          },
+          {
+            foreignKeyName: "photo_submission_consent_submission_id_member_id_fkey";
+            columns: ["submission_id", "member_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id", "member_id"];
+          },
+        ];
+      };
+      photo_moderation_log: {
+        Row: {
+          action: string;
+          id: number;
+          reason: string | null;
+          reviewed_at: string;
+          reviewer_id: string | null;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          id?: never;
+          reason?: string | null;
+          reviewed_at?: string;
+          reviewer_id?: string | null;
+          submission_id: string;
+        };
+        Update: {
+          action?: string;
+          id?: never;
+          reason?: string | null;
+          reviewed_at?: string;
+          reviewer_id?: string | null;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_moderation_log_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_likes: {
+        Row: {
+          created_at: string;
+          member_id: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          member_id: string;
+          submission_id: string;
+        };
+        Update: {
+          created_at?: string;
+          member_id?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_likes_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      product_retailer_offers: {
+        Row: {
+          affiliate_url: string
+          created_at: string
+          id: string
+          is_active: boolean
+          price_display: string
+          product_id: string
+          retailer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          affiliate_url: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          price_display?: string
+          product_id: string
+          retailer_id: string
+        }
+        Update: {
+          affiliate_url?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          price_display?: string
+          product_id?: string
+          retailer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_retailer_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_retailer_offers_retailer_id_fkey"
+            columns: ["retailer_id"]
+            isOneToOne: false
+            referencedRelation: "retailers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_ranking_preferences: {
         Row: {
           member_id: string
@@ -604,15 +817,18 @@ export type Database = {
         Row: {
           clicked_at: string
           id: string
+          offer_id: string | null
           product_id: string
           referrer: string | null
           retailer_id: string | null
           source_tag: string | null
           voter_key: string | null
         }
+        ComputedFields: never
         Insert: {
           clicked_at?: string
           id?: string
+          offer_id?: string | null
           product_id: string
           referrer?: string | null
           retailer_id?: string | null
@@ -622,6 +838,7 @@ export type Database = {
         Update: {
           clicked_at?: string
           id?: string
+          offer_id?: string | null
           product_id?: string
           referrer?: string | null
           retailer_id?: string | null
@@ -629,6 +846,13 @@ export type Database = {
           voter_key?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "product_clicks_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "product_retailer_offers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "product_clicks_product_id_fkey"
             columns: ["product_id"]
@@ -935,6 +1159,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      set_photo_like: {
+        Args: { p_id: string; p_liked: boolean; p_member: string };
+        Returns: number;
+      };
+      review_photo_submission: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_reason: string;
+          p_reviewer: string;
+        };
+        Returns: boolean;
+      };
+      register_photo_submission: {
+        Args: {
+          p_caption: string;
+          p_category: string | null;
+          p_id: string;
+          p_member: string;
+          p_policy: number;
+        };
+        Returns: string;
+      };
+      record_product_offer_click: {
+        Args: { p_offer: string; p_referrer?: string; p_slug: string; p_source_tag?: string }
+        Returns: {
+          affiliate_url: string
+        }[]
+      }
+      affiliate_click_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          alternate_clicks: number
+          clicks: number
+          retailer_id: string
+        }[]
+      }
       community_leaderboard: {
         Args: Record<PropertyKey, never>
         Returns: {

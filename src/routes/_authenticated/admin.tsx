@@ -1,3 +1,4 @@
+import { AffiliateOffersPanel } from "@/components/admin/AffiliateOffersPanel";
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -281,7 +282,10 @@ function AdminDashboard() {
         </div>
 
         {activeTab === "retailers" ? (
-          <RetailerPanel retailers={data.retailers} />
+          <>
+            <RetailerPanel retailers={data.retailers} />
+            <AffiliateOffersPanel retailers={data.retailers} products={data.products} />
+          </>
         ) : activeTab === "homepage" ? (
           <HomepageDesignPanel
             initial={data.design}

@@ -70,7 +70,7 @@ function Deal() {
 }
 
 function DealContent() {
-  const { product, category, relatedProducts, priceHistory, design, origin } =
+  const { product, category, relatedProducts, priceHistory, design, origin, offers } =
     Route.useLoaderData();
   const [vote, setVote] = useState({
     preference: null as "up" | "down" | null,
@@ -161,6 +161,26 @@ function DealContent() {
             {productBuyLabel(design, product.id)}
             <ArrowUpRight aria-hidden size={18} />
           </a>
+          {!!offers.length && (
+            <section
+              aria-label="Other retailer offers"
+              className="space-y-1 rounded border border-ink/25 p-3"
+            >
+              <h2 className="font-bold">Other retailers</h2>
+              {offers.map((offer) => (
+                <a
+                  key={offer.id}
+                  className="flex min-h-11 items-center justify-between gap-2 text-sm font-bold underline"
+                  href={`${getOutboundAffiliateHref(product.slug, "product-offers")}&offer=${offer.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                >
+                  <span>{offer.retailer}</span>
+                  {offer.price && <span>{offer.price}</span>}
+                </a>
+              ))}
+            </section>
+          )}
           <div className="max-w-52">
             <VoteStrip
               thumbsUp={vote.up}

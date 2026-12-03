@@ -58,6 +58,9 @@ export function HomepageDesignPanel({
   categories: CategoryItem[];
 }) {
   const [value, setValue] = useState(initial);
+  const community = value.communityPhotos ?? { visible: true, order: 40, limit: 4, color: "cyan" };
+  const setCommunity = (patch: Partial<typeof community>) =>
+    setValue((old) => ({ ...old, communityPhotos: { ...community, ...patch } }));
   const sections = [...storedSections, hotHomepageSection];
   const ranking = value.ranking ?? defaultRanking;
   const [rankingProduct, setRankingProduct] = useState("");
@@ -867,6 +870,53 @@ export function HomepageDesignPanel({
             </fieldset>
           );
         })}
+      </fieldset>
+      <fieldset className="grid gap-3 border-t border-ink/30 pt-4 sm:grid-cols-4">
+        <legend className="font-display">Show Yo Stuff section</legend>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={community.visible}
+            onChange={(event) => setCommunity({ visible: event.target.checked })}
+          />{" "}
+          Visible
+        </label>
+        <label>
+          Homepage order
+          <input
+            className={field}
+            type="number"
+            min={0}
+            max={100}
+            value={community.order}
+            onChange={(event) => setCommunity({ order: Number(event.target.value) })}
+          />
+        </label>
+        <label>
+          Photo limit
+          <input
+            className={field}
+            type="number"
+            min={2}
+            max={8}
+            value={community.limit}
+            onChange={(event) => setCommunity({ limit: Number(event.target.value) })}
+          />
+        </label>
+        <label>
+          Section color
+          <select
+            className={field}
+            value={community.color}
+            onChange={(event) =>
+              setCommunity({ color: event.target.value as typeof community.color })
+            }
+          >
+            <option>cyan</option>
+            <option>yellow</option>
+            <option>pink</option>
+          </select>
+        </label>
       </fieldset>
       <EditorialPlacementFields
         sections={value.articleSections}

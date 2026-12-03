@@ -283,9 +283,25 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
       recorded_at: h.recorded_at,
     }));
 
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: offers, error: offerError } = await getSupabaseAdmin()
+      .from("product_retailer_offers")
+      .select("id,price_display,retailers!inner(name,is_active)")
+      .eq("product_id", prodRow.id)
+      .eq("is_active", true)
+      .eq("retailers.is_active", true)
+      .order("created_at")
+      .limit(20);
+    if (offerError && offerError.code !== "PGRST205" && offerError.code !== "42P01")
+      throw new Error("Could not load retailer offers.");
     const { getRequest } = await import("@tanstack/react-start/server");
     return {
       origin: new URL(getRequest().url).origin,
+      offers: (offers ?? []).map(({ id, price_display, retailers }) => ({
+        id,
+        price: price_display,
+        retailer: retailers.name,
+      })),
       product: publicProduct(prodRow, votes.get(prodRow.id)),
       design: readDesign(designResult.data?.value),
       category: catRes.data ? mapCategory(catRes.data) : null,

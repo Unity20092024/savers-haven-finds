@@ -123,6 +123,14 @@ export const homepageDesignSchema = z.object({
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
   productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  communityPhotos: z
+    .object({
+      visible: z.boolean(),
+      order: z.number().int().min(0).max(100),
+      limit: z.number().int().min(2).max(8),
+      color: z.enum(["yellow", "pink", "cyan"]),
+    })
+    .optional(),
   aboutTeam: z
     .array(z.object({ name: z.string().trim().max(80), role: z.string().trim().max(100), image }))
     .max(2)

@@ -1,3 +1,4 @@
+import { HomeCommunityPhotos } from "@/components/community/HomeCommunityPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdPlacement } from "@/components/storefront/AdPlacement";
@@ -164,7 +165,14 @@ function Index() {
   }
 
   const usedArticles = new Set<string>();
+  const communityPhotos = design.communityPhotos ?? {
+    visible: true,
+    order: 40,
+    limit: 4,
+    color: "cyan",
+  };
   const pageSections = [
+    ...(communityPhotos.visible ? [{ kind: "photos" as const, order: communityPhotos.order }] : []),
     ...sections.map((section) => ({
       kind: "products" as const,
       order: section.design.order,
@@ -231,6 +239,14 @@ function Index() {
         className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
       >
         {pageSections.map((entry) => {
+          if (entry.kind === "photos")
+            return (
+              <HomeCommunityPhotos
+                key="community-photos"
+                limit={communityPhotos.limit}
+                color={communityPhotos.color}
+              />
+            );
           if (entry.kind === "ad") return <AdPlacement key={entry.ad.id} ad={entry.ad} />;
           if (entry.kind === "articles") {
             const items = (
