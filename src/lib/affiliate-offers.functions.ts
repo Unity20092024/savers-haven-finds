@@ -32,7 +32,12 @@ export const saveAffiliateOffer = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (!allowed) throw new Error("Administrator access required.");
-    const { error } = await context.supabase.from("product_retailer_offers").upsert(data, {
+    const { affiliate_program_id, ...fields } = data;
+    const row = {
+      ...fields,
+      ...(affiliate_program_id !== undefined ? { affiliate_program_id } : {}),
+    };
+    const { error } = await context.supabase.from("product_retailer_offers").upsert(row, {
       onConflict: "product_id,retailer_id",
     });
     if (error) throw new Error("Could not save the retailer offer.");

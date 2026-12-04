@@ -1,3 +1,4 @@
+import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ const field = "mt-1 block w-full rounded border border-ink/40 bg-paper px-2 py-2
 const empty = {
   product_id: "",
   retailer_id: "",
+  affiliate_program_id: null as string | null,
   affiliate_url: "",
   price_display: "",
   is_active: true,
@@ -25,6 +27,7 @@ export function AffiliateOffersPanel({
     queryKey: ["admin-affiliate-offers"],
     queryFn: () => getAffiliateOffersAdmin(),
   });
+  const partners = useQuery(affiliatePartnersQuery).data;
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
   const name = (id: string) =>
@@ -35,7 +38,10 @@ export function AffiliateOffersPanel({
     event.preventDefault();
     setBusy(true);
     try {
-      await saveAffiliateOffer({ data: form });
+      const { affiliate_program_id, ...fields } = form;
+      await saveAffiliateOffer({
+        data: { ...fields, ...(partners?.available ? { affiliate_program_id } : {}) },
+      });
       await query.refetch();
       toast.success("Retailer offer saved.");
     } catch {
@@ -82,7 +88,9 @@ export function AffiliateOffersPanel({
                 required
                 className={field}
                 value={form.retailer_id}
-                onChange={(event) => setForm({ ...form, retailer_id: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, retailer_id: event.target.value, affiliate_program_id: null })
+                }
               >
                 <option value="">Choose a retailer</option>
                 {retailers.map((retailer) => (
@@ -92,8 +100,33 @@ export function AffiliateOffersPanel({
                 ))}
               </select>
             </label>
+            {partners?.available && (
+              <label>
+                Advertiser program
+                <select
+                  className={field}
+                  value={form.affiliate_program_id ?? ""}
+                  onChange={(event) =>
+                    setForm({ ...form, affiliate_program_id: event.target.value || null })
+                  }
+                >
+                  <option value="">No program association</option>
+                  {partners.programs
+                    .filter(
+                      (item) =>
+                        item.retailer_id === form.retailer_id &&
+                        (item.is_active || item.id === form.affiliate_program_id),
+                    )
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             <label>
-              Affiliate URL
+              Affiliate Link
               <input
                 required
                 type="url"

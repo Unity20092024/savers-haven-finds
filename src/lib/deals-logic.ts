@@ -64,6 +64,7 @@ export interface ProductItem {
   slug: string;
   category_id: string;
   retailer_id: string | null;
+  affiliate_program_id?: string | null;
   title: string;
   short_description: string;
   full_description: string;
@@ -375,6 +376,7 @@ export const productInputSchema = z
       .optional(),
     category_id: z.string().uuid("Pick a category"),
     retailer_id: z.string().uuid().nullable().optional(),
+    affiliate_program_id: z.uuid().nullable().optional(),
     title: z.string().trim().min(2, "Title is required").max(120, "Title is too long"),
     short_description: z
       .string()

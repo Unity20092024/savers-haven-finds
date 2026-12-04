@@ -5,6 +5,7 @@ export const offerId = z.uuid();
 export const offerInput = z.object({
   product_id: z.uuid(),
   retailer_id: z.uuid(),
+  affiliate_program_id: z.uuid().nullable().optional(),
   affiliate_url: z
     .string()
     .trim()

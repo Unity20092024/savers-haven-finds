@@ -546,6 +546,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
       categories: (catRes.data ?? []).map(mapCategory),
       products: (prodRes.data ?? []).map((row): ProductItem => ({
         ...mapProduct(row),
+        affiliate_program_id: row.affiliate_program_id ?? null,
         thumbs_up: recorded.get(row.id)?.thumbs_up ?? 0,
         thumbs_down: recorded.get(row.id)?.thumbs_down ?? 0,
         ...(recent.has(row.id) ? { recent_engagement: recent.get(row.id)! } : {}),
@@ -577,6 +578,9 @@ export const upsertProductFn = createServerFn({ method: "POST" })
     const payload = {
       category_id: data.category_id,
       retailer_id: data.retailer_id || null,
+      ...(data.affiliate_program_id !== undefined
+        ? { affiliate_program_id: data.affiliate_program_id }
+        : {}),
       title: data.title,
       short_description: data.short_description,
       full_description: data.full_description,

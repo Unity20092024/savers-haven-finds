@@ -1,3 +1,4 @@
+import { AffiliatePartnersPanel } from "@/components/admin/AffiliatePartnersPanel";
 import { AffiliateOffersPanel } from "@/components/admin/AffiliateOffersPanel";
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -35,6 +36,9 @@ import { AdminProductImage } from "@/components/admin/AdminProductImage";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  validateSearch: (search: Record<string, unknown>): { tab?: "affiliate" } =>
+    search["tab"] === "affiliate" ? { tab: "affiliate" } : {},
+
   head: () => ({
     meta: [
       { title: "Admin Dashboard — SAVERS HAVEN" },
@@ -63,9 +67,10 @@ function AdminDashboard() {
     queryFn: () => fetchDashboard(),
   });
 
+  const { tab } = Route.useSearch();
   const [activeTab, setActiveTab] = useState<
     "products" | "categories" | "site-settings" | "homepage" | "retailers"
-  >("products");
+  >(tab === "affiliate" ? "retailers" : "products");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -273,7 +278,7 @@ function AdminDashboard() {
               variant={activeTab === "retailers" ? "brutalCyan" : "outline"}
               onClick={() => setActiveTab("retailers")}
             >
-              Retailers
+              Affiliate Management
             </Button>
           </div>
           <p className="font-mono text-xs font-bold uppercase text-muted-foreground">
@@ -283,6 +288,7 @@ function AdminDashboard() {
 
         {activeTab === "retailers" ? (
           <>
+            <AffiliatePartnersPanel retailers={data.retailers} products={data.products} />
             <RetailerPanel retailers={data.retailers} />
             <AffiliateOffersPanel retailers={data.retailers} products={data.products} />
           </>

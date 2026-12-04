@@ -14,6 +14,156 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_conversion_reports: {
+        Row: {
+          commission: number;
+          currency: string;
+          external_id: string;
+          id: string;
+          imported_at: string;
+          imported_by: string | null;
+          network_id: string | null;
+          occurred_on: string;
+          program_id: string;
+          source_reference: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commission: number;
+          currency: string;
+          external_id: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          network_id?: string | null;
+          occurred_on: string;
+          program_id: string;
+          source_reference: string;
+          status: string;
+        };
+        Update: {
+          commission?: number;
+          currency?: string;
+          external_id?: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          network_id?: string | null;
+          occurred_on?: string;
+          program_id?: string;
+          source_reference?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_conversion_reports_network_id_fkey";
+            columns: ["network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_conversion_reports_program_id_fkey";
+            columns: ["program_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      affiliate_programs: {
+        Row: {
+          approval: string;
+          commission_terms: string;
+          cookie_duration_hours: number | null;
+          created_at: string;
+          dashboard_url: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          network_id: string | null;
+          notes: string;
+          retailer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval?: string;
+          commission_terms?: string;
+          cookie_duration_hours?: number | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          network_id?: string | null;
+          notes?: string;
+          retailer_id: string;
+        };
+        Update: {
+          approval?: string;
+          commission_terms?: string;
+          cookie_duration_hours?: number | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          network_id?: string | null;
+          notes?: string;
+          retailer_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_programs_network_id_fkey";
+            columns: ["network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_programs_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      affiliate_networks: {
+        Row: {
+          approval: string;
+          approval_source: string | null;
+          created_at: string;
+          dashboard_url: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval?: string;
+          approval_source?: string | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string;
+        };
+        Update: {
+          approval?: string;
+          approval_source?: string | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string;
+        };
+        Relationships: [];
+      };
       photo_discussion_audit: {
         Row: {
           action: string;
@@ -314,50 +464,60 @@ export type Database = {
       };
       product_retailer_offers: {
         Row: {
-          affiliate_url: string
-          created_at: string
-          id: string
-          is_active: boolean
-          price_display: string
-          product_id: string
-          retailer_id: string
-        }
-        ComputedFields: never
+          affiliate_program_id: string | null;
+          affiliate_url: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          price_display: string;
+          product_id: string;
+          retailer_id: string;
+        };
+        ComputedFields: never;
         Insert: {
-          affiliate_url: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          price_display?: string
-          product_id: string
-          retailer_id: string
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          price_display?: string;
+          product_id: string;
+          retailer_id: string;
+        };
         Update: {
-          affiliate_url?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          price_display?: string
-          product_id?: string
-          retailer_id?: string
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          price_display?: string;
+          product_id?: string;
+          retailer_id?: string;
+        };
         Relationships: [
           {
-            foreignKeyName: "product_retailer_offers_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            foreignKeyName: "offers_affiliate_program_retailer_fkey";
+            columns: ["affiliate_program_id", "retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id", "retailer_id"];
           },
           {
-            foreignKeyName: "product_retailer_offers_retailer_id_fkey"
-            columns: ["retailer_id"]
-            isOneToOne: false
-            referencedRelation: "retailers"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_retailer_offers_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+          {
+            foreignKeyName: "product_retailer_offers_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       community_ranking_preferences: {
         Row: {
           member_id: string
@@ -946,60 +1106,80 @@ export type Database = {
       }
       product_clicks: {
         Row: {
-          clicked_at: string
-          id: string
-          offer_id: string | null
-          product_id: string
-          referrer: string | null
-          retailer_id: string | null
-          source_tag: string | null
-          voter_key: string | null
-        }
-        ComputedFields: never
+          affiliate_network_id: string | null;
+          affiliate_program_id: string | null;
+          clicked_at: string;
+          id: string;
+          offer_id: string | null;
+          product_id: string;
+          referrer: string | null;
+          retailer_id: string | null;
+          source_tag: string | null;
+          voter_key: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          clicked_at?: string
-          id?: string
-          offer_id?: string | null
-          product_id: string
-          referrer?: string | null
-          retailer_id?: string | null
-          source_tag?: string | null
-          voter_key?: string | null
-        }
+          affiliate_network_id?: string | null;
+          affiliate_program_id?: string | null;
+          clicked_at?: string;
+          id?: string;
+          offer_id?: string | null;
+          product_id: string;
+          referrer?: string | null;
+          retailer_id?: string | null;
+          source_tag?: string | null;
+          voter_key?: string | null;
+        };
         Update: {
-          clicked_at?: string
-          id?: string
-          offer_id?: string | null
-          product_id?: string
-          referrer?: string | null
-          retailer_id?: string | null
-          source_tag?: string | null
-          voter_key?: string | null
-        }
+          affiliate_network_id?: string | null;
+          affiliate_program_id?: string | null;
+          clicked_at?: string;
+          id?: string;
+          offer_id?: string | null;
+          product_id?: string;
+          referrer?: string | null;
+          retailer_id?: string | null;
+          source_tag?: string | null;
+          voter_key?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "product_clicks_offer_id_fkey"
-            columns: ["offer_id"]
-            isOneToOne: false
-            referencedRelation: "product_retailer_offers"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_clicks_affiliate_network_id_fkey";
+            columns: ["affiliate_network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "product_clicks_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_clicks_affiliate_program_id_fkey";
+            columns: ["affiliate_program_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "product_clicks_retailer_id_fkey"
-            columns: ["retailer_id"]
-            isOneToOne: false
-            referencedRelation: "retailers"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_clicks_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "product_retailer_offers";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+          {
+            foreignKeyName: "product_clicks_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_clicks_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_price_history: {
         Row: {
           id: string
@@ -1104,109 +1284,120 @@ export type Database = {
       }
       products: {
         Row: {
-          affiliate_url: string
-          badge_text: string | null
-          category_id: string
-          click_count: number
-          created_at: string
-          full_description: string
-          gallery_images: string[]
-          id: string
-          is_editors_pick: boolean
-          is_featured: boolean
-          is_published: boolean
-          is_trending: boolean
-          merchant_name: string
-          original_price_display: string | null
-          price_display: string
-          primary_image_url: string
-          promo_ends_at: string | null
-          promo_starts_at: string | null
-          retailer_id: string | null
-          short_description: string
-          slug: string
-          sort_order: number
-          thumbs_down: number
-          thumbs_up: number
-          title: string
-          updated_at: string
-          view_count: number
-        }
+          affiliate_program_id: string | null;
+          affiliate_url: string;
+          badge_text: string | null;
+          category_id: string;
+          click_count: number;
+          created_at: string;
+          full_description: string;
+          gallery_images: string[];
+          id: string;
+          is_editors_pick: boolean;
+          is_featured: boolean;
+          is_published: boolean;
+          is_trending: boolean;
+          merchant_name: string;
+          original_price_display: string | null;
+          price_display: string;
+          primary_image_url: string;
+          promo_ends_at: string | null;
+          promo_starts_at: string | null;
+          retailer_id: string | null;
+          short_description: string;
+          slug: string;
+          sort_order: number;
+          thumbs_down: number;
+          thumbs_up: number;
+          title: string;
+          updated_at: string;
+          view_count: number;
+        };
+        ComputedFields: never;
         Insert: {
-          affiliate_url: string
-          badge_text?: string | null
-          category_id: string
-          click_count?: number
-          created_at?: string
-          full_description: string
-          gallery_images?: string[]
-          id?: string
-          is_editors_pick?: boolean
-          is_featured?: boolean
-          is_published?: boolean
-          is_trending?: boolean
-          merchant_name?: string
-          original_price_display?: string | null
-          price_display: string
-          primary_image_url: string
-          promo_ends_at?: string | null
-          promo_starts_at?: string | null
-          retailer_id?: string | null
-          short_description: string
-          slug: string
-          sort_order?: number
-          thumbs_down?: number
-          thumbs_up?: number
-          title: string
-          updated_at?: string
-          view_count?: number
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url: string;
+          badge_text?: string | null;
+          category_id: string;
+          click_count?: number;
+          created_at?: string;
+          full_description: string;
+          gallery_images?: string[];
+          id?: string;
+          is_editors_pick?: boolean;
+          is_featured?: boolean;
+          is_published?: boolean;
+          is_trending?: boolean;
+          merchant_name?: string;
+          original_price_display?: string | null;
+          price_display: string;
+          primary_image_url: string;
+          promo_ends_at?: string | null;
+          promo_starts_at?: string | null;
+          retailer_id?: string | null;
+          short_description: string;
+          slug: string;
+          sort_order?: number;
+          thumbs_down?: number;
+          thumbs_up?: number;
+          title: string;
+          updated_at?: string;
+          view_count?: number;
+        };
         Update: {
-          affiliate_url?: string
-          badge_text?: string | null
-          category_id?: string
-          click_count?: number
-          created_at?: string
-          full_description?: string
-          gallery_images?: string[]
-          id?: string
-          is_editors_pick?: boolean
-          is_featured?: boolean
-          is_published?: boolean
-          is_trending?: boolean
-          merchant_name?: string
-          original_price_display?: string | null
-          price_display?: string
-          primary_image_url?: string
-          promo_ends_at?: string | null
-          promo_starts_at?: string | null
-          retailer_id?: string | null
-          short_description?: string
-          slug?: string
-          sort_order?: number
-          thumbs_down?: number
-          thumbs_up?: number
-          title?: string
-          updated_at?: string
-          view_count?: number
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url?: string;
+          badge_text?: string | null;
+          category_id?: string;
+          click_count?: number;
+          created_at?: string;
+          full_description?: string;
+          gallery_images?: string[];
+          id?: string;
+          is_editors_pick?: boolean;
+          is_featured?: boolean;
+          is_published?: boolean;
+          is_trending?: boolean;
+          merchant_name?: string;
+          original_price_display?: string | null;
+          price_display?: string;
+          primary_image_url?: string;
+          promo_ends_at?: string | null;
+          promo_starts_at?: string | null;
+          retailer_id?: string | null;
+          short_description?: string;
+          slug?: string;
+          sort_order?: number;
+          thumbs_down?: number;
+          thumbs_up?: number;
+          title?: string;
+          updated_at?: string;
+          view_count?: number;
+        };
         Relationships: [
           {
-            foreignKeyName: "products_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
+            foreignKeyName: "products_affiliate_program_retailer_fkey";
+            columns: ["affiliate_program_id", "retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id", "retailer_id"];
           },
           {
-            foreignKeyName: "products_retailer_id_fkey"
-            columns: ["retailer_id"]
-            isOneToOne: false
-            referencedRelation: "retailers"
-            referencedColumns: ["id"]
+            foreignKeyName: "products_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+          {
+            foreignKeyName: "products_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       retailers: {
         Row: {
           affiliate_program: string
@@ -1290,6 +1481,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_affiliate_conversions: {
+        Args: {
+          p_admin: string;
+          p_program: string;
+          p_rows: Json;
+          p_source: string;
+        };
+        Returns: number;
+      };
+      get_affiliate_click_totals: {
+        Args: { p_group: string; p_since: string; p_until: string };
+        Returns: {
+          clicks: number;
+          group_id: string;
+        }[];
+      };
       get_photo_discussion_counts: {
         Args: { p_submissions: string[] };
         Returns: {
