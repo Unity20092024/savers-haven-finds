@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { StorefrontPage } from "@/components/storefront/Discovery";
 import { readDesign } from "@/lib/editorial";
 import { resolveProductImage } from "@/lib/product-images";
+import { useMemberId } from "@/lib/community";
+import { supabase } from "@/integrations/supabase/client";
 import { publicSettings } from "@/lib/storefront-settings";
 
 export const Route = createFileRoute("/about")({
@@ -13,6 +15,16 @@ export const Route = createFileRoute("/about")({
 
 function AboutUs() {
   const { data } = useSuspenseQuery(publicSettings);
+  const member = useMemberId();
+  const admin = useQuery({
+    queryKey: ["about-admin-role", member],
+    enabled: !!member,
+    queryFn: async () => {
+      if (!member) return false;
+      const result = await supabase.rpc("has_role", { _user_id: member, _role: "admin" });
+      return result.data === true;
+    },
+  });
   const team =
     readDesign(data.settings["homepage_design"]).aboutTeam?.filter(
       (member) => member.name && member.image,
@@ -58,6 +70,11 @@ function AboutUs() {
           </section>
         )}
       </div>
+      {!!member && admin.data && (
+        <Link to="/admin" className="inline-flex min-h-11 items-center font-bold underline">
+          Admin dashboard
+        </Link>
+      )}
     </StorefrontPage>
   );
 }

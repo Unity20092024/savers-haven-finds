@@ -43,13 +43,20 @@ export const getCommunityPhotos = createServerFn({ method: "GET" })
     if (photos.error || terms.error || categories.error)
       throw new Error("Could not load community photos.");
     const users = [...new Set((photos.data ?? []).map((photo) => photo.member_id))];
-    const { data: profiles } = users.length
-      ? await db
-          .from("member_profiles")
-          .select("id,display_name,username,avatar_path")
-          .in("id", users)
-      : { data: [] };
-    const authors = new Map(profiles?.map((profile) => [profile.id, profile]));
+    const [profilesRequest, counts] = await Promise.all([
+      users.length
+        ? db.from("member_profiles").select("id,display_name,username,avatar_path").in("id", users)
+        : null,
+      photos.data?.length
+        ? db.rpc("get_photo_discussion_counts", { p_submissions: photos.data.map(({ id }) => id) })
+        : null,
+    ]);
+    if (counts?.error && counts.error.code !== "PGRST202")
+      throw new Error("Could not load photo discussion totals.");
+    const authors = new Map(profilesRequest?.data?.map((profile) => [profile.id, profile]));
+    const commentCounts = new Map(
+      counts?.data?.map((row) => [row.submission_id, row.comment_count]),
+    );
     return {
       available: true,
       terms: terms.data,
@@ -60,6 +67,7 @@ export const getCommunityPhotos = createServerFn({ method: "GET" })
         publishedAt: photo.published_at,
         topic: photo.categories?.name,
         likes: photo.photo_likes[0]?.count ?? 0,
+        comments: commentCounts.get(photo.id) ?? 0,
         author: authors.get(photo.member_id)?.display_name ?? "Community member",
         username: authors.get(photo.member_id)?.username ?? null,
         avatar: authors.get(photo.member_id)?.avatar_path ?? null,

@@ -1,3 +1,4 @@
+import { PhotoDiscussion } from "@/components/community/PhotoDiscussion";
 import { CommunityPhotoCard } from "@/components/community/CommunityPhotoCard";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -39,6 +40,7 @@ function PhotoBoard() {
   const { post, photo: focus } = Route.useSearch();
   const member = useMemberId();
   const router = useRouter();
+  const [acceptedVersion, setAcceptedVersion] = useState<number>();
   const [step, setStep] = useState<"closed" | "consent" | "upload">("closed");
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<Blob>();
@@ -60,15 +62,16 @@ function PhotoBoard() {
   };
   const close = () => {
     setStep("closed");
+    setAcceptedVersion(undefined);
     clearPhoto();
   };
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!photo || !terms || busy) return;
+    if (!photo || !acceptedVersion || busy) return;
     setBusy(true);
     try {
       const data = new FormData(event.currentTarget);
-      data.set("policy", String(terms.version));
+      data.set("policy", String(acceptedVersion));
       data.set("consent", "accepted");
       data.set("photo", photo, "submission.jpg");
       await submitCommunityPhoto({ data });
@@ -76,6 +79,11 @@ function PhotoBoard() {
       close();
       toast.success("Photo submitted for review.");
     } catch (error) {
+      if (error instanceof Error && error.message === "Review the current submission terms") {
+        setAcceptedVersion(undefined);
+        await router.invalidate();
+        setStep("consent");
+      }
       toast.error(error instanceof Error ? error.message : "Could not submit the photo.");
     } finally {
       setBusy(false);
@@ -122,6 +130,7 @@ function PhotoBoard() {
                 photo={entry}
                 liked={own.data?.likes.includes(entry.id) ?? false}
                 likeDisabled={!!member && !own.data}
+                {...(!focus ? { discussionMember: member ?? null } : {})}
                 onLike={() => {
                   if (!member) {
                     void router.navigate({
@@ -139,6 +148,9 @@ function PhotoBoard() {
               />
             ))}
           </div>
+          {focus && photos[0] && (
+            <PhotoDiscussion key={focus} photo={focus} member={member ?? null} />
+          )}
           {!!member && own.data && (
             <section className="space-y-2 rounded-xl border border-ink/20 p-4">
               <h2 className="font-display text-xl">Your submissions</h2>
@@ -192,14 +204,22 @@ function PhotoBoard() {
             <>
               <p>{terms.body}</p>
               <div className="flex flex-wrap gap-3 text-sm font-bold underline">
-                <Link to="/terms">Community guidelines and photo submission terms</Link>
+                <Link to="/terms">Community guidelines</Link>
+                <Link to="/photo-privacy">Photo submission terms</Link>
                 <Link to="/privacy">Privacy policy</Link>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={close}>
                   Nope
                 </Button>
-                <Button onClick={() => setStep("upload")}>I'm fine with it!</Button>
+                <Button
+                  onClick={() => {
+                    setAcceptedVersion(terms.version);
+                    setStep("upload");
+                  }}
+                >
+                  I'm fine with it!
+                </Button>
               </div>
             </>
           ) : (

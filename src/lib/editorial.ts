@@ -133,7 +133,7 @@ export const homepageDesignSchema = z.object({
     .optional(),
   aboutTeam: z
     .array(z.object({ name: z.string().trim().max(80), role: z.string().trim().max(100), image }))
-    .max(2)
+    .max(3)
     .optional(),
   contactEmail: z.email().or(z.literal("")).default(""),
   categories: z.record(

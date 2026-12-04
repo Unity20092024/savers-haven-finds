@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PhotoDiscussion } from "./PhotoDiscussion";
 import { Link } from "@tanstack/react-router";
 import { avatarUrl } from "@/lib/community";
 import type { getCommunityPhotos } from "@/lib/community-photos.functions";
@@ -9,12 +12,15 @@ export function CommunityPhotoCard({
   liked,
   onLike,
   likeDisabled = false,
+  discussionMember,
 }: {
   photo: Photo;
   liked?: boolean;
   onLike?: () => void;
   likeDisabled?: boolean;
+  discussionMember?: string | null;
 }) {
+  const [discussionOpen, setDiscussionOpen] = useState(false);
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-ink/20 bg-paper">
       <Link
@@ -72,6 +78,25 @@ export function CommunityPhotoCard({
           )}
         </div>
       </div>
+      {discussionMember !== undefined && (
+        <div className="px-3 pb-2">
+          <button
+            type="button"
+            className="min-h-11 text-sm font-bold underline"
+            onClick={() => setDiscussionOpen(true)}
+          >
+            {photo.comments} {photo.comments === 1 ? "comment" : "comments"}
+          </button>
+          <Dialog open={discussionOpen} onOpenChange={setDiscussionOpen}>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}>
+              <DialogHeader>
+                <DialogTitle>Comments on {photo.author}’s find</DialogTitle>
+              </DialogHeader>
+              <PhotoDiscussion photo={photo.id} member={discussionMember} />
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
     </article>
   );
 }

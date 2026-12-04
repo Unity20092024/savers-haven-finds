@@ -14,6 +14,134 @@ export type Database = {
   }
   public: {
     Tables: {
+      photo_discussion_audit: {
+        Row: {
+          action: string;
+          created_at: string;
+          id: number;
+          moderator_id: string | null;
+          report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          id?: never;
+          moderator_id?: string | null;
+          report_id: string;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          id?: never;
+          moderator_id?: string | null;
+          report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_discussion_audit_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_reports: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          id: string;
+          reason: string;
+          reporter_id: string;
+          status: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason: string;
+          reporter_id: string;
+          status?: string;
+          submission_id: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          reporter_id?: string;
+          status?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_reports_comment_id_submission_id_fkey";
+            columns: ["comment_id", "submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_comments";
+            referencedColumns: ["id", "submission_id"];
+          },
+          {
+            foreignKeyName: "photo_reports_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_comments: {
+        Row: {
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          id: string;
+          member_id: string;
+          parent_id: string | null;
+          status: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          member_id: string;
+          parent_id?: string | null;
+          status?: string;
+          submission_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          member_id?: string;
+          parent_id?: string | null;
+          status?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_comments_parent_id_submission_id_fkey";
+            columns: ["parent_id", "submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_comments";
+            referencedColumns: ["id", "submission_id"];
+          },
+          {
+            foreignKeyName: "photo_comments_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       photo_submissions: {
         Row: {
           caption: string;
@@ -66,17 +194,20 @@ export type Database = {
         Row: {
           body: string;
           created_at: string;
+          published_by: string | null;
           version: number;
         };
         ComputedFields: never;
         Insert: {
           body: string;
           created_at?: string;
+          published_by?: string | null;
           version: number;
         };
         Update: {
           body?: string;
           created_at?: string;
+          published_by?: string | null;
           version?: number;
         };
         Relationships: [];
@@ -1159,6 +1290,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_photo_discussion_counts: {
+        Args: { p_submissions: string[] };
+        Returns: {
+          comment_count: number;
+          submission_id: string;
+        }[];
+      };
+      write_photo_comment: {
+        Args: {
+          p_body: string;
+          p_member: string;
+          p_parent?: string;
+          p_photo: string;
+        };
+        Returns: string;
+      };
+      resolve_photo_report: {
+        Args: { p_action: string; p_moderator: string; p_report: string };
+        Returns: boolean;
+      };
+      report_photo_content: {
+        Args: {
+          p_comment?: string;
+          p_member: string;
+          p_photo: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
+      publish_photo_terms: {
+        Args: { p_admin: string; p_body: string };
+        Returns: number;
+      };
+      change_photo_comment: {
+        Args: { p_body?: string; p_comment: string; p_member: string };
+        Returns: boolean;
+      };
       set_photo_like: {
         Args: { p_id: string; p_liked: boolean; p_member: string };
         Returns: number;

@@ -18,6 +18,7 @@ import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FeaturedRouteImport } from './routes/featured'
 import { Route as HotRouteImport } from './routes/hot'
+import { Route as PhotoPrivacyRouteImport } from './routes/photo-privacy'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
@@ -85,6 +86,11 @@ const FeaturedRoute = FeaturedRouteImport.update({
 const HotRoute = HotRouteImport.update({
   id: '/hot',
   path: '/hot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotoPrivacyRoute = PhotoPrivacyRouteImport.update({
+  id: '/photo-privacy',
+  path: '/photo-privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/featured': typeof FeaturedRoute
   '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -326,6 +335,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/featured'
     | '/hot'
+    | '/photo-privacy'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -360,6 +370,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/featured'
     | '/hot'
+    | '/photo-privacy'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/featured'
     | '/hot'
+    | '/photo-privacy'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -431,6 +443,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FeaturedRoute: typeof FeaturedRoute
   HotRoute: typeof HotRoute
+  PhotoPrivacyRoute: typeof PhotoPrivacyRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
@@ -514,6 +527,13 @@ declare module '@tanstack/react-router' {
       path: '/hot'
       fullPath: '/hot'
       preLoaderRoute: typeof HotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photo-privacy': {
+      id: '/photo-privacy'
+      path: '/photo-privacy'
+      fullPath: '/photo-privacy'
+      preLoaderRoute: typeof PhotoPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -718,6 +738,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FeaturedRoute: FeaturedRoute,
   HotRoute: HotRoute,
+  PhotoPrivacyRoute: PhotoPrivacyRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,

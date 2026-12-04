@@ -812,13 +812,13 @@ export function HomepageDesignPanel({
       </fieldset>
       <fieldset className="space-y-3 border-t border-ink/30 pt-4">
         <legend className="font-display">About Us team photos</legend>
-        {[0, 1].map((index) => {
+        {[0, 1, 2].map((index) => {
           const team = value.aboutTeam ?? [];
           const member = team[index] ?? { name: "", role: "", image: "" };
           const update = (patch: Partial<typeof member>) =>
             setValue((old) => ({
               ...old,
-              aboutTeam: [0, 1].map((position) => ({
+              aboutTeam: [0, 1, 2].map((position) => ({
                 ...(old.aboutTeam?.[position] ?? { name: "", role: "", image: "" }),
                 ...(position === index ? patch : {}),
               })),
