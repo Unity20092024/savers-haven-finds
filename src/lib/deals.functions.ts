@@ -485,6 +485,24 @@ export const upsertRetailerFn = createServerFn({ method: "POST" })
     return mapRetailer({ ...created, notes: payload.notes });
   });
 
+export const saveRetailerNotesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), notes: z.string().max(2000) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Administrator access required.");
+    const { error } = await context.supabase
+      .from("retailers")
+      .update({ notes: data.notes })
+      .eq("id", data.id)
+      .select("id")
+      .single();
+    if (error) throw new Error("Could not save retailer notes.");
+  });
+
 export const deleteRetailerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input) => z.object({ id: z.string().uuid() }).parse(input))

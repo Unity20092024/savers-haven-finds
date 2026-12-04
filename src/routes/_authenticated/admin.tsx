@@ -1,3 +1,4 @@
+import { LegacyRetailerNotes } from "@/components/admin/LegacyRetailerNotes";
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ function AdminDashboard() {
     queryFn: () => fetchDashboard(),
   });
 
-  const [activeTab, setActiveTab] = useState<"products" | "categories">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "categories" | "retailers">("products");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -239,13 +240,25 @@ function AdminDashboard() {
               <Layers className="h-4 w-4" />
               Categories ({data.categories.length})
             </Button>
+            <Button
+              type="button"
+              variant={activeTab === "retailers" ? "brutalCyan" : "outline"}
+              onClick={() => setActiveTab("retailers")}
+            >
+              Retailers
+            </Button>
           </div>
           <p className="font-mono text-xs font-bold uppercase text-muted-foreground">
             Every 8 cards in a category triggers the next card style block
           </p>
         </div>
 
-        {activeTab === "categories" ? (
+        {activeTab === "retailers" ? (
+          <LegacyRetailerNotes
+            retailers={data.retailers}
+            refresh={() => queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] })}
+          />
+        ) : activeTab === "categories" ? (
           <CategoryPanel
             categories={data.categories}
             isSaving={isSaving}
