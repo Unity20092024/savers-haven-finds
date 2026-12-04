@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   getPhotoPolicyHistory,
@@ -15,6 +15,7 @@ export function PhotoDiscussionModeration({
   member: string | null | undefined;
   allowed: boolean;
 }) {
+  const client = useQueryClient();
   const reports = useQuery({
     queryKey: ["photo-reports", member],
     enabled: allowed && !!member,
@@ -87,7 +88,10 @@ export function PhotoDiscussionModeration({
                   report.id,
                   async () => {
                     await resolvePhotoReport({ data: { report: report.id, action: "hide" } });
-                    await reports.refetch();
+                    await Promise.all([
+                      reports.refetch(),
+                      client.invalidateQueries({ queryKey: ["community-photo-queue"] }),
+                    ]);
                   },
                   "Content removed from public view.",
                 );

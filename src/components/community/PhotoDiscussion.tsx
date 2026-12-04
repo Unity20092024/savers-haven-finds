@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { avatarUrl } from "@/lib/community";
 import {
@@ -16,6 +16,7 @@ type Action =
   { type: "edit" | "reply" | "report" | "remove"; item: Comment } | { type: "report-photo" };
 
 export function PhotoDiscussion({ photo, member }: { photo: string; member: string | null }) {
+  const router = useRouter();
   const discussion = useQuery({
     queryKey: ["photo-discussion", photo, member],
     queryFn: () => getPhotoDiscussion({ data: photo }),
@@ -62,7 +63,9 @@ export function PhotoDiscussion({ photo, member }: { photo: string; member: stri
       setNotice(
         action?.type.startsWith("report") ? "Report sent for moderation." : "Discussion updated.",
       );
-      await discussion.refetch();
+      if (action?.type !== "report" && action?.type !== "report-photo") {
+        await Promise.all([discussion.refetch(), router.invalidate()]);
+      }
     } catch (failure) {
       setError(true);
       setNotice(failure instanceof Error ? failure.message : "Could not save this action.");
