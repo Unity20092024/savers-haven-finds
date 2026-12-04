@@ -37,3 +37,20 @@ Retain the Newsy-inspired editorial direction and dimensional reaction stickers 
 - [ ] Phase 4 — Editorial Articles CMS & Technical SEO (Sitemap, JSON-LD, AdSense controls)
 - [ ] Phase 5 — Community Discussions, Polls, Quizzes, Challenges, Gamification & Email Notifications
 - [ ] Phase 6 — Expanded Admin Control Center & Real Analytics
+
+## Updated master prompt delivery order
+
+- [x] A — Repair guest voting across staged schema versions, keep genuine vote totals, reuse product discussions in card popouts, add genuine ranking rules, and configure retailer CTA labels.
+- [x] B — Add live HOT and Trending layouts, circle thumbnails, image-corner stickers, topic badges, and responsive engagement controls to the existing editorial system.
+- [x] C — Add native articles, drafts and scheduled publication, editorial cards, the dedicated information strip, accessible contents, and both quote designs. Verify the live editor and public pages against the isolated database.
+- [x] D — Add audited engagement corrections and product-level appearance settings. Enhance the article and product editors with visual palettes, sticker thumbnails, and live previews.
+- [ ] E — Resume the remaining roadmap once the updated master requirements are verified.
+
+## Hosted follow-up
+
+- [x] Verify independent project identity, rehearse an encrypted application restore and apply the five compatible additive migrations.
+- [x] Add product/category sticker and badge overrides, private saved articles, append-only historical engagement records, public sitemap and Facebook share controls.
+- [ ] Finish hosted administrator browser verification with an authorized session and apply the retailer notes restriction after a compatible Worker rollout.
+- [x] Add downloadable branded graphics, polls, scored quizzes, moderated challenges and discussion prompts, and opt-in community rankings. Verify the new community migration in the isolated stack.
+- [ ] Verify the community migration on hosted infrastructure with approval and a fresh migration preflight.
+- [ ] Continue share attribution, fuller SEO, article discussions, threaded community replies, persistent badges, notifications, and analytics.

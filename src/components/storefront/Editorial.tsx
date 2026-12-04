@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -87,7 +87,10 @@ export function EditorialHeading({
       )}
       data-heading={design.headingStyle}
       data-border={design.border}
-      style={{ textAlign: design.alignment }}
+      style={{
+        textAlign: design.alignment,
+        color: design.foreground === "auto" ? undefined : `var(--${design.foreground})`,
+      }}
     >
       {design.word && (
         <span
@@ -168,6 +171,14 @@ export function EditorialLayout({
         className={cn("editorial-layout", grid)}
         data-spacing={design.spacing}
         data-layout={design.layout}
+        data-custom-columns={
+          design.columns && (design.layout === "compact" || design.layout === "ranked")
+            ? ""
+            : undefined
+        }
+        style={
+          design.columns ? ({ "--editorial-columns": design.columns } as CSSProperties) : undefined
+        }
         tabIndex={design.layout === "scroll" ? 0 : undefined}
         aria-label={design.layout === "scroll" ? `${design.title} collection` : undefined}
       >

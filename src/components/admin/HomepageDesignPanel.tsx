@@ -1,19 +1,18 @@
+import { EditorialPlacementFields } from "./EditorialPlacementFields";
+import { SocialMetadataFields } from "./SocialMetadataFields";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { ProductAppearanceFields } from "./ProductAppearanceFields";
+import { cardStickers } from "@/lib/card-appearance";
 import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { resolveProductImage } from "@/lib/product-images";
 import { supabase } from "@/integrations/supabase/client";
-import { saveHomepageDesignFn } from "@/lib/deals.functions";
-import {
-  HOMEPAGE_SECTION_KEYS,
-  type CategoryItem,
-  type HomepageSectionItem,
-  type ProductItem,
-} from "@/lib/deals-logic";
+import { previewRankingFn, saveHomepageDesignFn } from "@/lib/deals.functions";
+import { type CategoryItem, type HomepageSectionItem, type ProductItem } from "@/lib/deals-logic";
 import {
   accentColors,
   artOptions,
@@ -23,12 +22,19 @@ import {
   designProducts,
   editorialLayouts,
   homepageDesignSchema,
+  homepageDesignKeys,
+  hotHomepageSection,
+  productBuyLabel,
+  defaultBuyLabel,
+  sectionColors,
+  type HomepageDesignKey,
   imageRatios,
   imageShapes,
   sectionDefaults,
   type HomepageDesign,
   type SectionDesign,
 } from "@/lib/editorial";
+import { defaultRanking } from "@/lib/engagement";
 import { marqueeColors } from "@/lib/marquee";
 
 const field = "mt-1 block w-full min-w-0 bg-paper p-2 text-sm brutal-border";
@@ -42,7 +48,7 @@ const imageTypes: Record<string, string> = {
 
 export function HomepageDesignPanel({
   initial,
-  sections,
+  sections: storedSections,
   products,
   categories,
 }: {
@@ -52,7 +58,20 @@ export function HomepageDesignPanel({
   categories: CategoryItem[];
 }) {
   const [value, setValue] = useState(initial);
-  const [key, setKey] = useState(
+  const community = value.communityPhotos ?? { visible: true, order: 40, limit: 4, color: "cyan" };
+  const setCommunity = (patch: Partial<typeof community>) =>
+    setValue((old) => ({ ...old, communityPhotos: { ...community, ...patch } }));
+  const sections = [...storedSections, hotHomepageSection];
+  const ranking = value.ranking ?? defaultRanking;
+  const [rankingProduct, setRankingProduct] = useState("");
+  const [appearanceCategory, setAppearanceCategory] = useState("");
+  const [appearanceProduct, setAppearanceProduct] = useState("");
+  const [ctaProduct, setCtaProduct] = useState("");
+  const [previewRows, setPreviewRows] = useState<Awaited<
+    ReturnType<typeof previewRankingFn>
+  > | null>(null);
+  const calculateRanking = useServerFn(previewRankingFn);
+  const [key, setKey] = useState<HomepageDesignKey | undefined>(
     sections.find((item) => item.section_key === "featured")?.section_key ??
       sections[0]?.section_key,
   );
@@ -66,7 +85,19 @@ export function HomepageDesignPanel({
   const preview = design
     ? { ...design, artUrl: previewImages[design.artUrl] ?? design.artUrl }
     : null;
-  const matches = design ? designProducts(design, products) : [];
+  const matches = design
+    ? designProducts(
+        design,
+        previewRows && ranking.days === previewRows.days
+          ? products.map((product) => {
+              const item = previewRows.rows.find(({ product_id }) => product_id === product.id);
+              const { recent_engagement: _previous, ...base } = product;
+              return item ? { ...base, recent_engagement: item } : base;
+            })
+          : products,
+        ranking,
+      )
+    : [];
 
   function patch<K extends keyof SectionDesign>(name: K, next: SectionDesign[K]) {
     if (!key || !design) return;
@@ -126,6 +157,7 @@ export function HomepageDesignPanel({
       await Promise.all([
         client.invalidateQueries({ queryKey: ["admin-dashboard"] }),
         client.invalidateQueries({ queryKey: ["public-site-settings"] }),
+        client.invalidateQueries({ queryKey: ["storefront-catalog"] }),
       ]);
       toast.success("Homepage design saved.");
     } catch (error) {
@@ -228,16 +260,33 @@ export function HomepageDesignPanel({
                 />
               </label>
               {choose("wordColor", "Background word color", marqueeColors)}
+              {choose("foreground", "Foreground heading color", ["auto", "ink", "paper"])}
               {choose("alignment", "Alignment", ["left", "center", "right"])}
               {choose("accent", "Accent color", accentColors)}
-              {choose("background", "Section background", marqueeColors)}
+              {choose("background", "Section background", sectionColors)}
               {choose("headingStyle", "Heading style", headingStyles)}
               {choose("border", "Border intensity", borderIntensities)}
               {choose("spacing", "Layout spacing", sectionSpacings)}
               {choose("layout", "Card layout", editorialLayouts)}
               {choose("shape", "Thumbnail shape", imageShapes)}
               {choose("ratio", "Image aspect ratio", imageRatios)}
-              {choose("source", "Content source", [...HOMEPAGE_SECTION_KEYS, "all"])}
+              {choose("cardSize", "Card size", ["auto", "small", "medium", "large"])}
+              <label>
+                Desktop columns
+                <select
+                  className={field}
+                  value={design.columns ?? ""}
+                  onChange={(event) =>
+                    patch("columns", event.target.value ? Number(event.target.value) : undefined)
+                  }
+                >
+                  <option value="">Use layout default</option>
+                  {[2, 3, 4, 5, 6].map((count) => (
+                    <option key={count}>{count}</option>
+                  ))}
+                </select>
+              </label>
+              {choose("source", "Content source", [...homepageDesignKeys, "all"])}
               {choose("ordering", "Content order", ["automatic", "manual"])}
               <label>
                 Item limit
@@ -278,10 +327,14 @@ export function HomepageDesignPanel({
                 Show section
               </label>
             </div>
-            {design.ordering === "manual" && (
+            {(design.ordering === "manual" ||
+              design.source === "trending" ||
+              design.source === "hot") && (
               <div className="space-y-2">
                 <label className="block">
-                  Featured products
+                  {design.ordering === "automatic"
+                    ? "Pin a product above ranked finds"
+                    : "Featured products"}
                   <select
                     className={field}
                     value={selection}
@@ -352,7 +405,23 @@ export function HomepageDesignPanel({
               </div>
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {choose("art", "Decorative sticker", ["", ...artOptions])}
+              {choose("art", "Heading decoration", ["", ...artOptions])}
+              {choose("cornerSticker", "Image corner sticker", cardStickers)}
+              {choose("topicBadges", "Show category badge", [true, false])}
+              <label>
+                Image sticker size
+                <input
+                  className={field}
+                  type="number"
+                  min={24}
+                  max={96}
+                  placeholder="Automatic"
+                  value={design.cornerSize ?? ""}
+                  onChange={(event) =>
+                    patch("cornerSize", event.target.value ? Number(event.target.value) : undefined)
+                  }
+                />
+              </label>
               {choose("artPosition", "Sticker position", ["left", "right"])}
               <label>
                 Sticker size
@@ -401,7 +470,9 @@ export function HomepageDesignPanel({
                 Remove sticker
               </Button>
             </div>
-            <div className="min-w-0 space-y-3 border-t-4 border-ink pt-4">
+            <div
+              className={`min-w-0 space-y-3 border-t-4 border-ink p-3 ${preview.background === "red" ? "editorial-color-red rounded-lg" : ""}`}
+            >
               <p className="font-display uppercase">
                 Live preview {design.visible ? "" : "(hidden on homepage)"}
               </p>
@@ -434,6 +505,13 @@ export function HomepageDesignPanel({
                       design={preview}
                       lead={preview.layout === "mosaic" && index === 0}
                       rank={preview.layout === "ranked" ? index + 1 : undefined}
+                      pinned={preview.featured.includes(product.id)}
+                      appearance={{
+                        ...value.categoryAppearance?.[product.category_id],
+                        ...value.productAppearance?.[product.id],
+                      }}
+                      topic={categories.find(({ id }) => id === product.category_id)?.name}
+                      buyLabel={productBuyLabel(value, product.id)}
                     />
                   ))}
                 </EditorialLayout>
@@ -441,6 +519,225 @@ export function HomepageDesignPanel({
             </div>
           </>
         )}
+        <h3 className="font-display text-lg uppercase">Rankings and retailer buttons</h3>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {(
+            [
+              ["days", "Ranking days", 1, 90, 1],
+              ["minUpvotes", "Minimum upvotes", 2, 1000, 1],
+              ["hotRatio", "HOT positive ratio", 0.5, 1, 0.01],
+              ["voteWeight", "Vote weight", 1, 20, 0.1],
+              ["commentWeight", "Comment weight", 0, 5, 0.1],
+              ["saveWeight", "Save weight", 0, 5, 0.1],
+              ["viewWeight", "View weight", 0, 1, 0.1],
+            ] as const
+          ).map(([name, label, min, max, step]) => (
+            <label key={name}>
+              {label}
+              <input
+                className={field}
+                type="number"
+                required
+                min={min}
+                max={max}
+                step={step}
+                value={ranking[name]}
+                onChange={(event) =>
+                  setValue({ ...value, ranking: { ...ranking, [name]: +event.target.value } })
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={async () => {
+            try {
+              setPreviewRows(await calculateRanking({ data: { days: ranking.days } }));
+            } catch {
+              toast.error("Ranking data is unavailable on this database.");
+            }
+          }}
+        >
+          Refresh ranking preview
+        </Button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Exclude from automatic rankings
+            <select
+              className={field}
+              value={rankingProduct}
+              onChange={(event) => setRankingProduct(event.target.value)}
+            >
+              <option value="">Choose a product</option>
+              {products
+                .filter((product) => product.is_published)
+                .map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.title}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <Button
+            type="button"
+            className="self-end"
+            variant="outline"
+            disabled={!rankingProduct}
+            onClick={() => {
+              const excluded = ranking.excluded.includes(rankingProduct)
+                ? ranking.excluded.filter((id) => id !== rankingProduct)
+                : [...ranking.excluded, rankingProduct];
+              setValue({ ...value, ranking: { ...ranking, excluded } });
+            }}
+          >
+            {ranking.excluded.includes(rankingProduct)
+              ? "Include in rankings"
+              : "Exclude from rankings"}
+          </Button>
+          <label>
+            Default retailer button
+            <input
+              className={field}
+              maxLength={28}
+              value={value.buyLabel ?? defaultBuyLabel}
+              onChange={(event) => setValue({ ...value, buyLabel: event.target.value })}
+            />
+          </label>
+          <label>
+            Product button override
+            <select
+              className={field}
+              value={ctaProduct}
+              onChange={(event) => setCtaProduct(event.target.value)}
+            >
+              <option value="">Choose a product</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {ctaProduct && (
+            <label>
+              Override label
+              <input
+                className={field}
+                maxLength={28}
+                placeholder="Use the default"
+                value={value.productBuyLabels?.[ctaProduct] ?? ""}
+                onChange={(event) => {
+                  const next = { ...value.productBuyLabels };
+                  if (event.target.value) next[ctaProduct] = event.target.value;
+                  else delete next[ctaProduct];
+                  setValue({ ...value, productBuyLabels: next });
+                }}
+              />
+            </label>
+          )}
+        </div>
+        <fieldset className="space-y-4 border-t border-ink/20 pt-4">
+          <legend className="font-display uppercase">Product image appearance</legend>
+          <label className="block max-w-md">
+            Category defaults
+            <select
+              className={field}
+              value={appearanceCategory}
+              onChange={(event) => setAppearanceCategory(event.target.value)}
+            >
+              <option value="">Choose a category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {appearanceCategory && (
+            <ProductAppearanceFields
+              value={value.categoryAppearance?.[appearanceCategory] ?? {}}
+              onChange={(appearance) =>
+                setValue((old) => ({
+                  ...old,
+                  categoryAppearance: {
+                    ...old.categoryAppearance,
+                    [appearanceCategory]: appearance,
+                  },
+                }))
+              }
+            />
+          )}
+          <label className="block max-w-md">
+            Product appearance override
+            <select
+              className={field}
+              value={appearanceProduct}
+              onChange={(event) => setAppearanceProduct(event.target.value)}
+            >
+              <option value="">Choose a product</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {appearanceProduct && (
+            <ProductAppearanceFields
+              value={value.productAppearance?.[appearanceProduct] ?? {}}
+              onChange={(appearance) =>
+                setValue((old) => ({
+                  ...old,
+                  productAppearance: { ...old.productAppearance, [appearanceProduct]: appearance },
+                }))
+              }
+            />
+          )}
+          {products
+            .filter(
+              (product) =>
+                product.id === appearanceProduct ||
+                (!appearanceProduct &&
+                  product.category_id === appearanceCategory &&
+                  product.is_published),
+            )
+            .slice(0, 1)
+            .map((product) => (
+              <div key={product.id} className="max-w-sm">
+                <p className="mb-2 font-bold">Product appearance preview</p>
+                <DiscoveryCard
+                  product={product}
+                  topic={categories.find((category) => category.id === product.category_id)?.name}
+                  appearance={{
+                    ...value.categoryAppearance?.[product.category_id],
+                    ...value.productAppearance?.[product.id],
+                  }}
+                />
+              </div>
+            ))}
+          {products
+            .filter((product) => product.id === appearanceProduct)
+            .map((product) => (
+              <SocialMetadataFields
+                key={product.id}
+                title={`Would You Buy This? ${product.title}`}
+                description={product.short_description}
+                image={resolveProductImage(product.primary_image_url)}
+                value={value.productAppearance?.[product.id]?.social}
+                onChange={(social) =>
+                  setValue((old) => ({
+                    ...old,
+                    productAppearance: {
+                      ...old.productAppearance,
+                      [product.id]: { ...old.productAppearance?.[product.id], social },
+                    },
+                  }))
+                }
+              />
+            ))}
+        </fieldset>
         <h3 className="font-display text-lg uppercase">Category cards</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {categories.map((category) => {
@@ -513,6 +810,122 @@ export function HomepageDesignPanel({
           {busy ? "Working…" : "Save Homepage Design"}
         </Button>
       </fieldset>
+      <fieldset className="space-y-3 border-t border-ink/30 pt-4">
+        <legend className="font-display">About Us team photos</legend>
+        {[0, 1, 2].map((index) => {
+          const team = value.aboutTeam ?? [];
+          const member = team[index] ?? { name: "", role: "", image: "" };
+          const update = (patch: Partial<typeof member>) =>
+            setValue((old) => ({
+              ...old,
+              aboutTeam: [0, 1, 2].map((position) => ({
+                ...(old.aboutTeam?.[position] ?? { name: "", role: "", image: "" }),
+                ...(position === index ? patch : {}),
+              })),
+            }));
+          return (
+            <fieldset
+              className="grid gap-3 rounded border border-ink/25 p-3 sm:grid-cols-3"
+              key={index}
+            >
+              <legend className="font-bold">Team photo {index + 1}</legend>
+              <label>
+                Name
+                <input
+                  className={field}
+                  maxLength={80}
+                  value={member.name}
+                  onChange={(event) => update({ name: event.target.value })}
+                />
+              </label>
+              <label>
+                Role
+                <input
+                  className={field}
+                  maxLength={100}
+                  value={member.role}
+                  onChange={(event) => update({ role: event.target.value })}
+                />
+              </label>
+              <label>
+                Photo URL
+                <input
+                  className={field}
+                  value={member.image}
+                  onChange={(event) => update({ image: event.target.value })}
+                />
+              </label>
+              <label>
+                Upload team photo
+                <input
+                  className={field}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void upload(file, (image) => update({ image }));
+                  }}
+                />
+              </label>
+            </fieldset>
+          );
+        })}
+      </fieldset>
+      <fieldset className="grid gap-3 border-t border-ink/30 pt-4 sm:grid-cols-4">
+        <legend className="font-display">Show Yo Stuff section</legend>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={community.visible}
+            onChange={(event) => setCommunity({ visible: event.target.checked })}
+          />{" "}
+          Visible
+        </label>
+        <label>
+          Homepage order
+          <input
+            className={field}
+            type="number"
+            min={0}
+            max={100}
+            value={community.order}
+            onChange={(event) => setCommunity({ order: Number(event.target.value) })}
+          />
+        </label>
+        <label>
+          Photo limit
+          <input
+            className={field}
+            type="number"
+            min={2}
+            max={8}
+            value={community.limit}
+            onChange={(event) => setCommunity({ limit: Number(event.target.value) })}
+          />
+        </label>
+        <label>
+          Section color
+          <select
+            className={field}
+            value={community.color}
+            onChange={(event) =>
+              setCommunity({ color: event.target.value as typeof community.color })
+            }
+          >
+            <option>cyan</option>
+            <option>yellow</option>
+            <option>pink</option>
+          </select>
+        </label>
+      </fieldset>
+      <EditorialPlacementFields
+        sections={value.articleSections}
+        ads={value.ads}
+        setSections={(articleSections) => setValue((old) => ({ ...old, articleSections }))}
+        setAds={(ads) => setValue((old) => ({ ...old, ads }))}
+        upload={upload}
+        uploadedPreviews={previewImages}
+      />
     </form>
   );
 }

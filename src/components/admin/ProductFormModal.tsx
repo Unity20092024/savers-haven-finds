@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -47,13 +49,19 @@ export function ProductFormModal({
   const [priceDisplay, setPriceDisplay] = useState("");
   const [originalPriceDisplay, setOriginalPriceDisplay] = useState("");
   const [badgeText, setBadgeText] = useState("");
-  const [merchantName, setMerchantName] = useState("Amazon Deal");
+  const [merchantName, setMerchantName] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [fullDescription, setFullDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isPublished, setIsPublished] = useState(true);
   const [retailerId, setRetailerId] = useState("");
+  const [programId, setProgramId] = useState("");
+  const [networkFilter, setNetworkFilter] = useState<string | null>(null);
+  const partners = useQuery({ ...affiliatePartnersQuery, enabled: open }).data;
+  const activeNetwork =
+    networkFilter ?? partners?.programs.find((item) => item.id === programId)?.network_id ?? "";
+
   const [flags, setFlags] = useState({
     is_featured: false,
     is_trending: false,
@@ -71,6 +79,8 @@ export function ProductFormModal({
     setFormError(null);
     setUrlInput("");
     setRetailerId(product?.retailer_id ?? "");
+    setProgramId(product?.affiliate_program_id ?? "");
+    setNetworkFilter(null);
     setFlags({
       is_featured: product?.is_featured ?? false,
       is_trending: product?.is_trending ?? false,
@@ -100,7 +110,7 @@ export function ProductFormModal({
       setPriceDisplay("");
       setOriginalPriceDisplay("");
       setBadgeText("");
-      setMerchantName("Amazon Deal");
+      setMerchantName("");
       setAffiliateUrl("");
       setShortDescription("");
       setFullDescription("");
@@ -176,6 +186,7 @@ export function ProductFormModal({
     const candidate = {
       ...(product ? { id: product.id } : {}),
       retailer_id: retailerId || null,
+      ...(partners?.available ? { affiliate_program_id: programId || null } : {}),
       ...flags,
       promo_starts_at: starts ? new Date(starts).toISOString() : null,
       promo_ends_at: ends ? new Date(ends).toISOString() : null,
@@ -236,18 +247,79 @@ export function ProductFormModal({
                 value={retailerId}
                 onChange={(e) => {
                   setRetailerId(e.target.value);
+                  setProgramId("");
                   const selected = retailers.find((retailer) => retailer.id === e.target.value);
                   if (selected) setMerchantName(selected.name);
                 }}
               >
                 <option value="">No retailer association</option>
-                {retailers.map((retailer) => (
-                  <option value={retailer.id} key={retailer.id}>
-                    {retailer.name}
-                  </option>
-                ))}
+                {retailers
+                  .filter((retailer) => retailer.is_active || retailer.id === retailerId)
+                  .map((retailer) => (
+                    <option value={retailer.id} key={retailer.id}>
+                      {retailer.name}
+                    </option>
+                  ))}
               </select>
             </label>
+            {partners?.available && (
+              <>
+                <label>
+                  Affiliate Network
+                  <select
+                    className="block w-full bg-paper p-2 brutal-border"
+                    value={activeNetwork}
+                    onChange={(event) => {
+                      setNetworkFilter(event.target.value);
+                      setProgramId("");
+                    }}
+                  >
+                    <option value="">Direct or unassigned</option>
+                    {partners.networks
+                      .filter((item) => item.is_active || item.id === activeNetwork)
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Advertiser program
+                  <select
+                    className="block w-full bg-paper p-2 brutal-border"
+                    value={programId}
+                    disabled={!retailerId}
+                    onChange={(event) => setProgramId(event.target.value)}
+                  >
+                    <option value="">No program association</option>
+                    {partners.programs
+                      .filter(
+                        (item) =>
+                          item.retailer_id === retailerId &&
+                          (item.network_id || "") === activeNetwork &&
+                          (item.is_active || item.id === programId),
+                      )
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name} ({item.approval})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <p className="text-sm sm:col-span-2">
+                  Choose a program to attribute clicks to its network.
+                </p>
+              </>
+            )}
+            <a
+              href="/admin?tab=affiliate"
+              target="_blank"
+              rel="noopener"
+              className="text-sm font-bold underline sm:col-span-2"
+            >
+              Add a retailer or affiliate partner in a new tab
+            </a>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {(
                 [
@@ -321,13 +393,13 @@ export function ProductFormModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="prod-merchant" className="font-mono text-xs font-bold uppercase">
-                Affiliate Store Name *
+                Retailer display name *
               </Label>
               <Input
                 id="prod-merchant"
                 value={merchantName}
                 onChange={(e) => setMerchantName(e.target.value)}
-                placeholder="Amazon Deal"
+                placeholder="Retailer name"
                 className="brutal-border bg-paper"
                 required
               />
@@ -389,7 +461,7 @@ export function ProductFormModal({
 
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="prod-url" className="font-mono text-xs font-bold uppercase">
-                Direct Affiliate URL ("BUY HERE" Link) *
+                Affiliate Link *
               </Label>
               <Input
                 id="prod-url"

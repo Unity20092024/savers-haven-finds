@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { HomeCommunityPhotos } from "@/components/community/HomeCommunityPhotos";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AdPlacement } from "@/components/storefront/AdPlacement";
+import { HomeArticleSection } from "@/components/articles/HomeArticleSection";
+import { getHomepageArticles } from "@/lib/articles.functions";
+import { isActiveAd, newArticleSection } from "@/lib/homepage-editorial";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDown, Sparkles } from "lucide-react";
@@ -8,8 +13,9 @@ import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { publicSettings } from "@/lib/storefront-settings";
-import { planHomepage, readDesign } from "@/lib/editorial";
+import { planHomepage, productBuyLabel, readDesign } from "@/lib/editorial";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
+import { VoteStrip } from "@/components/storefront/VoteStrip";
 import { ProductDetailModal } from "@/components/storefront/ProductDetailModal";
 import {
   castVoteFn,
@@ -25,6 +31,8 @@ const storefrontQueryOptions = queryOptions({
   queryKey: ["storefront-catalog"],
   queryFn: () => getStorefrontCatalog(),
 });
+
+const defaultArticleSections = [newArticleSection("whats-the-tea")];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,17 +53,25 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(storefrontQueryOptions),
+  loader: async ({ context }) => {
+    const [settings] = await Promise.all([
       context.queryClient.ensureQueryData(publicSettings),
-    ]),
+      context.queryClient.ensureQueryData(storefrontQueryOptions),
+    ]);
+    const sections =
+      readDesign(settings.settings["homepage_design"]).articleSections ?? defaultArticleSections;
+    return {
+      articles: await getHomepageArticles({ data: sections }),
+      now: new Date().toISOString(),
+    };
+  },
   component: Index,
 });
 
 function Index() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storefrontQueryOptions);
+  const { articles: articleLists, now } = Route.useLoaderData();
   const { data: settings } = useSuspenseQuery(publicSettings);
   const design = readDesign(settings.settings["homepage_design"]);
   const sections = planHomepage(data.homepageSections, design, data.products);
@@ -68,16 +84,24 @@ function Index() {
   const [voterKey, setVoterKey] = useState("");
   const [userVotes, setUserVotes] = useState<Record<string, "up" | "down">>({});
   const [pendingProductId, setPendingProductId] = useState<string | null>(null);
+  const activeVote = useRef(false);
+  const voteRevision = useRef(0);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   useEffect(() => {
     const key = getOrCreateVoterKey();
     setVoterKey(key);
-    if (key) {
-      void fetchVoterVotes({ data: { voterKey: key } })
-        .then((map) => setUserVotes(map))
-        .catch(() => {});
-    }
+    if (!key) return;
+    let active = true;
+    const revision = voteRevision.current;
+    void fetchVoterVotes({ data: { voterKey: key } })
+      .then((map) => {
+        if (active && revision === voteRevision.current) setUserVotes(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [fetchVoterVotes]);
 
   useEffect(() => {
@@ -105,50 +129,15 @@ function Index() {
 
   async function handleVote(productId: string, voteType: "up" | "down") {
     const key = voterKey || getOrCreateVoterKey();
-    if (!key) return;
+    if (!key) {
+      toast.error("Enable browser storage to save a vote.");
+      return;
+    }
+    if (activeVote.current) return;
+    activeVote.current = true;
+    voteRevision.current++;
     if (!voterKey) setVoterKey(key);
-
-    const prevCatalog = queryClient.getQueryData(storefrontQueryOptions.queryKey);
-    const prevVote = userVotes[productId] ?? null;
-
     setPendingProductId(productId);
-
-    // Optimistic UI update
-    const nextVote = prevVote === voteType ? null : voteType;
-    setUserVotes((prev) => {
-      const copy = { ...prev };
-      if (nextVote) copy[productId] = nextVote;
-      else delete copy[productId];
-      return copy;
-    });
-
-    queryClient.setQueryData(storefrontQueryOptions.queryKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        products: old.products.map((p) => {
-          if (p.id !== productId) return p;
-          let up = p.thumbs_up;
-          let down = p.thumbs_down;
-          if (prevVote === voteType) {
-            if (voteType === "up") up = Math.max(0, up - 1);
-            else down = Math.max(0, down - 1);
-          } else if (prevVote === null) {
-            if (voteType === "up") up += 1;
-            else down += 1;
-          } else {
-            if (voteType === "up") {
-              up += 1;
-              down = Math.max(0, down - 1);
-            } else {
-              down += 1;
-              up = Math.max(0, up - 1);
-            }
-          }
-          return { ...p, thumbs_up: up, thumbs_down: down };
-        }),
-      };
-    });
 
     try {
       const res = await castVote({ data: { productId, voterKey: key, voteType } });
@@ -168,21 +157,34 @@ function Index() {
         return copy;
       });
     } catch {
-      if (prevCatalog) {
-        queryClient.setQueryData(storefrontQueryOptions.queryKey, prevCatalog);
-      }
-      setUserVotes((prev) => {
-        const copy = { ...prev };
-        if (prevVote) copy[productId] = prevVote;
-        else delete copy[productId];
-        return copy;
-      });
       toast.error("Could not save your vote. Try again.");
     } finally {
+      activeVote.current = false;
       setPendingProductId(null);
     }
   }
 
+  const usedArticles = new Set<string>();
+  const communityPhotos = design.communityPhotos ?? {
+    visible: true,
+    order: 40,
+    limit: 4,
+    color: "cyan",
+  };
+  const pageSections = [
+    ...(communityPhotos.visible ? [{ kind: "photos" as const, order: communityPhotos.order }] : []),
+    ...sections.map((section) => ({
+      kind: "products" as const,
+      order: section.design.order,
+      section,
+    })),
+    ...(design.ads ?? [])
+      .filter((ad) => ad.location === "homepage" && isActiveAd(ad, now))
+      .map((ad) => ({ kind: "ad" as const, order: ad.order, ad })),
+    ...(design.articleSections ?? defaultArticleSections)
+      .filter(({ visible }) => visible)
+      .map((section) => ({ kind: "articles" as const, order: section.order, section })),
+  ].sort((first, second) => first.order - second.order);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <StorefrontHeader />
@@ -236,15 +238,40 @@ function Index() {
         id="deals-wall"
         className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
       >
-        {sections.map(({ key, design: section, items }) => {
+        {pageSections.map((entry) => {
+          if (entry.kind === "photos")
+            return (
+              <HomeCommunityPhotos
+                key="community-photos"
+                limit={communityPhotos.limit}
+                color={communityPhotos.color}
+              />
+            );
+          if (entry.kind === "ad") return <AdPlacement key={entry.ad.id} ad={entry.ad} />;
+          if (entry.kind === "articles") {
+            const items = (
+              articleLists.find((list) => list.id === entry.section.id)?.articles ?? []
+            )
+              .filter((item) => !usedArticles.has(item.id))
+              .slice(0, entry.section.limit);
+            items.forEach(({ id }) => usedArticles.add(id));
+            return (
+              <HomeArticleSection key={entry.section.id} section={entry.section} articles={items} />
+            );
+          }
+          const { key, design: section, items } = entry.section;
           const categorySection = section.layout === "categories";
           if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
           return (
             <section
               key={key}
+              className={
+                section.background === "red"
+                  ? "hot-section space-y-3 rounded-xl editorial-color-red p-3 sm:space-y-5 sm:p-6"
+                  : "space-y-3 sm:space-y-5"
+              }
               id={`homepage-${key}`}
               data-editorial-section={key}
-              className="space-y-3 sm:space-y-5"
             >
               <EditorialHeading design={section} />
               {categorySection ? (
@@ -265,6 +292,26 @@ function Index() {
                       design={section}
                       lead={section.layout === "mosaic" && index === 0}
                       rank={section.layout === "ranked" ? index + 1 : undefined}
+                      pinned={section.featured.includes(product.id)}
+                      appearance={{
+                        ...design.categoryAppearance?.[product.category_id],
+                        ...design.productAppearance?.[product.id],
+                      }}
+                      topic={categoryMap.get(product.category_id)?.name}
+                      buyLabel={productBuyLabel(design, product.id)}
+                      voting={
+                        (section.layout === "featured" ||
+                          (section.layout === "mosaic" && index === 0)) && (
+                          <VoteStrip
+                            compact
+                            thumbsUp={product.thumbs_up}
+                            thumbsDown={product.thumbs_down}
+                            userVote={userVotes[product.id] ?? null}
+                            isPending={!!pendingProductId}
+                            onVote={(direction) => void handleVote(product.id, direction)}
+                          />
+                        )
+                      }
                       onOpenDetail={(item) => setSelectedProductId(item.id)}
                     />
                   ))}
@@ -284,8 +331,17 @@ function Index() {
         categoryName={
           selectedProduct ? (categoryMap.get(selectedProduct.category_id)?.name ?? "DEAL") : ""
         }
+        appearance={
+          selectedProduct
+            ? {
+                ...design.categoryAppearance?.[selectedProduct.category_id],
+                ...design.productAppearance?.[selectedProduct.id],
+              }
+            : undefined
+        }
+        buyLabel={selectedProduct ? productBuyLabel(design, selectedProduct.id) : "BUY HERE"}
         userVote={selectedProduct ? (userVotes[selectedProduct.id] ?? null) : null}
-        isVoting={selectedProduct ? pendingProductId === selectedProduct.id : false}
+        isVoting={!!pendingProductId}
         onClose={() => setSelectedProductId(null)}
         onVote={handleVote}
       />

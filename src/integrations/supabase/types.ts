@@ -14,6 +14,753 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_conversion_reports: {
+        Row: {
+          commission: number;
+          currency: string;
+          external_id: string;
+          id: string;
+          imported_at: string;
+          imported_by: string | null;
+          network_id: string | null;
+          occurred_on: string;
+          program_id: string;
+          source_reference: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commission: number;
+          currency: string;
+          external_id: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          network_id?: string | null;
+          occurred_on: string;
+          program_id: string;
+          source_reference: string;
+          status: string;
+        };
+        Update: {
+          commission?: number;
+          currency?: string;
+          external_id?: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          network_id?: string | null;
+          occurred_on?: string;
+          program_id?: string;
+          source_reference?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_conversion_reports_network_id_fkey";
+            columns: ["network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_conversion_reports_program_id_fkey";
+            columns: ["program_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      affiliate_programs: {
+        Row: {
+          approval: string;
+          commission_terms: string;
+          cookie_duration_hours: number | null;
+          created_at: string;
+          dashboard_url: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          network_id: string | null;
+          notes: string;
+          retailer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval?: string;
+          commission_terms?: string;
+          cookie_duration_hours?: number | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          network_id?: string | null;
+          notes?: string;
+          retailer_id: string;
+        };
+        Update: {
+          approval?: string;
+          commission_terms?: string;
+          cookie_duration_hours?: number | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          network_id?: string | null;
+          notes?: string;
+          retailer_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_programs_network_id_fkey";
+            columns: ["network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "affiliate_programs_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      affiliate_networks: {
+        Row: {
+          approval: string;
+          approval_source: string | null;
+          created_at: string;
+          dashboard_url: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string;
+          website_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval?: string;
+          approval_source?: string | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          approval?: string;
+          approval_source?: string | null;
+          created_at?: string;
+          dashboard_url?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string;
+          website_url?: string | null;
+        };
+        Relationships: [];
+      };
+      photo_discussion_audit: {
+        Row: {
+          action: string;
+          created_at: string;
+          id: number;
+          moderator_id: string | null;
+          report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          id?: never;
+          moderator_id?: string | null;
+          report_id: string;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          id?: never;
+          moderator_id?: string | null;
+          report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_discussion_audit_report_id_fkey";
+            columns: ["report_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_reports: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          id: string;
+          reason: string;
+          reporter_id: string;
+          status: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason: string;
+          reporter_id: string;
+          status?: string;
+          submission_id: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          reporter_id?: string;
+          status?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_reports_comment_id_submission_id_fkey";
+            columns: ["comment_id", "submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_comments";
+            referencedColumns: ["id", "submission_id"];
+          },
+          {
+            foreignKeyName: "photo_reports_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_comments: {
+        Row: {
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          id: string;
+          member_id: string;
+          parent_id: string | null;
+          status: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          member_id: string;
+          parent_id?: string | null;
+          status?: string;
+          submission_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          member_id?: string;
+          parent_id?: string | null;
+          status?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_comments_parent_id_submission_id_fkey";
+            columns: ["parent_id", "submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_comments";
+            referencedColumns: ["id", "submission_id"];
+          },
+          {
+            foreignKeyName: "photo_comments_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_submissions: {
+        Row: {
+          caption: string;
+          category_id: string | null;
+          created_at: string;
+          featured: boolean;
+          id: string;
+          member_id: string;
+          object_path: string;
+          published_at: string | null;
+          reason: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caption: string;
+          category_id?: string | null;
+          created_at?: string;
+          featured?: boolean;
+          id: string;
+          member_id: string;
+          object_path: string;
+          published_at?: string | null;
+          reason?: string | null;
+          status?: string;
+        };
+        Update: {
+          caption?: string;
+          category_id?: string | null;
+          created_at?: string;
+          featured?: boolean;
+          id?: string;
+          member_id?: string;
+          object_path?: string;
+          published_at?: string | null;
+          reason?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_submissions_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_submission_terms: {
+        Row: {
+          body: string;
+          created_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          published_by?: string | null;
+          version: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          published_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      photo_submission_consent: {
+        Row: {
+          accepted_at: string;
+          member_id: string;
+          policy_version: number;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          member_id: string;
+          policy_version: number;
+          submission_id: string;
+        };
+        Update: {
+          accepted_at?: string;
+          member_id?: string;
+          policy_version?: number;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_submission_consent_policy_version_fkey";
+            columns: ["policy_version"];
+            isOneToOne: false;
+            referencedRelation: "photo_submission_terms";
+            referencedColumns: ["version"];
+          },
+          {
+            foreignKeyName: "photo_submission_consent_submission_id_member_id_fkey";
+            columns: ["submission_id", "member_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id", "member_id"];
+          },
+        ];
+      };
+      photo_moderation_log: {
+        Row: {
+          action: string;
+          id: number;
+          reason: string | null;
+          reviewed_at: string;
+          reviewer_id: string | null;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          id?: never;
+          reason?: string | null;
+          reviewed_at?: string;
+          reviewer_id?: string | null;
+          submission_id: string;
+        };
+        Update: {
+          action?: string;
+          id?: never;
+          reason?: string | null;
+          reviewed_at?: string;
+          reviewer_id?: string | null;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_moderation_log_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_likes: {
+        Row: {
+          created_at: string;
+          member_id: string;
+          submission_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          member_id: string;
+          submission_id: string;
+        };
+        Update: {
+          created_at?: string;
+          member_id?: string;
+          submission_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_likes_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "photo_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      product_retailer_offers: {
+        Row: {
+          affiliate_program_id: string | null;
+          affiliate_url: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          price_display: string;
+          product_id: string;
+          retailer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          affiliate_program_id?: string | null;
+          affiliate_url: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          price_display?: string;
+          product_id: string;
+          retailer_id: string;
+        };
+        Update: {
+          affiliate_program_id?: string | null;
+          affiliate_url?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          price_display?: string;
+          product_id?: string;
+          retailer_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "offers_affiliate_program_retailer_fkey";
+            columns: ["affiliate_program_id", "retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id", "retailer_id"];
+          },
+          {
+            foreignKeyName: "product_retailer_offers_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_retailer_offers_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      community_ranking_preferences: {
+        Row: {
+          member_id: string
+          opted_in: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          member_id?: string
+          opted_in?: boolean
+        }
+        Update: {
+          member_id?: string
+          opted_in?: boolean
+        }
+        Relationships: []
+      }
+      community_entries: {
+        Row: {
+          activity_id: string
+          choice: number | null
+          created_at: string
+          id: string
+          member_id: string
+          points: number
+          response: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          choice?: number | null
+          created_at?: string
+          id?: string
+          member_id: string
+          points?: number
+          response?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status: string
+        }
+        Update: {
+          activity_id?: string
+          choice?: number | null
+          created_at?: string
+          id?: string
+          member_id?: string
+          points?: number
+          response?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_entries_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "community_activities"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      community_activities: {
+        Row: {
+          closes_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          options: string[]
+          prompt: string
+          published: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          options?: string[]
+          prompt: string
+          published?: boolean
+          title: string
+        }
+        Update: {
+          closes_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          options?: string[]
+          prompt?: string
+          published?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
+      historical_engagement_entries: {
+        Row: {
+          created_at: string
+          created_by: string
+          evidence: string
+          id: string
+          metric: string
+          reason: string
+          subject_id: string
+          subject_kind: string
+          subject_title: string
+          supersedes_id: string | null
+          total: number
+          window_end: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          evidence: string
+          id?: string
+          metric: string
+          reason: string
+          subject_id: string
+          subject_kind: string
+          subject_title?: string
+          supersedes_id?: string | null
+          total: number
+          window_end: string
+          window_start: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          evidence?: string
+          id?: string
+          metric?: string
+          reason?: string
+          subject_id?: string
+          subject_kind?: string
+          subject_title?: string
+          supersedes_id?: string | null
+          total?: number
+          window_end?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historical_engagement_entries_supersedes_id_fkey"
+            columns: ["supersedes_id"]
+            isOneToOne: true
+            referencedRelation: "historical_engagement_entries"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      member_saved_articles: {
+        Row: {
+          article_id: string
+          created_at: string
+          member_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          created_at?: string
+          member_id?: string
+        }
+        Update: {
+          article_id?: string
+          created_at?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_saved_articles_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      articles: {
+        Row: {
+          appearance: NonNullable<Json>
+          author_avatar_url: string
+          author_name: string
+          blocks: NonNullable<Json>
+          created_at: string
+          excerpt: string
+          first_published_at: string | null
+          id: string
+          image_alt: string
+          image_url: string
+          published_at: string | null
+          slug: string
+          title: string
+          topic: string
+          updated_at: string
+          view_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          appearance?: NonNullable<Json>
+          author_avatar_url?: string
+          author_name: string
+          blocks?: NonNullable<Json>
+          created_at?: string
+          excerpt?: string
+          first_published_at?: string | null
+          id?: string
+          image_alt?: string
+          image_url?: string
+          published_at?: string | null
+          slug: string
+          title: string
+          topic?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          appearance?: NonNullable<Json>
+          author_avatar_url?: string
+          author_name?: string
+          blocks?: NonNullable<Json>
+          created_at?: string
+          excerpt?: string
+          first_published_at?: string | null
+          id?: string
+          image_alt?: string
+          image_url?: string
+          published_at?: string | null
+          slug?: string
+          title?: string
+          topic?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       comment_reactions: {
         Row: {
           comment_id: string
@@ -362,49 +1109,80 @@ export type Database = {
       }
       product_clicks: {
         Row: {
-          clicked_at: string
-          id: string
-          product_id: string
-          referrer: string | null
-          retailer_id: string | null
-          source_tag: string | null
-          voter_key: string | null
-        }
+          affiliate_network_id: string | null;
+          affiliate_program_id: string | null;
+          clicked_at: string;
+          id: string;
+          offer_id: string | null;
+          product_id: string;
+          referrer: string | null;
+          retailer_id: string | null;
+          source_tag: string | null;
+          voter_key: string | null;
+        };
+        ComputedFields: never;
         Insert: {
-          clicked_at?: string
-          id?: string
-          product_id: string
-          referrer?: string | null
-          retailer_id?: string | null
-          source_tag?: string | null
-          voter_key?: string | null
-        }
+          affiliate_network_id?: string | null;
+          affiliate_program_id?: string | null;
+          clicked_at?: string;
+          id?: string;
+          offer_id?: string | null;
+          product_id: string;
+          referrer?: string | null;
+          retailer_id?: string | null;
+          source_tag?: string | null;
+          voter_key?: string | null;
+        };
         Update: {
-          clicked_at?: string
-          id?: string
-          product_id?: string
-          referrer?: string | null
-          retailer_id?: string | null
-          source_tag?: string | null
-          voter_key?: string | null
-        }
+          affiliate_network_id?: string | null;
+          affiliate_program_id?: string | null;
+          clicked_at?: string;
+          id?: string;
+          offer_id?: string | null;
+          product_id?: string;
+          referrer?: string | null;
+          retailer_id?: string | null;
+          source_tag?: string | null;
+          voter_key?: string | null;
+        };
         Relationships: [
           {
-            foreignKeyName: "product_clicks_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_clicks_affiliate_network_id_fkey";
+            columns: ["affiliate_network_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_networks";
+            referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "product_clicks_retailer_id_fkey"
-            columns: ["retailer_id"]
-            isOneToOne: false
-            referencedRelation: "retailers"
-            referencedColumns: ["id"]
+            foreignKeyName: "product_clicks_affiliate_program_id_fkey";
+            columns: ["affiliate_program_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+          {
+            foreignKeyName: "product_clicks_offer_id_fkey";
+            columns: ["offer_id"];
+            isOneToOne: false;
+            referencedRelation: "product_retailer_offers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_clicks_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_clicks_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_price_history: {
         Row: {
           id: string
@@ -509,109 +1287,120 @@ export type Database = {
       }
       products: {
         Row: {
-          affiliate_url: string
-          badge_text: string | null
-          category_id: string
-          click_count: number
-          created_at: string
-          full_description: string
-          gallery_images: string[]
-          id: string
-          is_editors_pick: boolean
-          is_featured: boolean
-          is_published: boolean
-          is_trending: boolean
-          merchant_name: string
-          original_price_display: string | null
-          price_display: string
-          primary_image_url: string
-          promo_ends_at: string | null
-          promo_starts_at: string | null
-          retailer_id: string | null
-          short_description: string
-          slug: string
-          sort_order: number
-          thumbs_down: number
-          thumbs_up: number
-          title: string
-          updated_at: string
-          view_count: number
-        }
+          affiliate_program_id: string | null;
+          affiliate_url: string;
+          badge_text: string | null;
+          category_id: string;
+          click_count: number;
+          created_at: string;
+          full_description: string;
+          gallery_images: string[];
+          id: string;
+          is_editors_pick: boolean;
+          is_featured: boolean;
+          is_published: boolean;
+          is_trending: boolean;
+          merchant_name: string;
+          original_price_display: string | null;
+          price_display: string;
+          primary_image_url: string;
+          promo_ends_at: string | null;
+          promo_starts_at: string | null;
+          retailer_id: string | null;
+          short_description: string;
+          slug: string;
+          sort_order: number;
+          thumbs_down: number;
+          thumbs_up: number;
+          title: string;
+          updated_at: string;
+          view_count: number;
+        };
+        ComputedFields: never;
         Insert: {
-          affiliate_url: string
-          badge_text?: string | null
-          category_id: string
-          click_count?: number
-          created_at?: string
-          full_description: string
-          gallery_images?: string[]
-          id?: string
-          is_editors_pick?: boolean
-          is_featured?: boolean
-          is_published?: boolean
-          is_trending?: boolean
-          merchant_name?: string
-          original_price_display?: string | null
-          price_display: string
-          primary_image_url: string
-          promo_ends_at?: string | null
-          promo_starts_at?: string | null
-          retailer_id?: string | null
-          short_description: string
-          slug: string
-          sort_order?: number
-          thumbs_down?: number
-          thumbs_up?: number
-          title: string
-          updated_at?: string
-          view_count?: number
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url: string;
+          badge_text?: string | null;
+          category_id: string;
+          click_count?: number;
+          created_at?: string;
+          full_description: string;
+          gallery_images?: string[];
+          id?: string;
+          is_editors_pick?: boolean;
+          is_featured?: boolean;
+          is_published?: boolean;
+          is_trending?: boolean;
+          merchant_name?: string;
+          original_price_display?: string | null;
+          price_display: string;
+          primary_image_url: string;
+          promo_ends_at?: string | null;
+          promo_starts_at?: string | null;
+          retailer_id?: string | null;
+          short_description: string;
+          slug: string;
+          sort_order?: number;
+          thumbs_down?: number;
+          thumbs_up?: number;
+          title: string;
+          updated_at?: string;
+          view_count?: number;
+        };
         Update: {
-          affiliate_url?: string
-          badge_text?: string | null
-          category_id?: string
-          click_count?: number
-          created_at?: string
-          full_description?: string
-          gallery_images?: string[]
-          id?: string
-          is_editors_pick?: boolean
-          is_featured?: boolean
-          is_published?: boolean
-          is_trending?: boolean
-          merchant_name?: string
-          original_price_display?: string | null
-          price_display?: string
-          primary_image_url?: string
-          promo_ends_at?: string | null
-          promo_starts_at?: string | null
-          retailer_id?: string | null
-          short_description?: string
-          slug?: string
-          sort_order?: number
-          thumbs_down?: number
-          thumbs_up?: number
-          title?: string
-          updated_at?: string
-          view_count?: number
-        }
+          affiliate_program_id?: string | null;
+          affiliate_url?: string;
+          badge_text?: string | null;
+          category_id?: string;
+          click_count?: number;
+          created_at?: string;
+          full_description?: string;
+          gallery_images?: string[];
+          id?: string;
+          is_editors_pick?: boolean;
+          is_featured?: boolean;
+          is_published?: boolean;
+          is_trending?: boolean;
+          merchant_name?: string;
+          original_price_display?: string | null;
+          price_display?: string;
+          primary_image_url?: string;
+          promo_ends_at?: string | null;
+          promo_starts_at?: string | null;
+          retailer_id?: string | null;
+          short_description?: string;
+          slug?: string;
+          sort_order?: number;
+          thumbs_down?: number;
+          thumbs_up?: number;
+          title?: string;
+          updated_at?: string;
+          view_count?: number;
+        };
         Relationships: [
           {
-            foreignKeyName: "products_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
+            foreignKeyName: "products_affiliate_program_retailer_fkey";
+            columns: ["affiliate_program_id", "retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "affiliate_programs";
+            referencedColumns: ["id", "retailer_id"];
           },
           {
-            foreignKeyName: "products_retailer_id_fkey"
-            columns: ["retailer_id"]
-            isOneToOne: false
-            referencedRelation: "retailers"
-            referencedColumns: ["id"]
+            foreignKeyName: "products_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
           },
-        ]
-      }
+          {
+            foreignKeyName: "products_retailer_id_fkey";
+            columns: ["retailer_id"];
+            isOneToOne: false;
+            referencedRelation: "retailers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       retailers: {
         Row: {
           affiliate_program: string
@@ -695,6 +1484,153 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_affiliate_conversions: {
+        Args: {
+          p_admin: string;
+          p_program: string;
+          p_rows: Json;
+          p_source: string;
+        };
+        Returns: number;
+      };
+      get_affiliate_click_totals: {
+        Args: { p_group: string; p_since: string; p_until: string };
+        Returns: {
+          clicks: number;
+          group_id: string;
+        }[];
+      };
+      get_photo_discussion_counts: {
+        Args: { p_submissions: string[] };
+        Returns: {
+          comment_count: number;
+          submission_id: string;
+        }[];
+      };
+      write_photo_comment: {
+        Args: {
+          p_body: string;
+          p_member: string;
+          p_parent?: string;
+          p_photo: string;
+        };
+        Returns: string;
+      };
+      resolve_photo_report: {
+        Args: { p_action: string; p_moderator: string; p_report: string };
+        Returns: boolean;
+      };
+      report_photo_content: {
+        Args: {
+          p_comment?: string;
+          p_member: string;
+          p_photo: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
+      publish_photo_terms: {
+        Args: { p_admin: string; p_body: string };
+        Returns: number;
+      };
+      change_photo_comment: {
+        Args: { p_body?: string; p_comment: string; p_member: string };
+        Returns: boolean;
+      };
+      set_photo_like: {
+        Args: { p_id: string; p_liked: boolean; p_member: string };
+        Returns: number;
+      };
+      review_photo_submission: {
+        Args: {
+          p_action: string;
+          p_id: string;
+          p_reason: string;
+          p_reviewer: string;
+        };
+        Returns: boolean;
+      };
+      register_photo_submission: {
+        Args: {
+          p_caption: string;
+          p_category: string | null;
+          p_id: string;
+          p_member: string;
+          p_policy: number;
+        };
+        Returns: string;
+      };
+      record_product_offer_click: {
+        Args: { p_offer: string; p_referrer?: string; p_slug: string; p_source_tag?: string }
+        Returns: {
+          affiliate_url: string
+        }[]
+      }
+      affiliate_click_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          alternate_clicks: number
+          clicks: number
+          retailer_id: string
+        }[]
+      }
+      community_leaderboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          points: number
+          username: string
+        }[]
+      }
+      community_activity_rollup: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activity_id: string
+          choice: number
+          display_name: string
+          response: string
+          votes: number
+        }[]
+      }
+      review_community_entry: {
+        Args: { p_approve: boolean; p_entry: string; p_reviewer: string }
+        Returns: boolean
+      }
+      enter_community_activity: {
+        Args: {
+          p_activity: string
+          p_choice?: number
+          p_member: string
+          p_response?: string
+        }
+        Returns: string
+      }
+      create_community_activity: {
+        Args: {
+          p_closes_at?: string
+          p_correct_option?: number
+          p_kind: string
+          p_options: string[]
+          p_prompt: string
+          p_title: string
+        }
+        Returns: string
+      }
+      get_recorded_product_engagement: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          comments: number
+          downvotes: number
+          product_id: string
+          saves: number
+          upvotes: number
+          views: number
+        }[]
+      }
+      record_article_view: {
+        Args: { p_article_id: string; p_visitor_hash: string }
+        Returns: number
+      }
       can_moderate_community: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -710,6 +1646,30 @@ export type Database = {
       delete_member_comment: {
         Args: { comment_id: string }
         Returns: undefined
+      }
+      cast_guest_storefront_vote: {
+        Args: {
+          p_network_key?: string
+          p_product_id: string
+          p_vote_type: string
+          p_voter_key: string
+        }
+        Returns: {
+          thumbs_down: number
+          thumbs_up: number
+          user_vote: string
+        }[]
+      }
+      get_recent_product_engagement: {
+        Args: { p_days: number }
+        Returns: {
+          comments: number
+          downvotes: number
+          product_id: string
+          saves: number
+          upvotes: number
+          views: number
+        }[]
       }
       cast_member_product_vote: {
         Args: { p_product_id: string; p_vote_type: string }

@@ -1,0 +1,172 @@
+import { z } from "zod";
+import { socialMetadataSchema } from "./social-metadata";
+
+const color = z.string().regex(/^#[a-f0-9]{6}$/i);
+export const articlePalettes = {
+  Stone: "#19181e",
+  Purple: "#4e2379",
+  Blue: "#213881",
+  Pink: "#f8a8ce",
+  White: "#fffdf8",
+};
+const image = z
+  .string()
+  .trim()
+  .max(1200)
+  .refine((value) => {
+    if (!value) return true;
+    const url = URL.parse(value);
+    return url?.protocol === "https:" && !url.username && !url.password;
+  }, "Use an HTTPS image URL.");
+
+export const articleAppearance = z.object({
+  stripBackground: color.optional(),
+  stripText: color.optional(),
+  eyeColor: color.optional(),
+  showFlame: z.boolean().optional(),
+  contentsVisible: z.boolean().optional(),
+  contentsBackground: color.optional(),
+  contentsBorder: color.optional(),
+  contentsText: color.optional(),
+  contentsAccent: color.optional(),
+  sticker: z.enum(["", "trending", "fire", "heart"]).optional(),
+  stickerSide: z.enum(["left", "right"]).optional(),
+  stickerSize: z.number().int().min(24).max(96).optional(),
+  badgeColor: color.optional(),
+  badgeTextColor: color.optional(),
+  badgeStyle: z.enum(["angled", "raised", "ribbon"]).optional(),
+  badgeSide: z.enum(["left", "right"]).optional(),
+  badgeVisible: z.boolean().optional(),
+  cardLayout: z.enum(["image", "overlay", "horizontal"]).optional(),
+  social: socialMetadataSchema.optional(),
+});
+const block = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("paragraph"), text: z.string().trim().min(1).max(6000) }),
+  z.object({ kind: z.literal("heading"), text: z.string().trim().min(1).max(140) }),
+  z.object({ kind: z.literal("image"), url: image.min(1), alt: z.string().max(180) }),
+  z.object({
+    kind: z.literal("product"),
+    slug: z.string().regex(/^[a-z0-9-]{1,160}$/),
+    text: z.string().trim().min(1).max(140),
+  }),
+  z.object({
+    kind: z.literal("quote"),
+    text: z.string().trim().min(1).max(1600),
+    attribution: z.string().max(140),
+    style: z.enum(["minimal", "raised"]),
+    background: color.optional(),
+    border: color.optional(),
+    foreground: color.optional(),
+    accent: color.optional(),
+  }),
+]);
+export const articleSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(1).max(160),
+  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,139}$/),
+  excerpt: z.string().trim().max(600),
+  topic: z.string().trim().max(60),
+  image_url: image,
+  image_alt: z.string().max(180),
+  author_name: z.string().trim().min(1).max(80),
+  author_avatar_url: image,
+  blocks: z.array(block).max(100),
+  appearance: articleAppearance,
+  published_at: z.iso.datetime({ offset: true }).nullable(),
+});
+export type ArticleInput = z.infer<typeof articleSchema>;
+export type Article = ArticleInput & {
+  id: string;
+  first_published_at: string | null;
+  view_count: number;
+};
+export type ArticleBlock = z.infer<typeof block>;
+export const blankAppearance = {
+  showFlame: true,
+  contentsVisible: true,
+  sticker: "",
+  stickerSide: "right",
+  badgeStyle: "angled",
+  badgeSide: "left",
+  badgeVisible: true,
+  cardLayout: "image",
+} satisfies z.infer<typeof articleAppearance>;
+export type Appearance = z.infer<typeof articleAppearance> & {
+  [Key in keyof typeof blankAppearance]: NonNullable<z.infer<typeof articleAppearance>[Key]>;
+};
+
+export const articleGlobalSchema = z.object({
+  defaults: articleAppearance.default({}),
+  rotation: z.array(color).max(8).default([]),
+});
+export type ArticleGlobal = z.infer<typeof articleGlobalSchema>;
+
+export function readArticleGlobals(value: unknown): ArticleGlobal {
+  return articleGlobalSchema.safeParse(value).data ?? { defaults: {}, rotation: [] };
+}
+
+export function readingTime(blocks: readonly ArticleBlock[]) {
+  const words = blocks.flatMap((item) =>
+    "text" in item ? (item.text.match(/\S+/g) ?? []) : [],
+  ).length;
+  return Math.max(1, Math.ceil(words / 225));
+}
+
+export function headings(blocks: readonly ArticleBlock[]) {
+  return blocks.flatMap((item, index) =>
+    item.kind === "heading" ? [{ text: item.text, id: `section-${index + 1}` }] : [],
+  );
+}
+
+function luminance(hex: string) {
+  const values = hex
+    .slice(1)
+    .match(/../g)
+    ?.map((channel) => {
+      const value = parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    }) ?? [0, 0, 0];
+  return (values[0] ?? 0) * 0.2126 + (values[1] ?? 0) * 0.7152 + (values[2] ?? 0) * 0.0722;
+}
+
+export function readableColor(background: string, preferred?: string) {
+  const bg = luminance(background);
+  if (preferred) {
+    const candidate = luminance(preferred);
+    if ((Math.max(bg, candidate) + 0.05) / (Math.min(bg, candidate) + 0.05) >= 4.5)
+      return preferred;
+  }
+  return bg > 0.179 ? "#000000" : "#ffffff";
+}
+
+export function applyAppearance(
+  article: Pick<ArticleInput, "slug" | "appearance">,
+  global: ArticleGlobal,
+): Appearance {
+  const slot = Array.from(article.slug).reduce(
+    (value, letter) => (value * 33 + letter.charCodeAt(0)) >>> 0,
+    0,
+  );
+  const rotated = global.rotation.length
+    ? global.rotation[slot % global.rotation.length]
+    : undefined;
+  return {
+    ...blankAppearance,
+    ...Object.fromEntries(
+      Object.entries(global.defaults).filter(([, value]) => value !== undefined),
+    ),
+    ...Object.fromEntries(
+      Object.entries(article.appearance).filter(([, value]) => value !== undefined),
+    ),
+    stripBackground:
+      article.appearance.stripBackground ??
+      rotated ??
+      global.defaults.stripBackground ??
+      articlePalettes.Stone,
+    contentsBackground:
+      article.appearance.contentsBackground ??
+      rotated ??
+      global.defaults.contentsBackground ??
+      articlePalettes.Stone,
+  };
+}

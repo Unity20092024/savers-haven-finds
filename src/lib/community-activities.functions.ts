@@ -1,0 +1,169 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const kind = z.enum(["poll", "quiz", "challenge", "discussion"]);
+const activityInput = z.object({
+  kind,
+  title: z.string().trim().min(3).max(100),
+  prompt: z.string().trim().min(4).max(1200),
+  options: z.array(z.string().trim().min(1).max(120)).max(6),
+  correct: z.number().int().min(1).max(6).optional(),
+  closesAt: z.iso.datetime().optional(),
+});
+const entryInput = z.object({
+  activityId: z.uuid(),
+  choice: z.number().int().min(1).max(6).optional(),
+  response: z.string().trim().min(3).max(1000).optional(),
+});
+const getAdmin = async () =>
+  (await import("@/integrations/supabase/client.server")).getSupabaseAdmin();
+
+export const loadCommunityActivities = createServerFn({ method: "GET" }).handler(async () => {
+  const db = await getAdmin();
+  const { data: activities, error } = await db
+    .from("community_activities")
+    .select("*")
+    .eq("published", true)
+    .order("created_at", { ascending: false })
+    .limit(24);
+  if (error?.code === "PGRST205" || error?.code === "42P01")
+    return { available: false as const, activities: [], rollup: [], leaderboard: [] };
+  if (error) throw new Error("Could not load community activities.");
+  const [rollup, leaderboard] = await Promise.all([
+    activities.length
+      ? db
+          .rpc("community_activity_rollup")
+          .in(
+            "activity_id",
+            activities.map((a) => a.id),
+          )
+          .limit(240)
+      : { data: [], error: null },
+    db.rpc("community_leaderboard"),
+  ]);
+  if (rollup.error || leaderboard.error)
+    throw new Error("Could not load community activity results.");
+  return {
+    available: true as const,
+    activities,
+    rollup: rollup.data ?? [],
+    leaderboard: leaderboard.data ?? [],
+  };
+});
+
+export const enterCommunityActivity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => entryInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const db = await getAdmin();
+    const { data: status, error } = await db.rpc("enter_community_activity", {
+      p_activity: data.activityId,
+      p_member: context.userId,
+      ...(data.choice === undefined ? {} : { p_choice: data.choice }),
+      ...(data.response === undefined ? {} : { p_response: data.response }),
+    });
+    if (error)
+      throw new Error(
+        error.code === "P0001" ? error.message : "Could not record your participation.",
+      );
+    return status;
+  });
+
+export const loadCommunityStaff = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [staff, admin] = await Promise.all([
+      context.supabase.rpc("can_moderate_community"),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    if (!staff.data && !admin.data) return { authorized: false as const };
+    const db = await getAdmin();
+    const [activities, pending] = await Promise.all([
+      db
+        .from("community_activities")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      db
+        .from("community_entries")
+        .select("id,activity_id,response,created_at")
+        .eq("status", "pending")
+        .order("created_at")
+        .limit(50),
+    ]);
+    if (activities.error || pending.error) throw new Error("Community review is unavailable.");
+    return {
+      authorized: true as const,
+      admin: !!admin.data,
+      activities: activities.data,
+      pending: pending.data,
+    };
+  });
+
+export const createCommunityActivity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => activityInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const role = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!role.data) throw new Error("Administrator access required.");
+    if (
+      (data.kind === "poll" || data.kind === "quiz") !== data.options.length >= 2 ||
+      ((data.kind === "challenge" || data.kind === "discussion") && data.options.length !== 0)
+    )
+      throw new Error("Choose two to six options for a poll or quiz.");
+    const db = await getAdmin();
+    const result = await db.rpc("create_community_activity", {
+      p_kind: data.kind,
+      p_title: data.title,
+      p_prompt: data.prompt,
+      p_options: data.options,
+      ...(data.kind === "quiz" && data.correct !== undefined
+        ? { p_correct_option: data.correct }
+        : {}),
+      ...(data.closesAt ? { p_closes_at: data.closesAt } : {}),
+    });
+    if (result.error)
+      throw new Error(
+        result.error.code === "P0001" ? result.error.message : "Could not create the draft.",
+      );
+    return result.data;
+  });
+
+export const setCommunityPublished = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), published: z.boolean() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const role = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!role.data) throw new Error("Administrator access required.");
+    const db = await getAdmin();
+    const result = await db
+      .from("community_activities")
+      .update({ published: data.published })
+      .eq("id", data.id)
+      .select("id")
+      .single();
+    if (result.error) throw new Error("Could not change publication.");
+  });
+
+export const reviewCommunityEntry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), approve: z.boolean() }).parse(input))
+  .handler(async ({ context, data }) => {
+    const role = await context.supabase.rpc("can_moderate_community");
+    if (!role.data) throw new Error("Moderator access required.");
+    const db = await getAdmin();
+    const result = await db.rpc("review_community_entry", {
+      p_entry: data.id,
+      p_reviewer: context.userId,
+      p_approve: data.approve,
+    });
+    if (result.error || !result.data)
+      throw new Error("The response is unavailable or belongs to your account.");
+  });

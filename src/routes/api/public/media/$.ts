@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isActiveAd } from "@/lib/homepage-editorial";
 import { readDesign } from "@/lib/editorial";
 
 const SAFE_PATH_RE = /^products\/[a-zA-Z0-9._/-]+$/;
@@ -26,7 +27,12 @@ export const Route = createFileRoute("/api/public/media/$")({
           const used =
             Object.values(design.sections).some(
               (section) => section?.visible && section.artUrl === reference,
-            ) || Object.values(design.categories).some((category) => category.image === reference);
+            ) ||
+            Object.values(design.categories).some((category) => category.image === reference) ||
+            design.aboutTeam?.some((member) => member.name && member.image === reference) ||
+            design.ads?.some(
+              (ad) => ad.image === reference && isActiveAd(ad, new Date().toISOString()),
+            );
           if (!used) return new Response("Not found", { status: 404 });
         } else {
           const { data: references, error: lookupError } = await Promise.all([

@@ -8,6 +8,17 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { next?: string } => {
+    const next = search["next"];
+    return typeof next === "string" &&
+      (next === "/community" ||
+        next === "/show-yo-stuff?post=true" ||
+        /^\/show-yo-stuff\?photo=[0-9a-f-]{36}$/.test(next) ||
+        /^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next) ||
+        /^\/articles\/[a-z0-9][a-z0-9-]{0,139}$/.test(next))
+      ? { next }
+      : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign In — SAVERS HAVEN" },
@@ -30,6 +41,8 @@ async function signedInDestination(userId: string) {
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
+  const returnUrl = next ? `/auth?next=${encodeURIComponent(next)}` : "/auth";
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,12 +55,15 @@ function AuthPage() {
     void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
       const to = await signedInDestination(data.user.id);
-      if (mounted) void navigate({ to });
+      if (mounted) {
+        if (next) window.location.assign(next);
+        else void navigate({ to });
+      }
     });
     return () => {
       mounted = false;
     };
-  }, [navigate]);
+  }, [navigate, next]);
 
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
@@ -65,18 +81,23 @@ function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin + "/auth" },
+          options: { emailRedirectTo: window.location.origin + returnUrl },
         });
         if (error) throw error;
-        if (data.session) void navigate({ to: "/account" });
-        else toast.success("Check your inbox for a confirmation link.");
+        if (data.session) {
+          if (next) window.location.assign(next);
+          else void navigate({ to: "/account" });
+        } else toast.success("Check your inbox for a confirmation link.");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) throw error;
-        if (data.user) void navigate({ to: await signedInDestination(data.user.id) });
+        if (data.user) {
+          if (next) window.location.assign(next);
+          else void navigate({ to: await signedInDestination(data.user.id) });
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Authentication failed";
@@ -90,7 +111,7 @@ function AuthPage() {
     setErrorMsg(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth" },
+      options: { redirectTo: window.location.origin + returnUrl },
     });
     if (error) setErrorMsg(error.message);
   }

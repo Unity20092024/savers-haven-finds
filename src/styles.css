@@ -494,3 +494,167 @@
     flex: 0 0 48%;
   }
 }
+
+.editorial-card-row .editorial-media,
+.editorial-card-spotlight .editorial-media {
+  flex: 0 0 var(--editorial-media-width, min(33%, 10.5rem));
+}
+.editorial-card-spotlight .editorial-media {
+  --editorial-media-width: 42%;
+}
+.editorial-card-row .editorial-media .editorial-image,
+.editorial-card-spotlight .editorial-media .editorial-image {
+  width: 100%;
+}
+.editorial-color-red .editorial-card.editorial-card-circle,
+.hot-section .editorial-card.editorial-card-circle {
+  background: transparent;
+  color: white;
+  border: 0;
+  box-shadow: none;
+}
+.editorial-shape-circle {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  border: 3px solid color-mix(in srgb, white 68%, orange);
+}
+.editorial-card-circle .editorial-media {
+  margin: 0 auto;
+  width: min(100%, 12rem);
+}
+.editorial-color-red .editorial-card-circle:focus-within,
+.hot-section .editorial-card-circle:focus-within {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.editorial-card-circle button:hover {
+  color: var(--ink);
+}
+.editorial-color-red {
+  background: oklch(0.515 0.219 27);
+  color: white;
+}
+.image-sticker {
+  position: absolute;
+  inset-block-start: 5%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(3.5rem, 8vw, 6rem);
+  aspect-ratio: 1;
+  border: 2px solid #fff3e0;
+  border-radius: 50%;
+  color: white;
+  background: radial-gradient(circle at 28% 20%, #ff9094, #e11b43 42%, #851532 85%);
+  box-shadow:
+    inset 0 -4px 7px #53122188,
+    0 3px 0 #150815,
+    0 5px 12px #0004;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.image-sticker-left {
+  inset-inline-start: 4%;
+}
+.image-sticker-right {
+  inset-inline-end: 4%;
+}
+.image-sticker-fire {
+  color: #fff09c;
+  background: radial-gradient(circle at 28% 24%, #ffcc75, #fb6624 42%, #a92423 88%);
+}
+.image-sticker-heart {
+  background: radial-gradient(circle at 26% 22%, #ffb8de, #d91b81 45%, #87124b 86%);
+}
+.editorial-card-compact-sticker .image-sticker {
+  width: clamp(2rem, 5vw, 3.25rem);
+}
+.editorial-topic {
+  position: absolute;
+  inset-inline-start: 5%;
+  inset-block-end: 8%;
+  max-width: 85%;
+  padding: 0.22rem 0.55rem;
+  color: var(--ink);
+  background: var(--brand-lime);
+  border: 1px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+  font: 700 clamp(0.6rem, 1.35vw, 0.85rem)/1.15 var(--font-mono);
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 64rem) {
+  [data-custom-columns] {
+    grid-template-columns: repeat(var(--editorial-columns), minmax(0, 1fr));
+  }
+}
+.editorial-card[data-card-size="small"] h3 {
+  font-size: 0.9rem;
+}
+.editorial-card[data-card-size="medium"] h3 {
+  font-size: clamp(0.95rem, 1.8vw, 1.25rem);
+}
+.editorial-card[data-card-size="large"] h3 {
+  font-size: clamp(1.1rem, 3vw, 2.15rem);
+}
+
+.article-raised {
+  border: 6px solid;
+  border-top-color: color-mix(in srgb, currentColor 35%, transparent);
+  border-left-color: color-mix(in srgb, currentColor 20%, transparent);
+  box-shadow: 4px 5px 0 #19181e;
+}
+.article-topic {
+  z-index: 2;
+}
+.article-topic-right {
+  inset-inline-start: auto;
+  inset-inline-end: 5%;
+}
+.article-topic[data-badge-style="raised"] {
+  transform: none;
+  border-width: 2px;
+}
+.article-topic[data-badge-style="ribbon"] {
+  transform: none;
+  border-left-width: 5px;
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+
+.editorial-topic[data-badge-style="raised"] {
+  transform: none;
+  border-width: 2px;
+}
+.editorial-topic[data-badge-style="ribbon"] {
+  transform: none;
+  border-left-width: 5px;
+  border-radius: 0 0.3rem 0.3rem 0;
+}
+.image-sticker-bolt,
+.image-sticker-wow {
+  background: radial-gradient(circle at 28% 20%, #ffc787, #ff8c13 42%, #8d3315 85%);
+  color: #231309;
+}
+.image-sticker-gift,
+.image-sticker-laugh,
+.image-sticker-clap {
+  background: radial-gradient(circle at 28% 20%, #8ef5ff, #117cb7 45%, #144773 85%);
+}
+
+.editorial-card-lead .image-sticker,
+.editorial-card-spotlight .image-sticker {
+  width: clamp(4rem, 10vw, 8rem);
+  border-width: 3px;
+  box-shadow:
+    inset 0 -6px 11px #53122188,
+    0 5px 0 #150815,
+    0 8px 16px #0005;
+}
+.sticker-thumbnail .image-sticker {
+  position: relative;
+  inset: auto;
+  width: 2.45rem;
+  transform: none;
+}

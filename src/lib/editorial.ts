@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { adPlacementSchema, homeArticleSectionSchema } from "./homepage-editorial";
+import { cardAppearanceSchema, cardStickers } from "./card-appearance";
+import { defaultRanking, rankingSchema, scoreEngagement, type RankingSettings } from "./engagement";
 import {
   HOMEPAGE_SECTION_KEYS,
   type HomepageSectionItem,
@@ -21,6 +24,7 @@ export const editorialLayouts = [
 export const imageShapes = [
   "rectangle",
   "square",
+  "circle",
   "rounded",
   "parallelogram",
   "trapezoid",
@@ -62,6 +66,20 @@ const image = z
     "Use an HTTPS image URL or an uploaded image.",
   );
 
+export const homepageDesignKeys = [...HOMEPAGE_SECTION_KEYS, "hot"] as const;
+export type HomepageDesignKey = (typeof homepageDesignKeys)[number];
+export const hotHomepageSection = {
+  id: "hot",
+  section_key: "hot",
+  title: "What's Hot",
+  subtitle: "",
+  is_visible: true,
+  sort_order: 35,
+} as const;
+export const buyLabelSchema = z.string().trim().min(1).max(28);
+export const defaultBuyLabel = "BUY HERE";
+export const sectionColors = [...marqueeColors, "red"] as const;
+
 const target = z.string().trim().max(1000).refine(isAnnouncementDestination);
 const sectionSchema = z.object({
   title: z.string().trim().min(1).max(80),
@@ -74,7 +92,7 @@ const sectionSchema = z.object({
   spacing: z.enum(sectionSpacings).default("standard"),
   alignment: z.enum(["left", "center", "right"]),
   accent: z.enum(accentColors),
-  background: z.enum(marqueeColors),
+  background: z.enum(sectionColors),
   visible: z.boolean(),
   order: z.number().int().min(0).max(100),
   layout: z.enum(editorialLayouts),
@@ -82,16 +100,41 @@ const sectionSchema = z.object({
   ratio: z.enum(imageRatios),
   limit: z.number().int().min(1).max(24),
   seeAll: target,
-  source: z.enum([...HOMEPAGE_SECTION_KEYS, "all"]),
+  source: z.enum([...homepageDesignKeys, "all"]),
   ordering: z.enum(["automatic", "manual"]),
   featured: z.array(z.uuid()).max(24),
   art: z.enum(artOptions).or(z.literal("")),
   artUrl: image,
   artPosition: z.enum(["left", "right"]),
   artSize: z.number().int().min(24).max(100),
+  cornerSticker: z.enum(cardStickers).default(""),
+  topicBadges: z.boolean().default(false),
+  foreground: z.enum(["auto", "ink", "paper"]).default("auto"),
+  cardSize: z.enum(["auto", "small", "medium", "large"]).default("auto"),
+  columns: z.number().int().min(2).max(6).optional(),
+  cornerSize: z.number().int().min(24).max(96).optional(),
 });
 export const homepageDesignSchema = z.object({
-  sections: z.partialRecord(z.enum(HOMEPAGE_SECTION_KEYS), sectionSchema),
+  sections: z.partialRecord(z.enum(homepageDesignKeys), sectionSchema),
+  articleSections: z.array(homeArticleSectionSchema).max(12).optional(),
+  ads: z.array(adPlacementSchema).max(20).optional(),
+  ranking: rankingSchema.optional(),
+  buyLabel: buyLabelSchema.optional(),
+  productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
+  productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  communityPhotos: z
+    .object({
+      visible: z.boolean(),
+      order: z.number().int().min(0).max(100),
+      limit: z.number().int().min(2).max(8),
+      color: z.enum(["yellow", "pink", "cyan"]),
+    })
+    .optional(),
+  aboutTeam: z
+    .array(z.object({ name: z.string().trim().max(80), role: z.string().trim().max(100), image }))
+    .max(3)
+    .optional(),
   contactEmail: z.email().or(z.literal("")).default(""),
   categories: z.record(
     z.uuid(),
@@ -104,7 +147,12 @@ export const homepageDesignSchema = z.object({
 export type HomepageDesign = z.infer<typeof homepageDesignSchema>;
 export type SectionDesign = z.infer<typeof sectionSchema>;
 
+export function productBuyLabel(design: HomepageDesign, productId: string) {
+  return design.productBuyLabels?.[productId] ?? design.buyLabel ?? defaultBuyLabel;
+}
+
 const defaults = {
+  hot: ["What's Hot", "HOT", "compact", "orange", "/hot", 4, 35, "circle", "open"],
   featured: [
     "Featured Discoveries",
     "DISCOVER",
@@ -117,7 +165,7 @@ const defaults = {
     "open",
   ],
   trending: [
-    "Hot Finds",
+    "Trending Right Now",
     "TRENDING",
     "horizontal",
     "lime",
@@ -174,21 +222,23 @@ const defaults = {
   ],
 } as const;
 
-export function sectionDefaults(section: HomepageSectionItem): SectionDesign {
+export function sectionDefaults(
+  section: HomepageSectionItem | typeof hotHomepageSection,
+): SectionDesign {
   const [title, word, layout, accent, seeAll, limit, order, shape, headingStyle] =
     defaults[section.section_key];
   return {
     title,
     subtitle: "",
     word,
-    wordColor: accent,
+    wordColor: section.section_key === "hot" ? "paper" : accent,
     opacity: 32,
     headingStyle,
     border: "fine",
     spacing: "standard",
     alignment: "left",
     accent,
-    background: "paper",
+    background: section.section_key === "hot" ? "red" : "paper",
     visible: section.section_key !== "todays_deals" || section.is_visible,
     order,
     layout,
@@ -199,10 +249,15 @@ export function sectionDefaults(section: HomepageSectionItem): SectionDesign {
     source: section.section_key === "most_popular" ? "all" : section.section_key,
     ordering: "automatic",
     featured: [],
-    art: "",
+    art: section.section_key === "hot" ? "fire" : "",
     artUrl: "",
     artPosition: "right",
     artSize: 56,
+    cornerSticker:
+      section.section_key === "hot" ? "fire" : section.section_key === "trending" ? "trending" : "",
+    topicBadges: section.section_key === "featured",
+    foreground: "auto",
+    cardSize: "auto",
   };
 }
 
@@ -211,11 +266,44 @@ export function readDesign(value: unknown): HomepageDesign {
   return result.success ? result.data : { sections: {}, categories: {}, contactEmail: "" };
 }
 
-export function designProducts(design: SectionDesign, products: ProductItem[]) {
+export function rankProducts(
+  products: ProductItem[],
+  kind: "hot" | "trending",
+  settings = defaultRanking,
+) {
+  return products
+    .filter((item) => item.is_published && !settings.excluded.includes(item.id))
+    .flatMap((item) => {
+      const score = item.recent_engagement
+        ? scoreEngagement(item.recent_engagement, settings, kind)
+        : 0;
+      return score > 0 ? [{ item, score }] : [];
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.item.sort_order - b.item.sort_order ||
+        a.item.id.localeCompare(b.item.id),
+    )
+    .map(({ item }) => item);
+}
+
+export function designProducts(
+  design: SectionDesign,
+  products: ProductItem[],
+  ranking?: RankingSettings,
+) {
   const published = products.filter((product) => product.is_published);
-  if (design.ordering === "manual") {
-    const byId = new Map(published.map((product) => [product.id, product]));
-    return [...new Set(design.featured)].flatMap((id) => byId.get(id) ?? []).slice(0, design.limit);
+  const byId = new Map(published.map((product) => [product.id, product]));
+  const pinned = [...new Set(design.featured)].flatMap((id) => byId.get(id) ?? []);
+  if (design.ordering === "manual") return pinned.slice(0, design.limit);
+  if (design.source === "trending" || design.source === "hot") {
+    const ranked = rankProducts(
+      published.filter(({ id }) => !design.featured.includes(id)),
+      design.source,
+      ranking,
+    );
+    return [...pinned, ...ranked].slice(0, design.limit);
   }
   return (
     design.source === "all" || design.source === "category_blocks"
@@ -230,11 +318,16 @@ export function planHomepage(
   products: ProductItem[],
 ) {
   const published = products.filter((product) => product.is_published);
-  const ordered = HOMEPAGE_SECTION_KEYS.flatMap((key) => {
-    const row = sections.find((section) => section.section_key === key);
-    const design = saved.sections[key] ?? (row ? sectionDefaults(row) : undefined);
-    return design?.visible ? [{ key, design }] : [];
-  }).sort((a, b) => a.design.order - b.design.order);
+  const ordered = homepageDesignKeys
+    .flatMap((key) => {
+      const row =
+        key === "hot"
+          ? hotHomepageSection
+          : sections.find((section) => section.section_key === key);
+      const design = saved.sections[key] ?? (row ? sectionDefaults(row) : undefined);
+      return design?.visible ? [{ key, design }] : [];
+    })
+    .sort((a, b) => a.design.order - b.design.order);
 
   // Reserve explicitly selected products for manual sections before filling automatic ones.
   const manualItems = new Map<(typeof ordered)[number]["key"], ProductItem[]>();
@@ -244,21 +337,44 @@ export function planHomepage(
     const items = designProducts(
       design,
       published.filter(({ id }) => !used.has(id)),
+      saved.ranking,
     );
     manualItems.set(key, items);
     for (const { id } of items) used.add(id);
   }
 
-  return ordered.map(({ key, design }) => {
-    if (design.layout === "categories") return { key, design, items: [] };
-    const manual = manualItems.get(key);
-    if (manual) return { key, design, items: manual };
-
+  const rankedItems = new Map<HomepageDesignKey, ProductItem[]>();
+  for (const { key, design } of [...ordered].sort(
+    (a, b) => Number(b.key === "hot") - Number(a.key === "hot"),
+  )) {
+    if (
+      design.ordering !== "automatic" ||
+      !["trending", "hot"].includes(design.source) ||
+      design.layout === "categories"
+    )
+      continue;
     const items = designProducts(
       design,
       published.filter(({ id }) => !used.has(id)),
+      saved.ranking,
     );
+    rankedItems.set(key, items);
     for (const { id } of items) used.add(id);
-    return { key, design, items };
-  });
+  }
+
+  return ordered
+    .map(({ key, design }) => {
+      if (design.layout === "categories") return { key, design, items: [] };
+      const manual = manualItems.get(key) ?? rankedItems.get(key);
+      if (manual) return { key, design, items: manual };
+
+      const items = designProducts(
+        design,
+        published.filter(({ id }) => !used.has(id)),
+        saved.ranking,
+      );
+      for (const { id } of items) used.add(id);
+      return { key, design, items };
+    })
+    .filter(({ key, items }) => key !== "hot" || items.length > 0);
 }

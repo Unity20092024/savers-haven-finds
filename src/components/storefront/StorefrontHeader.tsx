@@ -14,6 +14,8 @@ const navigation = [
   ["/trending", "Trending"],
   ["/today", "Today's Deals"],
   ["/featured", "Featured"],
+  ["/articles", "Articles"],
+  ["/community", "Community"],
 ] as const;
 
 export function StorefrontHeader() {
@@ -129,11 +131,6 @@ export function StorefrontHeader() {
                     Community moderation
                   </Link>
                 )}
-                {account.admin && (
-                  <Link to="/admin" className="block font-bold underline">
-                    Admin dashboard
-                  </Link>
-                )}
                 <button
                   type="button"
                   className="font-bold underline"
@@ -184,6 +181,7 @@ export function StorefrontHeader() {
 export function StorefrontFooter() {
   const links = [
     ["/about", "About"],
+    ["/show-yo-stuff", "Show Yo Stuff"],
     ["/contact", "Contact"],
     ["/privacy", "Privacy"],
     ["/terms", "Terms"],
@@ -197,7 +195,7 @@ export function StorefrontFooter() {
         </Link>
         <p className="max-w-xl text-sm">
           We may earn a commission when you purchase through a partner link, at no additional cost
-          to you.
+          to you. As an Amazon Associate I earn from qualifying purchases.
         </p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
           {links.map(([href, title]) => (
