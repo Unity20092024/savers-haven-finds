@@ -228,15 +228,18 @@ export function DiscoveryCard({
           </button>
         )}
         {(lead || spotlight || shape === "circle") && (
-          <a
-            href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            className="ml-auto inline-flex min-h-9 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
-          >
-            {buyLabel}
-            <ArrowUpRight size={14} aria-hidden />
-          </a>
+          <div className="ml-auto">
+            <p className="text-xs">Paid link</p>
+            <a
+              href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="ml-auto inline-flex min-h-9 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+            >
+              {buyLabel}
+              <ArrowUpRight size={14} aria-hidden />
+            </a>
+          </div>
         )}
       </div>
       {discussion && (

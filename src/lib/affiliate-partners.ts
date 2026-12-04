@@ -24,7 +24,7 @@ const common = {
   notes: z.string().trim().max(4000),
   is_active: z.boolean(),
 };
-export const networkInput = z.object(common);
+export const networkInput = z.object({ ...common, website_url: secureDashboard.optional() });
 export const programInput = z.object({
   ...common,
   retailer_id: z.uuid(),

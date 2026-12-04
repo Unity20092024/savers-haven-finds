@@ -105,6 +105,16 @@ export function AffiliatePartnersPanel({
                       {item.approval_source && (
                         <small className="block">{item.approval_source}</small>
                       )}
+                      {item.website_url && (
+                        <a
+                          href={item.website_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-sm underline"
+                        >
+                          Official website
+                        </a>
+                      )}
                     </span>
                     <Button type="button" variant="outline" onClick={() => setNetwork(item)}>
                       Edit {item.name}
@@ -296,6 +306,7 @@ function NetworkForm({
       ? {
           ...original,
           dashboard_url: original.dashboard_url ?? "",
+          website_url: original.website_url ?? "",
           approval: partnerApprovals.find((value) => value === original.approval) ?? "unknown",
         }
       : defaults,
@@ -310,6 +321,16 @@ function NetworkForm({
       }}
     >
       <PartnerFields value={value} update={setValue} />
+      <label>
+        Official website
+        <input
+          className={field}
+          type="url"
+          maxLength={2000}
+          value={value.website_url ?? ""}
+          onChange={(event) => setValue({ ...value, website_url: event.target.value })}
+        />
+      </label>
     </PartnerForm>
   );
 }

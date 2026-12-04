@@ -1,0 +1,12 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(6);
+select is((select count(*) from public.affiliate_networks where lower(btrim(name)) in ('amazon associates','rakuten advertising','impact.com','lasso','shopmy')),5::bigint,'Exactly five named platform records exist');
+select is((select count(*) from public.affiliate_networks where website_url in ('https://affiliate-program.amazon.com/','https://rakutenadvertising.com/','https://impact.com/','https://getlasso.co/','https://shopmy.us/')),5::bigint,'All five official websites are recorded');
+select is((select approval from public.affiliate_networks where name='ShopMy'),'approved','ShopMy creator acceptance is recorded');
+select is((select count(*) from public.affiliate_programs p join public.affiliate_networks n on n.id=p.network_id where n.name='ShopMy'),0::bigint,'Creator acceptance creates no advertiser approval');
+select throws_ok($$insert into public.affiliate_networks(name) values(' shopmy ')$$,'23505',null,'A duplicate ShopMy row is rejected regardless of capitalization or whitespace');
+select ok(not has_table_privilege('anon','public.affiliate_networks','select'),'Affiliate platform configuration stays private to authorized roles');
+select * from finish();
+rollback;

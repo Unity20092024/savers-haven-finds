@@ -31,6 +31,7 @@ const pages = {
     title: "Affiliate Disclosure",
     word: "DISCLOSURE",
     paragraphs: [
+      "As an Amazon Associate I earn from qualifying purchases.",
       "Savers Haven may earn a commission when you buy through a retailer link at no additional cost to you. Buy buttons and links to partner retailers can be affiliate links.",
       "Price and availability are set by the retailer. Confirm current details on the retailer’s website.",
     ],

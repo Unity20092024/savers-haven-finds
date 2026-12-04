@@ -140,6 +140,7 @@ export type Database = {
           is_active: boolean;
           name: string;
           notes: string;
+          website_url: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -151,6 +152,7 @@ export type Database = {
           is_active?: boolean;
           name: string;
           notes?: string;
+          website_url?: string | null;
         };
         Update: {
           approval?: string;
@@ -161,6 +163,7 @@ export type Database = {
           is_active?: boolean;
           name?: string;
           notes?: string;
+          website_url?: string | null;
         };
         Relationships: [];
       };

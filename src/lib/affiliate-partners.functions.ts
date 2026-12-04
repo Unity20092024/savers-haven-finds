@@ -26,8 +26,12 @@ export const saveAffiliateNetwork = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input) => networkInput.parse(input))
   .handler(async ({ context, data }) => {
-    const { id, ...fields } = data;
-    const row = { ...fields, dashboard_url: data.dashboard_url || null };
+    const { id, website_url, ...fields } = data;
+    const row = {
+      ...fields,
+      dashboard_url: data.dashboard_url || null,
+      ...(website_url !== undefined ? { website_url: website_url || null } : {}),
+    };
     const table = context.supabase.from("affiliate_networks");
     const result = await (id ? table.update(row).eq("id", id) : table.insert(row))
       .select("id")

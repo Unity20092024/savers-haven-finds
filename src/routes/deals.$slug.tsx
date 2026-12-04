@@ -152,6 +152,7 @@ function DealContent() {
           </p>
           <p className="font-bold">{product.short_description}</p>
           <p className="whitespace-pre-line">{product.full_description}</p>
+          <p className="text-sm">We may earn a commission if you buy through these links.</p>
           <a
             href={getOutboundAffiliateHref(product.slug, "product-page")}
             target="_blank"

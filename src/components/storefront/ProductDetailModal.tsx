@@ -107,6 +107,7 @@ export function ProductDetailModal({
               >
                 View full product page
               </Link>
+              <p className="text-sm">We may earn a commission if you buy through this link.</p>
               <Button asChild variant="brutalPink" size="lg" className="w-full text-base">
                 <a
                   href={"/go/" + encodeURIComponent(product.slug)}
