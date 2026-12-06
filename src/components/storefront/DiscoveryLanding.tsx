@@ -219,11 +219,10 @@ export function DiscoveryIntro({
                 href={href}
                 data-color={color}
                 data-promotion={id}
-                aria-label={title}
               >
                 <img src={imageSrc(image, art)} alt="" loading="lazy" width="450" height="450" />
                 {subtitle && (
-                  <span className="landing-note">
+                  <span className="landing-note" aria-hidden="true">
                     {subtitle} <MoveDownRight aria-hidden />
                   </span>
                 )}
