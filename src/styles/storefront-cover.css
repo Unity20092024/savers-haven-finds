@@ -675,6 +675,10 @@ a:hover .landing-action {
 }
 .landing-page .hot-section {
   background: #ff2525;
+  color: var(--cover-black);
+}
+.landing-page .hot-section .editorial-card.editorial-card-circle {
+  color: var(--cover-black);
 }
 
 @media (max-width: 1120px) {

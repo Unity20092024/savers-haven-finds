@@ -181,7 +181,7 @@ export function DiscoveryCard({
             {product.price_display}
           </span>
           {(lead || spotlight || shape === "circle") && (
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink/80">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
               {product.merchant_name && (
                 <span className="wrap-anywhere">{product.merchant_name}</span>
               )}

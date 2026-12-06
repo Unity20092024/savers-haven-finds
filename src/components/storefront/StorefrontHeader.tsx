@@ -93,8 +93,8 @@ export function StorefrontHeader() {
       />
       <header className="storefront-header">
         <div className="storefront-header-inner">
-          <Link to="/" className="storefront-wordmark" aria-label="Savers Haven home">
-            <span>Savers</span>
+          <Link to="/" className="storefront-wordmark">
+            <span>Savers</span>{" "}
             <span>
               Haven{" "}
               <span className="storefront-smile" aria-hidden="true">
