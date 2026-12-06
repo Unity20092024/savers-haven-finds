@@ -151,6 +151,111 @@ export const defaultDiscoveryCollections = {
   },
 } as const;
 
+export const editorialPromotionKeys = [
+  "unpicky",
+  "under-25",
+  "just-dropped",
+  "trending",
+  "gift-intro",
+  "lighting",
+  "kitchen",
+  "gifts",
+] as const;
+export type EditorialPromotionKey = (typeof editorialPromotionKeys)[number];
+
+const editorialPromotionSchema = z.object({
+  title: z.string().trim().min(1).max(52),
+  subtitle: z.string().trim().max(92),
+  color: z.enum(accentColors),
+  href: target.min(1),
+  image,
+  visible: z.boolean(),
+  order: z.number().int().min(0).max(100),
+});
+export type EditorialPromotion = z.infer<typeof editorialPromotionSchema>;
+
+export const defaultEditorialPromotions = {
+  unpicky: {
+    title: "For the unpicky.",
+    subtitle: "Cool gifts for every kind of weirdo.",
+    color: "pink",
+    href: "/categories",
+    art: "duck",
+    action: "Explore",
+    order: 10,
+  },
+  "under-25": {
+    title: "Under $25.",
+    subtitle: "Big personality. Small price tag.",
+    color: "cyan",
+    href: "/search?max=25&sort=price-asc",
+    art: "cat",
+    action: "Shop now",
+    order: 20,
+  },
+  "just-dropped": {
+    title: "Just dropped.",
+    subtitle: "New finds. Same great taste.",
+    color: "lime",
+    href: "/search?sort=newest",
+    art: "crate",
+    action: "See what’s new",
+    order: 30,
+  },
+  trending: {
+    title: "Trending finds.",
+    subtitle: "See what everyone’s talking about.",
+    color: "cyan",
+    href: "/trending",
+    art: "trending-glasses",
+    action: "Explore now",
+    order: 40,
+  },
+  "gift-intro": {
+    title: "Gifts worth talking about.",
+    subtitle: "Unique finds. Real people. Brighter days.",
+    color: "yellow",
+    href: "/featured",
+    art: "",
+    action: "Explore the finds",
+    order: 10,
+  },
+  lighting: {
+    title: "Light it up",
+    subtitle: "Bright ideas live here",
+    color: "cyan",
+    href: "/search?q=light",
+    art: "wavy-lamp",
+    action: "",
+    order: 20,
+  },
+  kitchen: {
+    title: "Kitchen finds",
+    subtitle: "Small appliances, big joy",
+    color: "orange",
+    href: "/categories",
+    art: "waffle",
+    action: "",
+    order: 30,
+  },
+  gifts: {
+    title: "Discover gifts",
+    subtitle: "Carry more good things",
+    color: "pink",
+    href: "/featured",
+    art: "tote",
+    action: "",
+    order: 40,
+  },
+} as const satisfies Record<
+  EditorialPromotionKey,
+  Omit<EditorialPromotion, "image" | "visible"> & { art: string; action: string }
+>;
+
+export function getEditorialPromotion(id: EditorialPromotionKey, saved?: EditorialPromotion) {
+  return { image: "", visible: true, ...defaultEditorialPromotions[id], ...saved };
+}
+
 const discoveryCollectionSchema = z.object({
   title: z.string().trim().min(1).max(44),
   subtitle: z.string().trim().max(70),
@@ -168,6 +273,9 @@ export const homepageDesignSchema = z.object({
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
   productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  editorialPromotions: z
+    .partialRecord(z.enum(editorialPromotionKeys), editorialPromotionSchema)
+    .optional(),
   discoveryCollections: z
     .partialRecord(z.enum(discoveryCollectionKeys), discoveryCollectionSchema)
     .optional(),
@@ -219,11 +327,11 @@ const defaults = {
     "lime",
     "/trending",
     3,
-    10,
+    25,
     "parallelogram",
     "rule",
   ],
-  most_popular: ["More Finds", "EXPLORE", "compact", "pink", "/deals", 2, 20, "trapezoid", "open"],
+  most_popular: ["More Finds", "EXPLORE", "compact", "pink", "/deals", 2, 10, "trapezoid", "open"],
   category_blocks: [
     "Shop by Category",
     "BROWSE",
@@ -231,7 +339,7 @@ const defaults = {
     "cyan",
     "/categories",
     4,
-    30,
+    20,
     "rectangle",
     "label",
   ],

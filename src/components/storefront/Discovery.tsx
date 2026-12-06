@@ -180,17 +180,17 @@ export function DiscoveryCard({
           <span className="editorial-price font-mono text-sm font-bold">
             {product.price_display}
           </span>
-          {(lead || spotlight || shape === "circle") && (
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
-              {product.merchant_name && (
-                <span className="wrap-anywhere">{product.merchant_name}</span>
-              )}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
+            {product.merchant_name && (
+              <span className="wrap-anywhere">{product.merchant_name}</span>
+            )}
+            {(lead || spotlight || shape === "circle") && (
               <span className="inline-flex items-center gap-1">
                 <Eye size={14} aria-hidden /> {product.view_count}
                 <span className="sr-only">views</span>
               </span>
-            </span>
-          )}
+            )}
+          </span>
         </div>
       </Link>
       {voting && <div className="px-2.5 pt-1 sm:px-4">{voting}</div>}
@@ -245,7 +245,7 @@ export function DiscoveryCard({
               href={getOutboundAffiliateHref(product.slug, "editorial-card")}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="ml-auto inline-flex min-h-9 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+              className="ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
             >
               {buyLabel}
               <ArrowUpRight size={14} aria-hidden />

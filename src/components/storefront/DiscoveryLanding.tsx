@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   ArrowUpLeft,
-  Flame,
   Gift,
   Heart,
   House,
@@ -9,18 +8,13 @@ import {
   MoveUpRight,
   Zap,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { DiscoveryCard } from "./Discovery";
 import {
   defaultDiscoveryCollections,
-  hotHomepageSection,
-  productBuyLabel,
-  sectionDefaults,
+  editorialPromotionKeys,
+  getEditorialPromotion,
   type HomepageDesign,
 } from "@/lib/editorial";
 import { resolveProductImage } from "@/lib/product-images";
-import type { ProductItem } from "@/lib/deals-logic";
 
 const artwork = "/images/redesign";
 
@@ -96,57 +90,6 @@ export function DiscoveryHero() {
   );
 }
 
-const discovery = [
-  {
-    title: "For the unpicky.",
-    color: "pink",
-    art: "duck",
-    description: "Cool gifts for every kind of weirdo.",
-    action: "Explore",
-    href: "/categories",
-  },
-  {
-    title: "Under $25.",
-    color: "cyan",
-    art: "cat",
-    description: "Big personality. Small price tag.",
-    action: "Shop now",
-    href: "/search?max=25&sort=price-asc",
-  },
-  {
-    title: "Just dropped.",
-    color: "lime",
-    art: "crate",
-    description: "New finds. Same great taste.",
-    action: "See what’s new",
-    href: "/search?sort=newest",
-  },
-];
-
-const giftPanels = [
-  {
-    image: "wavy-lamp",
-    color: "cyan",
-    label: "Bright ideas live here",
-    tag: "Light it up",
-    href: "/search?q=light",
-  },
-  {
-    image: "waffle",
-    color: "orange",
-    label: "Small appliances, big joy",
-    tag: "Kitchen finds",
-    href: "/categories",
-  },
-  {
-    image: "tote",
-    color: "pink",
-    label: "Carry more good things",
-    tag: "Discover gifts",
-    href: "/featured",
-  },
-];
-
 const collectionIcons = {
   "for-them": Gift,
   "under-25": Zap,
@@ -198,104 +141,100 @@ export function DiscoveryCollections({
 }
 
 export function DiscoveryIntro({
-  featured,
-  onOpenDetail,
   homeHref,
   collections,
-  design,
-  voting,
+  promotions,
 }: {
-  featured?: ProductItem | undefined;
   collections: HomepageDesign["discoveryCollections"];
-  design: HomepageDesign;
-  voting?: ReactNode;
-  onOpenDetail: (item: ProductItem) => void;
+  promotions: HomepageDesign["editorialPromotions"];
   homeHref?: string | undefined;
 }) {
+  const tiles = editorialPromotionKeys.map((id) => ({
+    id,
+    ...getEditorialPromotion(id, promotions?.[id]),
+  }));
+  const quick = tiles
+    .slice(0, 4)
+    .filter(({ visible }) => visible)
+    .sort((a, b) => a.order - b.order);
+  const gifts = tiles
+    .slice(4)
+    .filter(({ visible }) => visible)
+    .sort((a, b) => a.order - b.order);
+  const imageSrc = (image: string, art: string) =>
+    image ? resolveProductImage(image) : artwork + "/" + art + ".webp";
   return (
     <div className="landing-discovery" id="discover-finds">
-      <div className="landing-quick-grid">
-        {discovery.map(({ title, color, art, description, action, href }) => (
-          <a key={title} href={href} className="landing-promo" data-color={color}>
-            <img
-              src={artwork + "/" + art + ".webp"}
-              alt=""
-              loading="lazy"
-              width="450"
-              height="450"
-            />
-            <h2>{title}</h2>
-            <p>{description}</p>
-            <span className="landing-action">
-              {action} <ArrowRight aria-hidden />
-            </span>
-          </a>
-        ))}
-        {featured && (
-          <div className="landing-quick-product">
+      {quick.length > 0 && (
+        <div className="landing-quick-grid">
+          {quick.map(({ id, title, color, art, image, subtitle, action, href }) => (
             <a
-              className="landing-feature-tag"
-              href={featured.is_trending ? "/trending" : "/featured"}
+              key={id}
+              href={href}
+              className="landing-promo"
+              data-color={color}
+              data-promotion={id}
             >
-              <Flame size={15} aria-hidden /> {featured.is_trending ? "Trending" : "Featured"}
+              <img src={imageSrc(image, art)} alt="" loading="lazy" width="450" height="450" />
+              <h2>{title}</h2>
+              {subtitle && <p>{subtitle}</p>}
+              <span className="landing-action">
+                {action} <ArrowRight aria-hidden />
+              </span>
             </a>
-            <DiscoveryCard
-              product={featured}
-              appearance={{
-                ...design.categoryAppearance?.[featured.category_id],
-                ...design.productAppearance?.[featured.id],
-              }}
-              voting={voting}
-              buyLabel={productBuyLabel(design, featured.id)}
-              lead
-              design={{
-                ...sectionDefaults(hotHomepageSection),
-                layout: "horizontal",
-                shape: "rectangle",
-                ratio: "1:1",
-                cornerSticker: "",
-              }}
-              onOpenDetail={onOpenDetail}
-            />
-          </div>
-        )}
-      </div>
-
-      <section aria-labelledby="gift-discovery-title" className="landing-gift-grid">
-        <div className="landing-gift-title">
-          <h2 id="gift-discovery-title">Gifts worth talking about.</h2>
-          <p>Unique finds. Real people. Brighter days.</p>
-          <Link className="landing-action" to="/featured">
-            Explore the finds <ArrowRight aria-hidden />
-          </Link>
-          <Smile className="landing-gift-smile" />
-          <span className="landing-gift-spark" aria-hidden="true">
-            Discover
-            <br />
-            something
-            <br />
-            good
-          </span>
+          ))}
         </div>
-        {giftPanels.map(({ image, color, label, tag, href }) => (
-          <a className="landing-gift-panel" key={image} href={href} data-color={color}>
-            <img
-              src={artwork + "/" + image + ".webp"}
-              alt=""
-              loading="lazy"
-              width="450"
-              height="450"
-            />
-            <span className="landing-note">
-              {label} <MoveDownRight aria-hidden />
-            </span>
-            <strong>
-              {tag} <MoveUpRight size={15} aria-hidden />
-            </strong>
-          </a>
-        ))}
-      </section>
-
+      )}
+      {gifts.length > 0 && (
+        <section aria-label="Gift discovery" className="landing-gift-grid">
+          {gifts.map(({ id, title, color, art, image, subtitle, action, href }) =>
+            id === "gift-intro" ? (
+              <div key={id} className="landing-gift-title" data-color={color}>
+                {image && (
+                  <img
+                    className="landing-gift-intro-art"
+                    src={resolveProductImage(image)}
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+                <h2>{title}</h2>
+                {subtitle && <p>{subtitle}</p>}
+                <a className="landing-action" href={href}>
+                  {action} <ArrowRight aria-hidden />
+                </a>
+                <Smile className="landing-gift-smile" />
+                <span className="landing-gift-spark" aria-hidden="true">
+                  Discover
+                  <br />
+                  something
+                  <br />
+                  good
+                </span>
+              </div>
+            ) : (
+              <a
+                className="landing-gift-panel"
+                key={id}
+                href={href}
+                data-color={color}
+                data-promotion={id}
+                aria-label={title}
+              >
+                <img src={imageSrc(image, art)} alt="" loading="lazy" width="450" height="450" />
+                {subtitle && (
+                  <span className="landing-note">
+                    {subtitle} <MoveDownRight aria-hidden />
+                  </span>
+                )}
+                <strong>
+                  <span>{title}</span> <MoveUpRight aria-hidden />
+                </strong>
+              </a>
+            ),
+          )}
+        </section>
+      )}
       <DiscoveryCollections config={collections} homeHref={homeHref} />
     </div>
   );

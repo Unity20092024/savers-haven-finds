@@ -43,7 +43,7 @@ export function newArticleSection(id: string): HomeArticleSection {
     topic: "",
     featured: [],
     limit: 4,
-    order: 15,
+    order: 65,
     visible: true,
     badges: true,
     stickers: true,

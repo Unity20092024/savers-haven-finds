@@ -17,6 +17,10 @@ import { type CategoryItem, type HomepageSectionItem, type ProductItem } from "@
 import {
   accentColors,
   defaultDiscoveryCollections,
+  editorialPromotionKeys,
+  getEditorialPromotion,
+  type EditorialPromotion,
+  type EditorialPromotionKey,
   artOptions,
   borderIntensities,
   headingStyles,
@@ -61,6 +65,20 @@ export function HomepageDesignPanel({
   categories: CategoryItem[];
 }) {
   const [value, setValue] = useState(initial);
+  const [promotionKey, setPromotionKey] = useState<EditorialPromotionKey>("unpicky");
+  const promotion = getEditorialPromotion(promotionKey, value.editorialPromotions?.[promotionKey]);
+  function updatePromotion(patch: Partial<EditorialPromotion>) {
+    setValue((previous) => ({
+      ...previous,
+      editorialPromotions: {
+        ...previous.editorialPromotions,
+        [promotionKey]: {
+          ...getEditorialPromotion(promotionKey, previous.editorialPromotions?.[promotionKey]),
+          ...patch,
+        },
+      },
+    }));
+  }
   const community = value.communityPhotos ?? { visible: true, order: 40, limit: 4, color: "cyan" };
   const setCommunity = (patch: Partial<typeof community>) =>
     setValue((old) => ({ ...old, communityPhotos: { ...community, ...patch } }));
@@ -800,6 +818,115 @@ export function HomepageDesignPanel({
             );
           })}
         </div>
+        <fieldset className="min-w-0 space-y-3 border-t border-ink/30 pt-4">
+          <legend className="font-display">Homepage promotions</legend>
+          <label className="block max-w-md">
+            Promotional tile
+            <select
+              className={field}
+              value={promotionKey}
+              onChange={(event) => setPromotionKey(event.target.value as EditorialPromotionKey)}
+            >
+              {editorialPromotionKeys.map((id) => (
+                <option key={id} value={id}>
+                  {getEditorialPromotion(id).title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Promotion title
+              <input
+                className={field}
+                maxLength={52}
+                value={promotion.title}
+                onChange={(event) => updatePromotion({ title: event.target.value })}
+              />
+            </label>
+            <label>
+              Promotion description
+              <input
+                className={field}
+                maxLength={92}
+                value={promotion.subtitle}
+                onChange={(event) => updatePromotion({ subtitle: event.target.value })}
+              />
+            </label>
+            <label>
+              Promotion destination
+              <input
+                className={field}
+                value={promotion.href}
+                onChange={(event) => updatePromotion({ href: event.target.value })}
+              />
+            </label>
+            <label>
+              Promotion background
+              <select
+                className={field}
+                value={promotion.color}
+                onChange={(event) =>
+                  updatePromotion({ color: event.target.value as EditorialPromotion["color"] })
+                }
+              >
+                {accentColors.map((color) => (
+                  <option key={color} value={color}>
+                    {color}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Promotion image URL
+              <input
+                className={field}
+                value={promotion.image}
+                placeholder="Use the original artwork"
+                onChange={(event) => updatePromotion({ image: event.target.value })}
+              />
+            </label>
+            <label>
+              Upload promotion image
+              <input
+                className={field}
+                type="file"
+                accept={Object.keys(imageTypes).join(",")}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void upload(file, (image) => updatePromotion({ image }));
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            <label>
+              Order within its group
+              <input
+                className={field}
+                type="number"
+                min={0}
+                max={100}
+                value={promotion.order}
+                onChange={(event) => updatePromotion({ order: Number(event.target.value) })}
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={promotion.visible}
+                onChange={(event) => updatePromotion({ visible: event.target.checked })}
+              />
+              Show promotion
+            </label>
+          </div>
+          {promotion.image && (
+            <img
+              src={previewImages[promotion.image] ?? resolveProductImage(promotion.image)}
+              alt="Promotional image preview"
+              className="max-h-28 max-w-full object-contain"
+            />
+          )}
+        </fieldset>
         <fieldset className="min-w-0 space-y-3 border-t border-ink/30 pt-4">
           <legend className="font-display">Gift collection navigation</legend>
           <div className="landing-discovery">

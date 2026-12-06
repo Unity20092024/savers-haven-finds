@@ -23,7 +23,6 @@ const extraNavigation = [
   ["/articles", "Articles"],
   ["/community", "Community"],
   ["/show-yo-stuff", "Show Yo Stuff"],
-  ["/about", "About Us"],
 ] as const;
 
 export function StorefrontHeader() {
@@ -186,16 +185,18 @@ export function StorefrontHeader() {
             hidden={!menuOpen}
             className="storefront-menu"
           >
-            {[...primaryNavigation, ...extraNavigation].map(([href, title]) => (
-              <a
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                className="storefront-menu-link"
-              >
-                {title}
-              </a>
-            ))}
+            {[["/about", "About Us"], ...primaryNavigation, ...extraNavigation].map(
+              ([href, title]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className="storefront-menu-link"
+                >
+                  {title}
+                </a>
+              ),
+            )}
             <a className="storefront-menu-link" href={submitHref}>
               Submit a find
             </a>

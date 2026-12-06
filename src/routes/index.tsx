@@ -75,10 +75,6 @@ function Index() {
   const sections = planHomepage(data.homepageSections, design, data.products);
   const homeCategory = data.categories.find(({ slug }) => slug.includes("home"));
   const usedProducts = new Set(sections.flatMap(({ items }) => items.map(({ id }) => id)));
-  const introductoryProduct =
-    data.products.find((product) => product.is_trending) ??
-    data.products.find((product) => product.is_featured) ??
-    data.products[0];
   const categoryArt = data.products.filter(({ id }) => !usedProducts.has(id));
   const castVote = useServerFn(castVoteFn);
   const fetchVoterVotes = useServerFn(getVoterVotesFn);
@@ -170,7 +166,7 @@ function Index() {
   const usedArticles = new Set<string>();
   const communityPhotos = design.communityPhotos ?? {
     visible: true,
-    order: 40,
+    order: 70,
     limit: 4,
     color: "cyan",
   };
@@ -196,21 +192,7 @@ function Index() {
         <div className="landing-shell">
           <DiscoveryHero />
           <DiscoveryIntro
-            featured={introductoryProduct}
-            design={design}
-            voting={
-              introductoryProduct && (
-                <VoteStrip
-                  compact
-                  thumbsUp={introductoryProduct.thumbs_up}
-                  thumbsDown={introductoryProduct.thumbs_down}
-                  userVote={userVotes[introductoryProduct.id] ?? null}
-                  isPending={!!pendingProductId}
-                  onVote={(direction) => void handleVote(introductoryProduct.id, direction)}
-                />
-              )
-            }
-            onOpenDetail={(product) => setSelectedProductId(product.id)}
+            promotions={design.editorialPromotions}
             collections={design.discoveryCollections}
             homeHref={homeCategory ? `/categories/${homeCategory.slug}` : undefined}
           />

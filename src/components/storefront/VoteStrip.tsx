@@ -40,7 +40,7 @@ export function VoteStrip({
         }}
         className={cn(
           "flex items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
-          compact ? "min-h-10 min-w-12 gap-1.5 px-2 py-1" : "flex-col py-2 px-3",
+          compact ? "min-h-11 min-w-11 gap-1 px-1.5 py-1" : "flex-col py-2 px-3",
           winner === "up"
             ? "bg-brand-lime text-ink brutal-shadow-sm"
             : "bg-paper text-ink hover:bg-brand-lime/50",
@@ -48,7 +48,14 @@ export function VoteStrip({
         )}
       >
         <span className="sr-only">Thumbs up, </span>
-        <span className="font-mono text-base font-bold leading-none tabular-nums">{thumbsUp}</span>
+        <span
+          className={cn(
+            "font-mono font-bold leading-none tabular-nums",
+            compact ? "text-sm" : "text-base",
+          )}
+        >
+          {thumbsUp}
+        </span>
         <span className="sr-only"> votes</span>
         <span
           className={cn(
@@ -72,7 +79,7 @@ export function VoteStrip({
         }}
         className={cn(
           "flex items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
-          compact ? "min-h-10 min-w-12 gap-1.5 px-2 py-1" : "flex-col py-2 px-3",
+          compact ? "min-h-11 min-w-11 gap-1 px-1.5 py-1" : "flex-col py-2 px-3",
           winner === "down"
             ? "bg-brand-pink text-ink brutal-shadow-sm"
             : "bg-paper text-ink hover:bg-brand-pink/35",
@@ -80,7 +87,12 @@ export function VoteStrip({
         )}
       >
         <span className="sr-only">Thumbs down, </span>
-        <span className="font-mono text-base font-bold leading-none tabular-nums">
+        <span
+          className={cn(
+            "font-mono font-bold leading-none tabular-nums",
+            compact ? "text-sm" : "text-base",
+          )}
+        >
           {thumbsDown}
         </span>
         <span className="sr-only"> votes</span>

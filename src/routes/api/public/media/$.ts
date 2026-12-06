@@ -29,6 +29,12 @@ export const Route = createFileRoute("/api/public/media/$")({
               (section) => section?.visible && section.artUrl === reference,
             ) ||
             Object.values(design.categories).some((category) => category.image === reference) ||
+            Object.values(design.discoveryCollections ?? {}).some(
+              (tile) => tile?.image === reference,
+            ) ||
+            Object.values(design.editorialPromotions ?? {}).some(
+              (tile) => tile?.visible && tile.image === reference,
+            ) ||
             design.aboutTeam?.some((member) => member.name && member.image === reference) ||
             design.ads?.some(
               (ad) => ad.image === reference && isActiveAd(ad, new Date().toISOString()),
