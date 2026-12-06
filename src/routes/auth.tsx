@@ -12,6 +12,9 @@ export const Route = createFileRoute("/auth")({
     const next = search["next"];
     return typeof next === "string" &&
       (next === "/community" ||
+        next === "/admin" ||
+        next === "/account#submit-a-deal" ||
+        next === "/account#saved-finds" ||
         next === "/show-yo-stuff?post=true" ||
         /^\/show-yo-stuff\?photo=[0-9a-f-]{36}$/.test(next) ||
         /^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next) ||

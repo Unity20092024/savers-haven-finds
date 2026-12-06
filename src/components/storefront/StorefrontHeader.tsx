@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Menu, Search, UserRound } from "lucide-react";
+import { ArrowUpRight, Bookmark, Menu, Search, UserRound } from "lucide-react";
 import { AnnouncementMarquee } from "./AnnouncementMarquee";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { publicSettings } from "@/lib/storefront-settings";
 import { readMarquee } from "@/lib/marquee";
 
-const navigation = [
+const primaryNavigation = [
+  ["/deals", "Discover"],
+  ["/featured", "Gifts"],
+  ["/today", "Deals"],
+  ["/articles", "Guides"],
+] as const;
+
+const extraNavigation = [
   ["/deals", "All finds"],
   ["/categories", "Categories"],
   ["/trending", "Trending"],
@@ -16,6 +22,8 @@ const navigation = [
   ["/featured", "Featured"],
   ["/articles", "Articles"],
   ["/community", "Community"],
+  ["/show-yo-stuff", "Show Yo Stuff"],
+  ["/about", "About Us"],
 ] as const;
 
 export function StorefrontHeader() {
@@ -74,55 +82,67 @@ export function StorefrontHeader() {
     };
   }, []);
 
+  const submitHref = account ? "/account#submit-a-deal" : "/auth?next=%2Faccount%23submit-a-deal";
+  const savedHref = account ? "/account#saved-finds" : "/auth?next=%2Faccount%23saved-finds";
+
   return (
-    <>
+    <div className="storefront-masthead">
       <AnnouncementMarquee
         settings={readMarquee(data?.settings["announcement_marquee"])}
         initialTime={data?.fetchedAt ?? 0}
       />
-      <header className="sticky top-0 z-40 border-b-4 border-ink bg-paper text-ink">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
-          <Link
-            to="/"
-            className="mr-auto inline-flex items-center gap-1 bg-brand-yellow px-2 py-1 font-display text-sm uppercase tracking-tight brutal-border brutal-shadow-sm sm:px-3 sm:text-xl"
-          >
-            <img src="/favicon.svg" width={24} height={24} alt="" />
-            Savers Haven
+      <header className="storefront-header">
+        <div className="storefront-header-inner">
+          <Link to="/" className="storefront-wordmark" aria-label="Savers Haven home">
+            <span>Savers</span>
+            <span>
+              Haven{" "}
+              <span className="storefront-smile" aria-hidden="true">
+                ☺
+              </span>
+            </span>
           </Link>
-          <nav aria-label="Main navigation" className="hidden gap-4 lg:flex">
-            {navigation.map(([href, title]) => (
-              <a key={href} href={href} className="font-display text-xs uppercase hover:underline">
+          <span className="storefront-tagline" aria-hidden="true">
+            Gifts for a more interesting world.
+          </span>
+          <nav aria-label="Main navigation" className="storefront-primary-nav">
+            {primaryNavigation.map(([href, title]) => (
+              <Link key={href} to={href} activeProps={{ className: "active" }}>
                 {title}
-              </a>
+              </Link>
             ))}
           </nav>
-          <form
-            action="/search"
-            role="search"
-            className="order-last flex w-full min-w-0 brutal-border sm:order-0 sm:w-44 xl:w-52"
-          >
+          <form action="/search" role="search" className="storefront-search">
+            <button type="submit" aria-label="Search">
+              <Search size={20} aria-hidden />
+            </button>
             <input
               type="search"
               name="q"
               aria-label="Search finds"
-              placeholder="Search finds"
-              className="w-full min-w-0 px-2 py-1.5 text-sm"
+              placeholder="Search for odd gifts, cool stuff…"
             />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="grid min-w-10 place-items-center border-l-2 border-ink bg-brand-cyan"
-            >
-              <Search size={16} aria-hidden />
-            </button>
           </form>
+          <a className="storefront-submit" href={submitHref}>
+            Submit a find <ArrowUpRight size={17} aria-hidden />
+          </a>
+          <a
+            className="storefront-icon-button storefront-saved"
+            href={savedHref}
+            aria-label="Saved finds"
+          >
+            <Bookmark size={21} aria-hidden />
+          </a>
           {account ? (
             <details className="relative">
-              <summary className="flex cursor-pointer list-none items-center gap-1 bg-ink px-2 py-2 text-xs font-bold text-paper brutal-border">
-                <UserRound size={16} aria-hidden /> Account
+              <summary
+                className="storefront-icon-button cursor-pointer list-none"
+                aria-label="Account"
+              >
+                <UserRound size={21} aria-hidden />
               </summary>
-              <div className="absolute right-0 top-full z-10 mt-2 min-w-44 max-w-64 space-y-3 bg-paper p-3 brutal-border brutal-shadow">
-                {account.email && <p className="break-all text-sm">{account.email}</p>}
+              <div className="absolute right-0 top-full z-10 mt-2 min-w-44 max-w-64 space-y-3 bg-paper p-3 text-ink brutal-border brutal-shadow">
+                {account.email && <p className="break-all text-sm text-ink">{account.email}</p>}
                 <Link to="/account" className="block font-bold underline">
                   My account
                 </Link>
@@ -141,17 +161,22 @@ export function StorefrontHeader() {
               </div>
             </details>
           ) : (
-            <Button asChild variant="brutalBlack" size="sm">
-              <Link to="/auth">Sign In / Join Free</Link>
-            </Button>
+            <Link
+              to="/auth"
+              className="storefront-icon-button"
+              aria-label="Sign In / Join Free"
+              title="Sign In / Join Free"
+            >
+              <UserRound size={21} aria-hidden />
+            </Link>
           )}
           <button
             type="button"
             aria-expanded={menuOpen}
             aria-controls="storefront-mobile-navigation"
-            aria-label="Browse finds"
+            aria-label="Browse finds and site navigation"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="grid size-10 place-items-center bg-brand-cyan brutal-border lg:hidden"
+            className="storefront-icon-button storefront-menu-toggle"
           >
             <Menu size={20} aria-hidden />
           </button>
@@ -159,22 +184,28 @@ export function StorefrontHeader() {
             id="storefront-mobile-navigation"
             aria-label="Mobile main navigation"
             hidden={!menuOpen}
-            className="order-last w-full space-y-1 border-t-2 border-ink pt-2 lg:hidden"
+            className="storefront-menu"
           >
-            {navigation.map(([href, title]) => (
+            {[...primaryNavigation, ...extraNavigation].map(([href, title]) => (
               <a
                 key={href}
                 href={href}
                 onClick={() => setMenuOpen(false)}
-                className="block px-2 py-2 font-bold uppercase hover:bg-brand-yellow"
+                className="storefront-menu-link"
               >
                 {title}
               </a>
             ))}
+            <a className="storefront-menu-link" href={submitHref}>
+              Submit a find
+            </a>
+            <a className="storefront-menu-link" href={savedHref}>
+              Saved finds
+            </a>
           </nav>
         </div>
       </header>
-    </>
+    </div>
   );
 }
 

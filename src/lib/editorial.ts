@@ -114,6 +114,51 @@ const sectionSchema = z.object({
   columns: z.number().int().min(2).max(6).optional(),
   cornerSize: z.number().int().min(24).max(96).optional(),
 });
+export const discoveryCollectionKeys = [
+  "for-them",
+  "under-25",
+  "home-finds",
+  "just-because",
+] as const;
+export const defaultDiscoveryCollections = {
+  "for-them": {
+    title: "For them.",
+    subtitle: "People you love.",
+    color: "cyan",
+    href: "/featured",
+    image: "",
+  },
+  "under-25": {
+    title: "Under $25.",
+    subtitle: "Small price. Big excitement.",
+    color: "orange",
+    href: "/search?max=25&sort=price-asc",
+    image: "",
+  },
+  "home-finds": {
+    title: "Home finds.",
+    subtitle: "Make it yours.",
+    color: "lime",
+    href: "/categories",
+    image: "",
+  },
+  "just-because": {
+    title: "Just because.",
+    subtitle: "No occasion needed.",
+    color: "pink",
+    href: "/deals",
+    image: "",
+  },
+} as const;
+
+const discoveryCollectionSchema = z.object({
+  title: z.string().trim().min(1).max(44),
+  subtitle: z.string().trim().max(70),
+  color: z.enum(accentColors),
+  href: target.min(1),
+  image,
+});
+
 export const homepageDesignSchema = z.object({
   sections: z.partialRecord(z.enum(homepageDesignKeys), sectionSchema),
   articleSections: z.array(homeArticleSectionSchema).max(12).optional(),
@@ -123,6 +168,9 @@ export const homepageDesignSchema = z.object({
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
   productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  discoveryCollections: z
+    .partialRecord(z.enum(discoveryCollectionKeys), discoveryCollectionSchema)
+    .optional(),
   communityPhotos: z
     .object({
       visible: z.boolean(),

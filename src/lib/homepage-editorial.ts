@@ -35,9 +35,9 @@ export function newArticleSection(id: string): HomeArticleSection {
   return {
     id,
     heading: "What's the Tea?",
-    background: "#101216",
+    background: "#080808",
     foreground: "#fffdf8",
-    headingColor: "#ff3e46",
+    headingColor: "#ff329e",
     layout: "mixed",
     source: "latest",
     topic: "",

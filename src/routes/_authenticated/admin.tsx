@@ -198,7 +198,7 @@ function AdminDashboard() {
       <header className="border-b-4 border-ink bg-ink text-paper">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="bg-brand-yellow px-3 py-1 font-display text-xl uppercase text-ink brutal-border">
+            <span className="bg-brand-yellow px-3 py-1 font-display text-[clamp(.95rem,4.5vw,1.25rem)] uppercase text-ink brutal-border">
               SAVERS HAVEN // ADMIN
             </span>
             <span className="hidden font-mono text-xs text-brand-lime sm:inline">{data.email}</span>
@@ -230,10 +230,13 @@ function AdminDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6">
+      <main className="admin-dashboard mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-3 py-8 sm:px-6">
         {/* Tab Strip + Summary */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+          <nav
+            aria-label="Admin tools"
+            className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+          >
             <Button
               type="button"
               variant={activeTab === "products" ? "brutalYellow" : "outline"}
@@ -280,7 +283,7 @@ function AdminDashboard() {
             >
               Affiliate Management
             </Button>
-          </div>
+          </nav>
           <p className="font-mono text-xs font-bold uppercase text-muted-foreground">
             Manage the storefront catalog and design
           </p>

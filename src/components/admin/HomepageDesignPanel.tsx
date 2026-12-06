@@ -8,6 +8,7 @@ import { ProductAppearanceFields } from "./ProductAppearanceFields";
 import { cardStickers } from "@/lib/card-appearance";
 import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
+import { DiscoveryCollections } from "@/components/storefront/DiscoveryLanding";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { resolveProductImage } from "@/lib/product-images";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,11 +16,13 @@ import { previewRankingFn, saveHomepageDesignFn } from "@/lib/deals.functions";
 import { type CategoryItem, type HomepageSectionItem, type ProductItem } from "@/lib/deals-logic";
 import {
   accentColors,
+  defaultDiscoveryCollections,
   artOptions,
   borderIntensities,
   headingStyles,
   sectionSpacings,
   designProducts,
+  discoveryCollectionKeys,
   editorialLayouts,
   homepageDesignSchema,
   homepageDesignKeys,
@@ -797,6 +800,90 @@ export function HomepageDesignPanel({
             );
           })}
         </div>
+        <fieldset className="min-w-0 space-y-3 border-t border-ink/30 pt-4">
+          <legend className="font-display">Gift collection navigation</legend>
+          <div className="landing-discovery">
+            <DiscoveryCollections config={value.discoveryCollections} />
+          </div>
+          {discoveryCollectionKeys.map((id) => {
+            const defaults = defaultDiscoveryCollections[id];
+            const block = value.discoveryCollections?.[id] ?? defaults;
+            const update = (patch: Partial<typeof block>) =>
+              setValue((old) => ({
+                ...old,
+                discoveryCollections: { ...old.discoveryCollections, [id]: { ...block, ...patch } },
+              }));
+            return (
+              <fieldset
+                key={id}
+                className="grid min-w-0 gap-3 border border-ink/25 p-3 sm:grid-cols-2"
+              >
+                <legend className="font-bold">{defaults.title}</legend>
+                <label>
+                  Title
+                  <input
+                    className={field}
+                    value={block.title}
+                    maxLength={44}
+                    onChange={(e) => update({ title: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Supporting text
+                  <input
+                    className={field}
+                    value={block.subtitle}
+                    maxLength={70}
+                    onChange={(e) => update({ subtitle: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Destination
+                  <input
+                    className={field}
+                    value={block.href}
+                    onChange={(e) => update({ href: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Color
+                  <select
+                    className={field}
+                    value={block.color}
+                    onChange={(e) => update({ color: e.target.value as typeof block.color })}
+                  >
+                    {accentColors.map((color) => (
+                      <option key={color} value={color}>
+                        {color}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Image URL
+                  <input
+                    className={field}
+                    value={block.image}
+                    onChange={(e) => update({ image: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Upload collection image
+                  <input
+                    className={field}
+                    type="file"
+                    accept={Object.keys(imageTypes).join(",")}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void upload(file, (ref) => update({ image: ref }));
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </fieldset>
+            );
+          })}
+        </fieldset>
         <label className="block max-w-md">
           Public contact email
           <input

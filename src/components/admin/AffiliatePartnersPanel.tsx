@@ -97,9 +97,9 @@ export function AffiliatePartnersPanel({
                 .map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    <span>
+                    <span className="min-w-0 wrap-anywhere">
                       <strong>{item.name}</strong> · {item.approval} ·{" "}
                       {item.is_active ? "Active" : "Inactive"}
                       {item.approval_source && (
@@ -116,7 +116,12 @@ export function AffiliatePartnersPanel({
                         </a>
                       )}
                     </span>
-                    <Button type="button" variant="outline" onClick={() => setNetwork(item)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
+                      onClick={() => setNetwork(item)}
+                    >
                       Edit {item.name}
                     </Button>
                   </li>
@@ -154,14 +159,19 @@ export function AffiliatePartnersPanel({
                 .map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
                   >
-                    <span>
+                    <span className="min-w-0 wrap-anywhere">
                       <strong>{item.name}</strong> · {retailerName(item.retailer_id)} ·{" "}
                       {networkName(item.network_id)} · {item.approval} ·{" "}
                       {item.is_active ? "Active" : "Inactive"}
                     </span>
-                    <Button type="button" variant="outline" onClick={() => setProgram(item)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
+                      onClick={() => setProgram(item)}
+                    >
                       Edit {item.name}
                     </Button>
                   </li>

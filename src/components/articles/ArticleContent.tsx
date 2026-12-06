@@ -337,7 +337,7 @@ export function ArticleContent({
           {article.title || "Article title"}
         </h2>
       ) : (
-        <h1 className="wrap-anywhere font-sans text-4xl font-bold leading-tight sm:text-6xl">
+        <h1 className="wrap-anywhere font-display text-[clamp(2rem,6.4vw,5.3rem)] leading-[.95] tracking-[-.055em]">
           {article.title}
         </h1>
       )}

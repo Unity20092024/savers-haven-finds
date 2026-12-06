@@ -1,7 +1,7 @@
 import { PageAdvertising } from "./AdPlacement";
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Images, MessageCircle, Share2 } from "lucide-react";
+import { ArrowUpRight, Eye, Images, MessageCircle, Share2 } from "lucide-react";
 import { getStorefrontCatalog } from "@/lib/deals.functions";
 import {
   filterAndSortProducts,
@@ -47,18 +47,18 @@ export function StorefrontPage({
     <div className="min-h-screen bg-background">
       <StorefrontHeader />
       <main className="mx-auto max-w-[1440px] space-y-8 px-4 py-7 sm:px-6 sm:py-10">
-        <div className="relative isolate overflow-hidden border-b-2 border-brand-yellow py-3 sm:py-5">
+        <div className="storefront-page-heading relative isolate overflow-hidden border-b-4 border-brand-yellow p-4 sm:p-6">
           {word && (
             <span
               aria-hidden
               data-word={word}
-              className="editorial-word pointer-events-none absolute right-1 top-1/2 -z-10 -translate-y-1/2 font-display text-[clamp(3rem,11vw,10rem)] uppercase leading-none text-ink/15"
+              className="editorial-word pointer-events-none absolute right-1 top-1/2 -z-10 -translate-y-1/2 font-display text-[clamp(3rem,11vw,10rem)] uppercase leading-none text-white/15"
             />
           )}
           <h1
             className={cn(
-              "text-3xl leading-tight sm:text-5xl",
-              productTitle ? "font-sans font-bold tracking-tight" : "font-display uppercase",
+              "wrap-anywhere font-display text-[clamp(1.8rem,6vw,4.8rem)] leading-[.95] tracking-[-.06em]",
+              !productTitle && "uppercase",
             )}
           >
             {title}
@@ -162,7 +162,7 @@ export function DiscoveryCard({
           <Heading
             className={cn(
               "font-sans text-[0.98rem] font-bold leading-[1.22] wrap-anywhere group-hover:underline sm:text-lg",
-              (lead || spotlight) && "text-xl tracking-tight sm:text-3xl lg:text-4xl",
+              (lead || spotlight) && "font-display text-xl tracking-tight sm:text-3xl lg:text-4xl",
             )}
           >
             {product.title}
@@ -180,6 +180,17 @@ export function DiscoveryCard({
           <span className="editorial-price font-mono text-sm font-bold">
             {product.price_display}
           </span>
+          {(lead || spotlight || shape === "circle") && (
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink/80">
+              {product.merchant_name && (
+                <span className="wrap-anywhere">{product.merchant_name}</span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Eye size={14} aria-hidden /> {product.view_count}
+                <span className="sr-only">views</span>
+              </span>
+            </span>
+          )}
         </div>
       </Link>
       {voting && <div className="px-2.5 pt-1 sm:px-4">{voting}</div>}

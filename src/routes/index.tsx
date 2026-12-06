@@ -1,16 +1,15 @@
 import { HomeCommunityPhotos } from "@/components/community/HomeCommunityPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { AdPlacement } from "@/components/storefront/AdPlacement";
 import { HomeArticleSection } from "@/components/articles/HomeArticleSection";
 import { getHomepageArticles } from "@/lib/articles.functions";
 import { isActiveAd, newArticleSection } from "@/lib/homepage-editorial";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowDown, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery";
+import { DiscoveryHero, DiscoveryIntro } from "@/components/storefront/DiscoveryLanding";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { publicSettings } from "@/lib/storefront-settings";
 import { planHomepage, productBuyLabel, readDesign } from "@/lib/editorial";
@@ -24,7 +23,6 @@ import {
   recordProductViewFn,
 } from "@/lib/deals.functions";
 import { type CategoryItem } from "@/lib/deals-logic";
-import { HERO_COLLAGE_IMAGE } from "@/lib/product-images";
 import { getOrCreateVoterKey } from "@/lib/voter-key";
 
 const storefrontQueryOptions = queryOptions({
@@ -37,17 +35,17 @@ const defaultArticleSections = [newArticleSection("whats-the-tea")];
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SAVERS HAVEN — Loud Curated Deals & Affiliate Finds" },
+      { title: "Savers Haven — Find Your Next Obsession" },
       {
         name: "description",
         content:
-          "Discover loud tech steals and home workspace finds on Savers Haven. Vote thumbs up or down, inspect full galleries, and click BUY HERE for direct partner deals.",
+          "Discover strange, useful, and downright delightful finds. Explore real products, gift ideas, deals, and recommendations from the Savers Haven community.",
       },
-      { property: "og:title", content: "SAVERS HAVEN — Loud Curated Deals" },
+      { property: "og:title", content: "Savers Haven — Find Your Next Obsession" },
       {
         property: "og:description",
         content:
-          "Discover loud tech steals and home workspace finds on Savers Haven. Vote thumbs up or down and grab direct affiliate deals.",
+          "Discover strange, useful, and downright delightful finds for every kind of human.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -75,7 +73,12 @@ function Index() {
   const { data: settings } = useSuspenseQuery(publicSettings);
   const design = readDesign(settings.settings["homepage_design"]);
   const sections = planHomepage(data.homepageSections, design, data.products);
+  const homeCategory = data.categories.find(({ slug }) => slug.includes("home"));
   const usedProducts = new Set(sections.flatMap(({ items }) => items.map(({ id }) => id)));
+  const introductoryProduct =
+    data.products.find((product) => product.is_trending) ??
+    data.products.find((product) => product.is_featured) ??
+    data.products[0];
   const categoryArt = data.products.filter(({ id }) => !usedProducts.has(id));
   const castVote = useServerFn(castVoteFn);
   const fetchVoterVotes = useServerFn(getVoterVotesFn);
@@ -186,141 +189,125 @@ function Index() {
       .map((section) => ({ kind: "articles" as const, order: section.order, section })),
   ].sort((first, second) => first.order - second.order);
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="landing-page min-h-screen bg-background text-foreground">
       <StorefrontHeader />
 
-      {/* Expressive Neo-Brutalist Hero */}
-      <section id="top" className="border-b-2 border-ink bg-brand-yellow">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-9">
-          <div className="space-y-3 lg:col-span-7">
-            <p className="inline-flex items-center gap-2 bg-ink px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider text-brand-lime">
-              <Sparkles className="h-3.5 w-3.5" />
-              THE LOUDEST CURATED DEAL BLOG
-            </p>
-
-            <h1 className="font-display text-[clamp(2.7rem,11vw,7rem)] leading-[0.94] tracking-tight uppercase text-ink">
-              SAVERS
-              <span className="mt-1 inline-block bg-brand-pink px-3 py-1 text-paper brutal-border sm:ml-3">
-                HAVEN
-              </span>
-            </h1>
-
-            <p className="max-w-lg text-sm font-semibold leading-snug text-ink sm:text-lg">
-              Hand-picked tech and home finds. Explore the galleries, vote, or visit the retailer
-              when something catches your eye.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button asChild variant="brutalBlack" size="sm" className="text-xs">
-                <a href="#deals-wall">
-                  EXPLORE DEALS
-                  <ArrowDown className="h-5 w-5 stroke-[3]" />
-                </a>
-              </Button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="relative overflow-hidden rounded-sm">
-              <img
-                src={HERO_COLLAGE_IMAGE}
-                alt="Savers Haven curated tech and home deals collage"
-                width={1408}
-                height={1024}
-                className="aspect-[2/1] w-full object-cover sm:aspect-[4/3]"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <main
-        id="deals-wall"
-        className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
-      >
-        {pageSections.map((entry) => {
-          if (entry.kind === "photos")
-            return (
-              <HomeCommunityPhotos
-                key="community-photos"
-                limit={communityPhotos.limit}
-                color={communityPhotos.color}
-              />
-            );
-          if (entry.kind === "ad") return <AdPlacement key={entry.ad.id} ad={entry.ad} />;
-          if (entry.kind === "articles") {
-            const items = (
-              articleLists.find((list) => list.id === entry.section.id)?.articles ?? []
-            )
-              .filter((item) => !usedArticles.has(item.id))
-              .slice(0, entry.section.limit);
-            items.forEach(({ id }) => usedArticles.add(id));
-            return (
-              <HomeArticleSection key={entry.section.id} section={entry.section} articles={items} />
-            );
-          }
-          const { key, design: section, items } = entry.section;
-          const categorySection = section.layout === "categories";
-          if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
-          return (
-            <section
-              key={key}
-              className={
-                section.background === "red"
-                  ? "hot-section space-y-3 rounded-xl editorial-color-red p-3 sm:space-y-5 sm:p-6"
-                  : "space-y-3 sm:space-y-5"
-              }
-              id={`homepage-${key}`}
-              data-editorial-section={key}
-            >
-              <EditorialHeading design={section} />
-              {categorySection ? (
-                <CategoryCards
-                  catalog={data}
-                  design={design}
-                  section={section}
-                  limit={section.limit}
-                  headingLevel={3}
-                  preferUnused={categoryArt}
+      <main>
+        <div className="landing-shell">
+          <DiscoveryHero />
+          <DiscoveryIntro
+            featured={introductoryProduct}
+            design={design}
+            voting={
+              introductoryProduct && (
+                <VoteStrip
+                  compact
+                  thumbsUp={introductoryProduct.thumbs_up}
+                  thumbsDown={introductoryProduct.thumbs_down}
+                  userVote={userVotes[introductoryProduct.id] ?? null}
+                  isPending={!!pendingProductId}
+                  onVote={(direction) => void handleVote(introductoryProduct.id, direction)}
                 />
-              ) : (
-                <EditorialLayout design={section}>
-                  {items.map((product, index) => (
-                    <DiscoveryCard
-                      key={product.id}
-                      product={product}
-                      design={section}
-                      lead={section.layout === "mosaic" && index === 0}
-                      rank={section.layout === "ranked" ? index + 1 : undefined}
-                      pinned={section.featured.includes(product.id)}
-                      appearance={{
-                        ...design.categoryAppearance?.[product.category_id],
-                        ...design.productAppearance?.[product.id],
-                      }}
-                      topic={categoryMap.get(product.category_id)?.name}
-                      buyLabel={productBuyLabel(design, product.id)}
-                      voting={
-                        (section.layout === "featured" ||
-                          (section.layout === "mosaic" && index === 0)) && (
-                          <VoteStrip
-                            compact
-                            thumbsUp={product.thumbs_up}
-                            thumbsDown={product.thumbs_down}
-                            userVote={userVotes[product.id] ?? null}
-                            isPending={!!pendingProductId}
-                            onVote={(direction) => void handleVote(product.id, direction)}
-                          />
-                        )
-                      }
-                      onOpenDetail={(item) => setSelectedProductId(item.id)}
-                    />
-                  ))}
-                </EditorialLayout>
-              )}
-            </section>
-          );
-        })}
-        {data.products.length === 0 && <p>No deals posted yet.</p>}
+              )
+            }
+            onOpenDetail={(product) => setSelectedProductId(product.id)}
+            collections={design.discoveryCollections}
+            homeHref={homeCategory ? `/categories/${homeCategory.slug}` : undefined}
+          />
+        </div>
+
+        <div
+          id="deals-wall"
+          className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
+        >
+          {pageSections.map((entry) => {
+            if (entry.kind === "photos")
+              return (
+                <HomeCommunityPhotos
+                  key="community-photos"
+                  limit={communityPhotos.limit}
+                  color={communityPhotos.color}
+                />
+              );
+            if (entry.kind === "ad") return <AdPlacement key={entry.ad.id} ad={entry.ad} />;
+            if (entry.kind === "articles") {
+              const items = (
+                articleLists.find((list) => list.id === entry.section.id)?.articles ?? []
+              )
+                .filter((item) => !usedArticles.has(item.id))
+                .slice(0, entry.section.limit);
+              items.forEach(({ id }) => usedArticles.add(id));
+              return (
+                <HomeArticleSection
+                  key={entry.section.id}
+                  section={entry.section}
+                  articles={items}
+                />
+              );
+            }
+            const { key, design: section, items } = entry.section;
+            const categorySection = section.layout === "categories";
+            if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
+            return (
+              <section
+                key={key}
+                className={
+                  section.background === "red"
+                    ? "hot-section space-y-3 rounded-xl editorial-color-red p-3 sm:space-y-5 sm:p-6"
+                    : "space-y-3 sm:space-y-5"
+                }
+                id={`homepage-${key}`}
+                data-editorial-section={key}
+              >
+                <EditorialHeading design={section} />
+                {categorySection ? (
+                  <CategoryCards
+                    catalog={data}
+                    design={design}
+                    section={section}
+                    limit={section.limit}
+                    headingLevel={3}
+                    preferUnused={categoryArt}
+                  />
+                ) : (
+                  <EditorialLayout design={section}>
+                    {items.map((product, index) => (
+                      <DiscoveryCard
+                        key={product.id}
+                        product={product}
+                        design={section}
+                        lead={section.layout === "mosaic" && index === 0}
+                        rank={section.layout === "ranked" ? index + 1 : undefined}
+                        pinned={section.featured.includes(product.id)}
+                        appearance={{
+                          ...design.categoryAppearance?.[product.category_id],
+                          ...design.productAppearance?.[product.id],
+                        }}
+                        topic={categoryMap.get(product.category_id)?.name}
+                        buyLabel={productBuyLabel(design, product.id)}
+                        voting={
+                          (section.layout === "featured" ||
+                            (section.layout === "mosaic" && index === 0)) && (
+                            <VoteStrip
+                              compact
+                              thumbsUp={product.thumbs_up}
+                              thumbsDown={product.thumbs_down}
+                              userVote={userVotes[product.id] ?? null}
+                              isPending={!!pendingProductId}
+                              onVote={(direction) => void handleVote(product.id, direction)}
+                            />
+                          )
+                        }
+                        onOpenDetail={(item) => setSelectedProductId(item.id)}
+                      />
+                    ))}
+                  </EditorialLayout>
+                )}
+              </section>
+            );
+          })}
+          {data.products.length === 0 && <p>No deals posted yet.</p>}
+        </div>
       </main>
 
       <StorefrontFooter />
