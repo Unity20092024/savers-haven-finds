@@ -894,3 +894,9 @@ a:hover .landing-action {
   text-align: center;
   padding: 0.4rem;
 }
+
+.landing-promo img {
+  mask-image:
+    linear-gradient(90deg, transparent, black 9%), linear-gradient(180deg, transparent, black 9%);
+  mask-composite: intersect;
+}
