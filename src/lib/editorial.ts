@@ -207,7 +207,7 @@ export const defaultEditorialPromotions = {
     subtitle: "See what everyone’s talking about.",
     color: "cyan",
     href: "/trending",
-    art: "trending-glasses",
+    art: "trending-handheld",
     action: "Explore now",
     order: 40,
   },

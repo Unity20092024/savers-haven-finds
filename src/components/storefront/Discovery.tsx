@@ -102,6 +102,7 @@ export function DiscoveryCard({
   const commentCount = actualCount ?? product.comment_count;
   const horizontal = design?.layout === "horizontal" || design?.layout === "ranked";
   const spotlight = design?.layout === "featured";
+  const fullCard = lead || spotlight || design?.cardSize === "large";
   const shape = design?.shape ?? "rectangle";
   const ratio =
     shape === "square" || shape === "circle" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
@@ -114,7 +115,7 @@ export function DiscoveryCard({
       className={cn(
         "editorial-card group relative flex min-w-0 flex-col bg-paper text-ink",
         shape === "circle" && "editorial-card-circle",
-        !lead && !spotlight && "editorial-card-compact-sticker",
+        !fullCard && "editorial-card-compact-sticker",
         design && `editorial-accent-${design.accent}`,
         horizontal && "editorial-card-row",
         spotlight && "editorial-card-spotlight",
@@ -161,7 +162,7 @@ export function DiscoveryCard({
           )}
           <Heading
             className={cn(
-              "font-sans text-[0.98rem] font-bold leading-[1.22] wrap-anywhere group-hover:underline sm:text-lg",
+              "font-display text-[0.98rem] leading-[1.12] wrap-anywhere group-hover:underline sm:text-lg",
               (lead || spotlight) && "font-display text-xl tracking-tight sm:text-3xl lg:text-4xl",
             )}
           >
@@ -177,14 +178,19 @@ export function DiscoveryCard({
               {product.short_description}
             </p>
           )}
-          <span className="editorial-price font-mono text-sm font-bold">
+          <span
+            className={cn(
+              "editorial-price font-display text-base sm:text-lg",
+              fullCard && "text-xl sm:text-2xl",
+            )}
+          >
             {product.price_display}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
             {product.merchant_name && (
               <span className="wrap-anywhere">{product.merchant_name}</span>
             )}
-            {(lead || spotlight || shape === "circle") && (
+            {(fullCard || shape === "circle") && (
               <span className="inline-flex items-center gap-1">
                 <Eye size={14} aria-hidden /> {product.view_count}
                 <span className="sr-only">views</span>
@@ -215,8 +221,8 @@ export function DiscoveryCard({
             <Images size={17} aria-hidden />
           </button>
         )}
-        {(lead || spotlight) && <FavoriteButton product={product} />}
-        {(lead || spotlight) && (
+        {fullCard && <FavoriteButton product={product} />}
+        {fullCard && (
           <button
             type="button"
             aria-label={`Share ${product.title}`}
@@ -238,7 +244,7 @@ export function DiscoveryCard({
             <Share2 size={16} aria-hidden />
           </button>
         )}
-        {(lead || spotlight || shape === "circle") && (
+        {(fullCard || shape === "circle") && (
           <div className="ml-auto">
             <p className="text-xs">Paid link</p>
             <a

@@ -29,7 +29,10 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
       aria-label={section.heading}
       style={{ backgroundColor: section.background, color: section.foreground }}
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-current/20 pb-3">
+      <div className="relative isolate flex flex-wrap items-end justify-between gap-3 border-b border-current/20 pb-3">
+        <span className="magazine-title-echo -z-10" aria-hidden="true">
+          {section.heading}
+        </span>
         <h2
           className="wrap-anywhere font-display text-[clamp(2.2rem,6vw,5.2rem)] leading-[.92] tracking-[-.055em] uppercase"
           style={{ color: section.headingColor }}
@@ -80,6 +83,7 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                       <ImageSticker
                         kind={article.appearance.sticker}
                         side={article.appearance.stickerSide ?? "right"}
+                        size={article.appearance.stickerSize}
                       />
                     )}
                   </div>
@@ -88,7 +92,7 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                   className={`min-w-0 space-y-1.5 ${overlay ? "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-4 pt-12 text-white sm:p-7 sm:pt-20" : ""}`}
                 >
                   {section.badges && article.topic && (
-                    <span className="inline-block rounded-sm bg-brand-yellow px-2 py-1 text-[0.65rem] font-bold text-ink uppercase">
+                    <span className="inline-block -rotate-3 border-2 border-ink bg-brand-yellow px-2 py-1 font-display text-[0.65rem] text-ink uppercase">
                       {article.topic}
                     </span>
                   )}

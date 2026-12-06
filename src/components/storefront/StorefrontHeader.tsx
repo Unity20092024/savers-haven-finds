@@ -145,6 +145,14 @@ export function StorefrontHeader() {
                 <Link to="/account" className="block font-bold underline">
                   My account
                 </Link>
+                {account.admin && (
+                  <Link
+                    to="/admin"
+                    className="flex min-h-11 items-center justify-center bg-brand-yellow px-2 py-1 text-center font-display text-sm uppercase brutal-border"
+                  >
+                    Admin Dashboard
+                  </Link>
+                )}
                 {(account.moderator || account.admin) && (
                   <Link to="/moderation" className="block font-bold underline">
                     Community moderation

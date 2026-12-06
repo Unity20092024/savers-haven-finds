@@ -268,7 +268,8 @@ function Index() {
                         topic={categoryMap.get(product.category_id)?.name}
                         buyLabel={productBuyLabel(design, product.id)}
                         voting={
-                          (section.layout === "featured" ||
+                          (section.cardSize === "large" ||
+                            section.layout === "featured" ||
                             (section.layout === "mosaic" && index === 0)) && (
                             <VoteStrip
                               compact
