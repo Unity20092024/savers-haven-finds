@@ -21,11 +21,9 @@ export function HomeCommunityPhotos({
       className={`community-cover space-y-6 border-[3px] border-ink p-4 sm:p-6 ${{ yellow: "bg-brand-yellow", pink: "bg-brand-pink", cyan: "bg-brand-cyan" }[color]}`}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-6">
-        <div className="min-w-0">
-          <h2 className="font-display text-[clamp(1.65rem,7vw,5.7rem)] leading-[.9] tracking-[-.065em] uppercase">
-            Show Yo Stuff
-          </h2>
-        </div>
+        <h2 className="min-w-0 font-display text-[clamp(2.05rem,9vw,5.7rem)] leading-[.9] tracking-[-.065em] uppercase">
+          Show Yo Stuff
+        </h2>
         <div className="community-cover-art" aria-hidden="true">
           <div className="community-cover-frame">
             <span>
