@@ -34,7 +34,9 @@ export const Route = createFileRoute("/api/public/media/$")({
           ];
           const results = await Promise.all([
             records().or(`image_url.eq.${reference},author_avatar_url.eq.${reference}`),
-            ...blockReferences.map((filter) => records().contains("blocks", filter)),
+            ...blockReferences.map((filter) =>
+              records().contains("blocks", JSON.stringify(filter)),
+            ),
           ]);
           if (!results.some((item) => !item.error && item.data?.length))
             return new Response("Not found", { status: 404 });
