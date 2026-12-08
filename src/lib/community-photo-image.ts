@@ -86,3 +86,14 @@ export async function prepareCommunityPhoto(file: File) {
     picture.close();
   }
 }
+
+/** Keep small files and formats that may contain animation or transparency in their original form. */
+export async function optimizeCatalogImage(file: File): Promise<Blob> {
+  if (file.type !== "image/jpeg" || file.size < 500 * 1024) return file;
+  try {
+    const optimized = await prepareCommunityPhoto(file);
+    return optimized.size < file.size ? optimized : file;
+  } catch {
+    return file;
+  }
+}

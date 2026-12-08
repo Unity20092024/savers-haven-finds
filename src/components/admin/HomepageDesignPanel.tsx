@@ -1,3 +1,4 @@
+import { optimizeCatalogImage } from "@/lib/community-photo-image";
 import { EditorialPlacementFields } from "./EditorialPlacementFields";
 import { SocialMetadataFields } from "./SocialMetadataFields";
 import { useState, type FormEvent } from "react";
@@ -153,7 +154,10 @@ export function HomepageDesignPanel({
     const path = `products/editorial/${crypto.randomUUID()}.${extension}`;
     try {
       const bucket = supabase.storage.from("product-images");
-      const { error } = await bucket.upload(path, file, { contentType: file.type, upsert: false });
+      const { error } = await bucket.upload(path, await optimizeCatalogImage(file), {
+        contentType: file.type,
+        upsert: false,
+      });
       if (error) throw new Error(error.message);
       const ref = `storage:${path}`;
       const { data } = await bucket.createSignedUrl(path, 3600);

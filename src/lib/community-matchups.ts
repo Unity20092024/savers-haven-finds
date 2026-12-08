@@ -4,13 +4,15 @@ export const matchupFormats = ["versus", "love-hate"] as const;
 export const activityKinds = [
   "poll",
   "quiz",
+  "trivia",
   "challenge",
   "discussion",
   ...matchupFormats,
 ] as const;
 export const activityLabels: Record<string, string> = {
   poll: "Poll",
-  quiz: "Trivia Quiz",
+  quiz: "Single-question Quiz",
+  trivia: "Trivia Quiz",
   challenge: "Challenge",
   discussion: "Discussion",
   versus: "This VS That",

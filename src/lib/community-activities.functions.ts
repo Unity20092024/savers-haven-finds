@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import { activityKinds, matchupImage, voteReactions } from "./community-matchups";
 
+import { triviaAnswers, triviaDraft, triviaKeys, triviaResult } from "./community-trivia";
+
 const kind = z.enum(activityKinds);
 const activityInput = z.object({
   kind,
@@ -12,6 +14,7 @@ const activityInput = z.object({
   options: z.array(z.string().trim().min(1).max(120)).max(6),
   id: z.uuid().optional(),
   images: z.tuple([matchupImage, matchupImage]).optional(),
+  questions: triviaDraft.optional(),
   correct: z.number().int().min(1).max(6).optional(),
   closesAt: z.iso.datetime().optional(),
 });
@@ -45,7 +48,7 @@ export const loadCommunityActivities = createServerFn({ method: "GET" })
             )
             .limit(240)
         : { data: [], error: null },
-      db.rpc("community_leaderboard"),
+      data.activity ? { data: [], error: null } : db.rpc("community_leaderboard"),
     ]);
     if (rollup.error || leaderboard.error)
       throw new Error("Could not load community activity results.");
@@ -85,7 +88,7 @@ export const loadCommunityStaff = createServerFn({ method: "GET" })
     ]);
     if (!staff.data && !admin.data) return { authorized: false as const };
     const db = await getAdmin();
-    const [activities, pending, matchups] = await Promise.all([
+    const [activities, pending, matchups, trivia] = await Promise.all([
       db
         .from("community_activities")
         .select("*")
@@ -98,12 +101,14 @@ export const loadCommunityStaff = createServerFn({ method: "GET" })
         .order("created_at")
         .limit(50),
       db.from("community_activities").select("poll_format").limit(0),
+      db.from("community_activities").select("trivia_questions").limit(0),
     ]);
     if (activities.error || pending.error) throw new Error("Community review is unavailable.");
     return {
       authorized: true as const,
       admin: !!admin.data,
       matchups: !matchups.error,
+      trivia: !trivia.error,
       activities: activities.data,
       pending: pending.data,
     };
@@ -139,7 +144,26 @@ export const createCommunityActivity = createServerFn({ method: "POST" })
         );
       return result.data;
     }
-    if (data.id) throw new Error("Only matchup drafts support editing here.");
+    if (data.kind === "trivia") {
+      if (!data.questions) throw new Error("Add at least two questions.");
+      const result = await db.rpc("save_community_trivia", {
+        p_title: data.title,
+        p_prompt: data.prompt,
+        p_questions: data.questions,
+        ...(data.id ? { p_id: data.id } : {}),
+        ...(data.closesAt ? { p_closes_at: data.closesAt } : {}),
+      });
+      if (result.error)
+        throw new Error(
+          result.error.code === "P0001"
+            ? result.error.message
+            : result.error.code === "PGRST202"
+              ? "Trivia requires the database migration."
+              : "Could not save trivia.",
+        );
+      return result.data;
+    }
+    if (data.id) throw new Error("This draft type cannot be edited here.");
 
     if (
       (data.kind === "poll" || data.kind === "quiz") !== data.options.length >= 2 ||
@@ -196,4 +220,58 @@ export const reviewCommunityEntry = createServerFn({ method: "POST" })
     });
     if (result.error || !result.data)
       throw new Error("The response is unavailable or belongs to your account.");
+  });
+
+export const loadTriviaDraftKeys = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.uuid().parse(input))
+  .handler(async ({ context, data }) => {
+    (await import("@tanstack/react-start/server")).setResponseHeader(
+      "Cache-Control",
+      "private, no-store",
+    );
+    const role = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!role.data) throw new Error("Administrator access required.");
+    const { data: keys, error } = await (
+      await getAdmin()
+    ).rpc("read_community_trivia_keys", { p_activity: data });
+    if (error || !keys) throw new Error("Could not load the trivia answer key.");
+    return triviaKeys.parse(keys);
+  });
+
+export const submitCommunityTrivia = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ activityId: z.uuid(), answers: triviaAnswers }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { error } = await (
+      await getAdmin()
+    ).rpc("submit_community_trivia", {
+      p_activity: data.activityId,
+      p_member: context.userId,
+      p_answers: data.answers,
+    });
+    if (error)
+      throw new Error(error.code === "P0001" ? error.message : "Could not record your answers.");
+    return null;
+  });
+
+export const loadCommunityTriviaResult = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.uuid().parse(input))
+  .handler(async ({ context, data }) => {
+    (await import("@tanstack/react-start/server")).setResponseHeader(
+      "Cache-Control",
+      "private, no-store",
+    );
+    const { data: result, error } = await (
+      await getAdmin()
+    ).rpc("read_community_trivia_result", {
+      p_activity: data,
+      p_member: context.userId,
+    });
+    if (error) throw new Error("Could not load your result.");
+    return result === null ? null : triviaResult.parse(result);
   });

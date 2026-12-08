@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { articleMediaPathFor } from "./article-media";
 import { communityPhotoMaxSize, isCommunityJpeg } from "./community-photo-image";
 
 export const uploadStudioMedia = createServerFn({ method: "POST" })
@@ -19,12 +20,17 @@ export const uploadStudioMedia = createServerFn({ method: "POST" })
       photo.size > communityPhotoMaxSize
     )
       throw new Error("Choose a prepared JPEG under 2 MB.");
-    const bytes = new Uint8Array(await photo.arrayBuffer());
+    const body = await photo.arrayBuffer();
+    const bytes = new Uint8Array(body);
     if (!isCommunityJpeg(bytes)) throw new Error("The image could not be validated.");
-    const path = `products/article-media/${crypto.randomUUID()}.jpg`;
+    const path = await articleMediaPathFor(body);
     const bucket = context.supabase.storage.from("product-images");
     const upload = await bucket.upload(path, bytes, { contentType: "image/jpeg", upsert: false });
-    if (upload.error) throw new Error("Could not upload the image.");
+    if (upload.error) {
+      const existing = await bucket.info(path);
+      if (existing.error || existing.data.size !== bytes.length)
+        throw new Error("Could not upload the image.");
+    }
     const signed = await bucket.createSignedUrl(path, 900);
     return { reference: `storage:${path}`, preview: signed.data?.signedUrl ?? "" };
   });

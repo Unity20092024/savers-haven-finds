@@ -1,3 +1,4 @@
+import { isArticleMediaPath } from "./article-media";
 import { z } from "zod";
 import { cardStickers } from "./card-appearance";
 import { socialMetadataSchema } from "./social-metadata";
@@ -15,7 +16,11 @@ const image = z
   .trim()
   .max(1200)
   .refine((value) => {
-    if (!value || /^storage:products\/article-media\/[a-f0-9-]{36}\.jpg$/.test(value)) return true;
+    if (
+      !value ||
+      (value.startsWith("storage:") && isArticleMediaPath(value.slice("storage:".length)))
+    )
+      return true;
     const url = URL.parse(value);
     return url?.protocol === "https:" && !url.username && !url.password;
   }, "Use an HTTPS image URL.");

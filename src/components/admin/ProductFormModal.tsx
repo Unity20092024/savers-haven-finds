@@ -1,3 +1,4 @@
+import { optimizeCatalogImage } from "@/lib/community-photo-image";
 import { ProductAppearanceFields } from "./ProductAppearanceFields";
 import { SocialMetadataFields } from "./SocialMetadataFields";
 import { ProductImageDecorations } from "@/components/storefront/ProductImageDecorations";
@@ -154,7 +155,10 @@ export function ProductFormModal({
         const path = `products/${crypto.randomUUID()}.${ext || "jpg"}`;
         const { error } = await supabase.storage
           .from("product-images")
-          .upload(path, file, { contentType: file.type, upsert: false });
+          .upload(path, await optimizeCatalogImage(file), {
+            contentType: file.type,
+            upsert: false,
+          });
         if (error) {
           throw new Error(`Upload failed for ${file.name}: ${error.message}`);
         }

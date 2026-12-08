@@ -110,9 +110,9 @@ function ViralLauncher() {
     },
     {
       title: "Trivia Quiz",
-      description: "Create a scored single-question quiz.",
+      description: "Build a scored quiz with multiple questions and explanations.",
       Icon: CircleHelp,
-      href: "/community-admin?kind=quiz",
+      href: "/community-admin?kind=trivia",
     },
   ];
   const colors = [

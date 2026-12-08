@@ -597,6 +597,7 @@ export type Database = {
           prompt: string
           published: boolean
           title: string
+          trivia_questions: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -610,6 +611,7 @@ export type Database = {
           prompt: string
           published?: boolean
           title: string
+          trivia_questions?: Json | null
         }
         Update: {
           closes_at?: string | null
@@ -622,6 +624,7 @@ export type Database = {
           prompt?: string
           published?: boolean
           title?: string
+          trivia_questions?: Json | null
         }
         Relationships: []
       }
@@ -1554,6 +1557,22 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      read_community_trivia_keys: {
+        Args: { p_activity: string }
+        Returns: Json
+      }
+      read_community_trivia_result: {
+        Args: { p_activity: string; p_member: string }
+        Returns: Json
+      }
+      save_community_trivia: {
+        Args: { p_title: string; p_prompt: string; p_questions: Json; p_closes_at?: string; p_id?: string }
+        Returns: string
+      }
+      submit_community_trivia: {
+        Args: { p_activity: string; p_member: string; p_answers: number[] }
+        Returns: undefined
       }
       set_photo_like: {
         Args: { p_id: string; p_liked: boolean; p_member: string };

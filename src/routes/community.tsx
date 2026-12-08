@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { ReactNode } from "react";
 import type { Tables } from "@/integrations/supabase/types";
+import { TriviaPlayer } from "@/components/community/TriviaPlayer";
+import { triviaQuestions } from "@/lib/community-trivia";
 import { activityLabels } from "@/lib/community-matchups";
 import { SharingActions } from "@/components/storefront/SharingActions";
 import { socialHead } from "@/lib/social-metadata";
@@ -19,6 +21,7 @@ import {
 
 export const Route = createFileRoute("/community")({
   validateSearch: z.object({ activity: z.uuid().optional().catch(undefined) }),
+  staleTime: 15_000,
   loaderDeps: ({ search }) => ({ activity: search.activity }),
   loader: async ({ deps }) => {
     const data = await loadCommunityActivities({ data: deps });
@@ -139,6 +142,9 @@ function CommunityPage() {
             ? own.data?.entries.find((entry) => entry.activity_id === activity.id)
             : null;
           const items = data.rollup.filter((row) => row.activity_id === activity.id);
+          const trivia = activity.trivia_questions
+            ? triviaQuestions.parse(activity.trivia_questions)
+            : undefined;
           const matchup = activity.poll_format === "versus" || activity.poll_format === "love-hate";
           const closed = activity.closes_at !== null && Date.parse(activity.closes_at) <= now;
           const canVote = !!member && own.isSuccess && !past && !closed;
@@ -151,7 +157,8 @@ function CommunityPage() {
               className="min-w-0 space-y-3 rounded-xl border-2 border-ink bg-paper p-4 sm:p-5"
             >
               <p className="inline-flex bg-brand-yellow px-2 py-1 text-sm font-bold uppercase">
-                {activityLabels[activity.poll_format ?? activity.kind] ?? activity.kind}
+                {activityLabels[trivia ? "trivia" : (activity.poll_format ?? activity.kind)] ??
+                  activity.kind}
               </p>
               {!selected && (
                 <h2 className="wrap-anywhere font-display text-xl">
@@ -196,7 +203,21 @@ function CommunityPage() {
               )}
               {matchup && !canVote && <MatchupChoices activity={activity} votes={votes} />}
               {closed && <p className="font-bold">This activity is closed.</p>}
-              {past ? (
+              {trivia ? (
+                selected && member && own.isSuccess ? (
+                  <TriviaPlayer
+                    key={member}
+                    activityId={activity.id}
+                    memberId={member}
+                    questions={trivia}
+                    attempted={!!past}
+                    closed={closed}
+                    onDone={() => own.refetch()}
+                  />
+                ) : (
+                  <p className="text-sm font-bold">{trivia.length} questions</p>
+                )
+              ) : past ? (
                 <p role="status" className="font-bold">
                   {labels[past.status] ?? past.status}
                 </p>
@@ -231,8 +252,8 @@ function CommunityPage() {
         <section className="space-y-3 rounded-xl border-2 border-ink bg-brand-cyan/20 p-4">
           <h2 className="font-display text-xl">Community leaderboard</h2>
           <p>
-            Correct quiz answers earn 5 points. Approved challenges earn 15 points. Rankings show
-            members with a profile who choose to appear.
+            A correct single-question answer or a perfect trivia score earns 5 points. Approved
+            challenges earn 15 points. Rankings show members with a profile who choose to appear.
           </p>
           {!data.leaderboard.length && <p>No members are listed yet.</p>}
           <ol className="list-decimal space-y-1 pl-6">

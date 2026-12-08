@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { articleMediaEtag, isArticleMediaPath } from "@/lib/article-media";
 import { isActiveAd } from "@/lib/homepage-editorial";
 import type { Json } from "@/integrations/supabase/types";
 import { readDesign } from "@/lib/editorial";
@@ -8,7 +9,7 @@ const SAFE_PATH_RE = /^products\/[a-zA-Z0-9._/-]+$/;
 export const Route = createFileRoute("/api/public/media/$")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const rawPath = (params._splat ?? "").replace(/^\/+/, "");
         if (!rawPath || rawPath.includes("..") || !SAFE_PATH_RE.test(rawPath)) {
           return new Response("Not found", { status: 404 });
@@ -18,8 +19,7 @@ export const Route = createFileRoute("/api/public/media/$")({
         const supabaseAdmin = getSupabaseAdmin();
         const reference = "storage:" + rawPath;
         if (rawPath.startsWith("products/article-media/")) {
-          if (!/^products\/article-media\/[a-f0-9-]{36}\.jpg$/.test(rawPath))
-            return new Response("Not found", { status: 404 });
+          if (!isArticleMediaPath(rawPath)) return new Response("Not found", { status: 404 });
           const now = new Date().toISOString();
           const records = () =>
             supabaseAdmin.from("articles").select("id").lte("published_at", now).limit(1);
@@ -33,14 +33,16 @@ export const Route = createFileRoute("/api/public/media/$")({
             [{ kind: "convo", messages: [{ avatar: reference }] }],
             [{ kind: "personality", outcomes: [{ image: reference }] }],
           ];
-          const results = await Promise.all([
-            records().or(`image_url.eq.${reference},author_avatar_url.eq.${reference}`),
-            ...blockReferences.map((filter) =>
-              records().contains("blocks", JSON.stringify(filter)),
+          const filters = [
+            `image_url.eq.${reference}`,
+            `author_avatar_url.eq.${reference}`,
+            // Quote each JSON operand for PostgREST's OR expression.
+            ...blockReferences.map(
+              (filter) => `blocks.cs.${JSON.stringify(JSON.stringify(filter))}`,
             ),
-          ]);
-          if (!results.some((item) => !item.error && item.data?.length))
-            return new Response("Not found", { status: 404 });
+          ];
+          const proof = await records().or(filters.join(","));
+          if (proof.error || !proof.data.length) return new Response("Not found", { status: 404 });
         } else if (rawPath.startsWith("products/editorial/")) {
           const { data: setting } = await supabaseAdmin
             .from("site_settings")
@@ -86,9 +88,20 @@ export const Route = createFileRoute("/api/public/media/$")({
           if (lookupError || !references) return new Response("Not found", { status: 404 });
         }
 
-        const { data, error } = await supabaseAdmin.storage
-          .from("product-images")
-          .download(rawPath);
+        const bucket = supabaseAdmin.storage.from("product-images");
+        const etag = isArticleMediaPath(rawPath) ? articleMediaEtag(rawPath) : null;
+        const cache = { "Cache-Control": "public, no-cache", ...(etag ? { ETag: etag } : {}) };
+        if (
+          etag &&
+          request.headers
+            .get("If-None-Match")
+            ?.split(",")
+            .some((value) => value.trim().replace(/^W\//, "") === etag)
+        ) {
+          const object = await bucket.info(rawPath);
+          if (!object.error) return new Response(null, { status: 304, headers: cache });
+        }
+        const { data, error } = await bucket.download(rawPath);
 
         if (error || !data) {
           return new Response("Not found", { status: 404 });
@@ -106,7 +119,7 @@ export const Route = createFileRoute("/api/public/media/$")({
           status: 200,
           headers: {
             "Content-Type": contentType,
-            "Cache-Control": "public, no-cache",
+            ...cache,
             "X-Content-Type-Options": "nosniff",
           },
         });

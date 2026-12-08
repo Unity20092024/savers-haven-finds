@@ -2,6 +2,8 @@ import { z } from "zod";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { TriviaQuestionsEditor } from "@/components/admin/TriviaQuestionsEditor";
+import { blankTriviaQuestion, triviaDraft, triviaQuestions } from "@/lib/community-trivia";
 import { Button } from "@/components/ui/button";
 import { StorefrontPage } from "@/components/storefront/Discovery";
 import {
@@ -14,6 +16,7 @@ import { useMemberId } from "@/lib/community";
 import {
   createCommunityActivity,
   loadCommunityStaff,
+  loadTriviaDraftKeys,
   reviewCommunityEntry,
   setCommunityPublished,
 } from "@/lib/community-activities.functions";
@@ -47,7 +50,10 @@ function CommunityAdmin() {
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const editing = data?.authorized ? data.activities.find(({ id }) => id === editingId) : undefined;
   const isMatchup = kind === "versus" || kind === "love-hate";
-  const waitingForMigration = data?.authorized && isMatchup && !data.matchups;
+  const [questions, setQuestions] = useState(() => [blankTriviaQuestion(), blankTriviaQuestion()]);
+  const isTrivia = kind === "trivia";
+  const waitingForMigration =
+    data?.authorized && ((isMatchup && !data.matchups) || (isTrivia && !data.trivia));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -81,15 +87,24 @@ function CommunityAdmin() {
           {data.admin && (
             <section className="space-y-3 rounded-lg border-2 border-ink bg-paper p-4">
               <h2 ref={draftHeading} tabIndex={-1} className="font-display text-lg">
-                {editing ? "Edit matchup draft" : "New activity draft"}
+                {editing ? "Edit activity draft" : "New activity draft"}
               </h2>
               {waitingForMigration && (
                 <p role="status">
-                  This environment needs the community poll formats migration to save matchups.
+                  {isTrivia
+                    ? "This environment needs the multi-question trivia migration."
+                    : "This environment needs the community poll formats migration to save matchups."}
                 </p>
               )}
               {editing && (
-                <Button type="button" variant="outline" onClick={() => setEditingId(undefined)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setQuestions([blankTriviaQuestion(), blankTriviaQuestion()]);
+                    setEditingId(undefined);
+                  }}
+                >
                   Cancel edit
                 </Button>
               )}
@@ -114,6 +129,16 @@ function CommunityAdmin() {
                               .filter(Boolean)
                           : [];
                   void action(async () => {
+                    const parsed = isTrivia ? triviaDraft.safeParse(questions) : undefined;
+                    if (parsed && !parsed.success) {
+                      const issue = parsed.error.issues[0];
+                      const question = issue?.path[0];
+                      throw new Error(
+                        issue && typeof question === "number"
+                          ? `Check question ${question + 1}. ${issue.message}`
+                          : "Check the number of questions.",
+                      );
+                    }
                     await createCommunityActivity({
                       data: {
                         kind,
@@ -129,11 +154,13 @@ function CommunityAdmin() {
                         title: String(form.get("title")),
                         prompt: String(form.get("prompt")),
                         options,
+                        ...(parsed?.success ? { questions: parsed.data } : {}),
                         ...(kind === "quiz" ? { correct: Number(form.get("correct")) } : {}),
                         ...(date ? { closesAt: date } : {}),
                       },
                     });
                     formElement.reset();
+                    if (isTrivia) setQuestions([blankTriviaQuestion(), blankTriviaQuestion()]);
                     setEditingId(undefined);
                   }, "Draft saved.");
                 }}
@@ -216,6 +243,9 @@ function CommunityAdmin() {
                     ))}
                   </div>
                 )}
+                {isTrivia && (
+                  <TriviaQuestionsEditor questions={questions} onChange={setQuestions} />
+                )}
                 {kind === "quiz" && (
                   <label className="block">
                     Number of the correct option
@@ -261,8 +291,10 @@ function CommunityAdmin() {
                 >
                   <span className="min-w-0 wrap-anywhere">
                     <strong>{activity.title}</strong> ·{" "}
-                    {activityLabels[activity.poll_format ?? activity.kind] ?? activity.kind} ·{" "}
-                    {activity.published ? "Published" : "Draft"}
+                    {activityLabels[
+                      activity.trivia_questions ? "trivia" : (activity.poll_format ?? activity.kind)
+                    ] ?? activity.kind}{" "}
+                    · {activity.published ? "Published" : "Draft"}
                   </span>
                   {data.admin && (
                     <div className="flex flex-wrap gap-2">
@@ -282,6 +314,34 @@ function CommunityAdmin() {
                             Edit draft
                           </Button>
                         )}
+                      {data.trivia && !activity.published && !!activity.trivia_questions && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() =>
+                            void action(async () => {
+                              const savedQuestions = triviaQuestions.parse(
+                                activity.trivia_questions,
+                              );
+                              const keys = await loadTriviaDraftKeys({ data: activity.id });
+                              if (keys.length !== savedQuestions.length)
+                                throw new Error("Trivia draft is incomplete.");
+                              setQuestions(
+                                savedQuestions.map((question, index) => ({
+                                  ...question,
+                                  ...keys[index]!,
+                                })),
+                              );
+                              setKind("trivia");
+                              setEditingId(activity.id);
+                              requestAnimationFrame(() => draftHeading.current?.focus());
+                            }, "Trivia draft opened.")
+                          }
+                        >
+                          Edit trivia draft
+                        </Button>
+                      )}
                       {activity.published && (
                         <Link
                           to="/community"
