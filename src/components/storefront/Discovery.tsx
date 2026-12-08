@@ -15,6 +15,7 @@ import { StorefrontFooter, StorefrontHeader } from "./StorefrontHeader";
 import {
   defaultBuyLabel,
   productBuyLabel,
+  sectionPaint,
   rankProducts,
   type HomepageDesign,
   type SectionDesign,
@@ -107,11 +108,31 @@ export function DiscoveryCard({
   const ratio =
     shape === "square" || shape === "circle" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
   const Heading = headingLevel === 3 ? "h3" : "h2";
+  const palette = design ? sectionPaint(design) : undefined;
   return (
     <article
       data-product={product.slug}
       data-border={design?.border ?? "fine"}
       data-card-size={design?.cardSize ?? "auto"}
+      style={
+        palette && design
+          ? ({
+              ...(shape === "circle" && design.background === "red" && !design.paint?.card
+                ? {}
+                : {
+                    backgroundColor: palette.card,
+                    color: palette.cardText,
+                  }),
+              borderColor: palette.border,
+              borderWidth: design.paint?.borderWidth,
+              ...(design.paint?.shadowDepth !== undefined
+                ? {
+                    boxShadow: `${design.paint.shadowDepth}px ${design.paint.shadowDepth}px 0 ${palette.shadow}`,
+                  }
+                : { "--section-shadow": palette.shadow }),
+            } as CSSProperties)
+          : undefined
+      }
       className={cn(
         "editorial-card group relative flex min-w-0 flex-col bg-paper text-ink",
         shape === "circle" && "editorial-card-circle",
@@ -171,7 +192,7 @@ export function DiscoveryCard({
           {(lead || spotlight || horizontal) && (
             <p
               className={cn(
-                "text-xs leading-snug text-ink/75 sm:text-sm",
+                "text-xs leading-snug sm:text-sm",
                 horizontal ? "line-clamp-1" : "line-clamp-2",
               )}
             >

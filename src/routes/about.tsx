@@ -70,14 +70,6 @@ function AboutUs() {
           Affiliate Info
         </Link>
       </nav>
-      <nav aria-label="Administration" className="border-t border-ink/25 pt-4">
-        <Link
-          to="/admin"
-          className="inline-flex min-h-11 items-center gap-2 bg-ink px-5 font-display text-brand-yellow uppercase"
-        >
-          Admin
-        </Link>
-      </nav>
     </StorefrontPage>
   );
 }

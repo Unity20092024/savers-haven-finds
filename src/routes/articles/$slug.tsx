@@ -1,6 +1,6 @@
 import { PageAdvertising } from "@/components/storefront/AdPlacement";
 import { SharingActions } from "@/components/storefront/SharingActions";
-import { socialCopy, socialHead } from "@/lib/social-metadata";
+import { searchCopy, socialCopy, socialHead } from "@/lib/social-metadata";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -42,12 +42,18 @@ export const Route = createFileRoute("/articles/$slug")({
       path: `/articles/${article.slug}`,
       type: "article",
       imageAlt: article.image_alt || article.title,
+      settings: article.appearance.social,
     });
+    const search = searchCopy(
+      `${article.title} — Savers Haven`,
+      article.excerpt,
+      article.appearance.social,
+    );
     return {
       ...head,
       meta: [
-        { title: `${article.title} — Savers Haven` },
-        { name: "description", content: article.excerpt },
+        { title: search.title },
+        { name: "description", content: search.description },
         ...head.meta,
       ],
     };

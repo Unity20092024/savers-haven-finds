@@ -1,4 +1,4 @@
-import { Flame, Gift, Heart, TrendingUp, Zap } from "lucide-react";
+import { Flame, Gift, Heart, Star, TrendingUp, Zap } from "lucide-react";
 import type { SectionDesign } from "@/lib/editorial";
 
 export function ImageSticker({
@@ -11,8 +11,15 @@ export function ImageSticker({
   size?: number | undefined;
 }) {
   if (!kind) return null;
-  const icons = { trending: TrendingUp, fire: Flame, heart: Heart, bolt: Zap, gift: Gift };
-  const emojis = { wow: "😮", laugh: "😂", clap: "👏" };
+  const icons = {
+    trending: TrendingUp,
+    fire: Flame,
+    heart: Heart,
+    bolt: Zap,
+    gift: Gift,
+    "editors-pick": Star,
+  };
+  const emojis = { wow: "😮", laugh: "😂", clap: "👏", "heart-eyes": "😍", shocked: "😲" };
   const Icon = icons[kind as keyof typeof icons];
   return (
     <span

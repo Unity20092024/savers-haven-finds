@@ -33,6 +33,7 @@ import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authen
 import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
 import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedStudioAdminRouteImport } from './routes/_authenticated/studio-admin'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
@@ -166,6 +167,12 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStudioAdminRoute =
+  AuthenticatedStudioAdminRouteImport.update({
+    id: '/studio-admin',
+    path: '/studio-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
   id: '/articles/',
   path: '/articles/',
@@ -241,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -276,6 +284,7 @@ export interface FileRoutesByTo {
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -313,6 +322,7 @@ export interface FileRoutesById {
   '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
+    | '/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
+    | '/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -421,6 +433,7 @@ export interface FileRouteTypes {
     | '/_authenticated/community-admin'
     | '/_authenticated/engagement-admin'
     | '/_authenticated/moderation'
+    | '/_authenticated/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -634,6 +647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModerationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/studio-admin': {
+      id: '/_authenticated/studio-admin'
+      path: '/studio-admin'
+      fullPath: '/studio-admin'
+      preLoaderRoute: typeof AuthenticatedStudioAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/articles/': {
       id: '/articles/'
       path: '/articles'
@@ -714,6 +734,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
   AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedStudioAdminRoute: typeof AuthenticatedStudioAdminRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -723,6 +744,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
   AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedStudioAdminRoute: AuthenticatedStudioAdminRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

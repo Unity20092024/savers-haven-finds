@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpenText, Flame, Minus, Plus, UserRound } from "lucide-react";
+import { BookOpenText, Flame, Heart, Minus, Plus, TrendingUp, UserRound, Zap } from "lucide-react";
 import { ImageSticker } from "@/components/storefront/ImageSticker";
 import {
   applyAppearance,
   articleAppearance,
+  articleFormatLabels,
   articlePalettes,
   headings,
   readableColor,
@@ -154,6 +155,8 @@ function ArticleInformation({
 }) {
   const bg = design.stripBackground ?? articlePalettes.Stone;
   const text = readableColor(bg, design.stripText);
+  const icon = design.viewIcon ?? (design.showFlame ? "fire" : "none");
+  const emojis = { "heart-eyes": "😍", laugh: "😂", shocked: "😲" };
   const date = article.published_at ? dateParts(article.published_at) : null;
   return (
     <div
@@ -201,9 +204,22 @@ function ArticleInformation({
         </svg>
         {new Intl.NumberFormat("en-US").format(views)}
       </span>
-      {design.showFlame && (
-        <span className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-paper">
-          <Flame aria-hidden size={25} fill="#e32122" color="#b61123" />
+      {icon !== "none" && (
+        <span
+          aria-hidden="true"
+          className="inline-grid size-9 shrink-0 place-items-center rounded-full bg-paper text-lg text-ink"
+        >
+          {icon === "fire" ? (
+            <Flame size={25} fill="#e32122" color="#b61123" />
+          ) : icon === "heart" ? (
+            <Heart size={22} fill="#ec2559" color="#a51537" />
+          ) : icon === "trending" ? (
+            <TrendingUp size={22} color="#b61123" />
+          ) : icon === "bolt" ? (
+            <Zap size={22} fill="#f6d226" color="#2e2200" />
+          ) : (
+            emojis[icon]
+          )}
         </span>
       )}
     </div>
@@ -304,6 +320,105 @@ function Quote({ block }: { block: Extract<ArticleBlock, { kind: "quote" }> }) {
   );
 }
 
+function Paragraph({
+  block,
+  lead = false,
+}: {
+  block: Extract<ArticleBlock, { kind: "paragraph" }>;
+  lead?: boolean;
+}) {
+  const style = block.format;
+  const font = {
+    body: "var(--font-sans)",
+    display: "var(--font-display)",
+    mono: "var(--font-mono)",
+  };
+  return (
+    <p
+      className={`whitespace-pre-wrap wrap-anywhere leading-relaxed ${lead ? "text-lg" : ""}`}
+      style={{
+        textAlign: style?.align,
+        fontFamily: style?.font ? font[style.font] : undefined,
+        fontSize: style?.size,
+        fontWeight: style?.bold ? 700 : undefined,
+        fontStyle: style?.italic ? "italic" : undefined,
+        textDecoration: style?.underline ? "underline" : undefined,
+        color: style?.color,
+        background: style?.background,
+        marginBlockEnd: style?.spacing,
+      }}
+    >
+      {style?.link?.startsWith("https://") ? (
+        <a href={style.link} className="underline">
+          {block.text}
+        </a>
+      ) : (
+        block.text
+      )}
+    </p>
+  );
+}
+
+function Figure({ photo }: { photo: { url: string; alt: string; caption?: string | undefined } }) {
+  return (
+    <figure className="min-w-0">
+      {photo.url.startsWith("https://") && (
+        <img
+          loading="lazy"
+          src={photo.url}
+          alt={photo.alt}
+          width={1200}
+          height={750}
+          className="h-auto w-full rounded-lg"
+        />
+      )}
+      {photo.caption && (
+        <figcaption className="mt-2 text-sm font-semibold">{photo.caption}</figcaption>
+      )}
+    </figure>
+  );
+}
+function Comparison({ block }: { block: Extract<ArticleBlock, { kind: "comparison" }> }) {
+  const id = useId();
+  const [split, setSplit] = useState(50);
+  return (
+    <div className="space-y-3">
+      <div className="relative aspect-[4/3] overflow-hidden bg-paper">
+        {[block.before, block.after].map(
+          (photo, index) =>
+            photo.url.startsWith("https://") && (
+              <img
+                key={index}
+                className="absolute inset-0 size-full object-cover"
+                src={photo.url}
+                alt={photo.alt}
+                style={index ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined}
+              />
+            ),
+        )}
+      </div>
+      <label htmlFor={id} className="block font-bold">
+        Before and after · {split}% before
+      </label>
+      <input
+        id={id}
+        aria-label="Before and after comparison"
+        type="range"
+        className="w-full min-h-11"
+        value={split}
+        onChange={(e) => setSplit(Number(e.target.value))}
+      />
+      <details>
+        <summary className="cursor-pointer py-2 font-bold">View both images</summary>
+        <div className="grid grid-cols-2 gap-3">
+          <Figure photo={block.before} />
+          <Figure photo={block.after} />
+        </div>
+      </details>
+    </div>
+  );
+}
+
 export function ArticleContent({
   article,
   globals,
@@ -344,41 +459,157 @@ export function ArticleContent({
       {article.excerpt && <p className="text-lg leading-relaxed">{article.excerpt}</p>}
       <ArticleInformation article={article} design={look} views={views} />
       <ArticlePhoto article={article} appearance={look} />
-      {article.blocks[0]?.kind === "paragraph" && (
-        <p className="whitespace-pre-wrap wrap-anywhere text-lg leading-relaxed">
-          {article.blocks[0].text}
+      {article.appearance.format && article.appearance.format !== "article" && (
+        <p className="w-fit border-2 border-ink bg-brand-lime px-2 py-1 font-display">
+          {articleFormatLabels[article.appearance.format]}
         </p>
       )}
+      {article.blocks[0]?.kind === "paragraph" && <Paragraph block={article.blocks[0]} lead />}
       <Contents blocks={article.blocks} design={look} />
       {article.blocks.map((block, index) => {
-        if (block.kind === "heading")
+        if (block.kind === "heading") {
+          const Tag = `h${block.level ?? "2"}` as "h2" | "h3" | "h4" | "h5" | "h6";
           return (
-            <h2
+            <Tag
               key={index}
               id={`section-${index + 1}`}
-              className="scroll-mt-32 wrap-anywhere font-sans text-3xl font-bold"
+              className="scroll-mt-32 wrap-anywhere font-display text-2xl"
             >
               {block.text}
-            </h2>
+            </Tag>
           );
+        }
         if (block.kind === "paragraph")
-          return index === 0 ? null : (
-            <p key={index} className="whitespace-pre-wrap wrap-anywhere leading-relaxed">
-              {block.text}
-            </p>
-          );
+          return index === 0 ? null : <Paragraph block={block} key={index} />;
         if (block.kind === "quote") return <Quote key={index} block={block} />;
-        if (block.kind === "image")
+        if (block.kind === "image") return <Figure key={index} photo={block} />;
+        if (block.kind === "gallery")
           return (
-            <img
-              loading="lazy"
+            <div key={index} className="grid grid-cols-2 items-start gap-3">
+              {block.photos.map((photo, i) => (
+                <Figure photo={photo} key={i} />
+              ))}
+            </div>
+          );
+        if (block.kind === "divider") return <hr key={index} className="border-t-4 border-ink" />;
+        if (block.kind === "list") {
+          const Tag = block.ordered ? "ol" : "ul";
+          return (
+            <Tag
               key={index}
-              src={block.url}
-              alt={block.alt}
-              width={1200}
-              height={750}
-              className="h-auto w-full rounded-lg"
-            />
+              className={`space-y-2 pl-6 ${block.ordered ? "list-decimal" : "list-disc"}`}
+            >
+              {block.items.map((item, i) => (
+                <li className="wrap-anywhere" key={i}>
+                  {item}
+                </li>
+              ))}
+            </Tag>
+          );
+        }
+        if (block.kind === "table")
+          return (
+            <div
+              key={index}
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Article table"
+            >
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr>
+                    {block.rows[0]?.map((cell, i) => (
+                      <th
+                        key={i}
+                        scope="col"
+                        className="border border-ink bg-brand-yellow p-2 text-left"
+                      >
+                        {cell}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.slice(1).map((row, i) => (
+                    <tr key={i}>
+                      {row.map((cell, j) => (
+                        <td className="break-words border border-ink p-2" key={j}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        if (block.kind === "video") {
+          const url =
+            block.provider === "vimeo"
+              ? `https://player.vimeo.com/video/${block.videoId}`
+              : `https://www.youtube-nocookie.com/embed/${block.videoId}`;
+          return (
+            <details key={index}>
+              <summary className="cursor-pointer py-2 font-bold">
+                Play video · {block.caption}
+              </summary>
+              {block.videoId && (
+                <iframe
+                  className="aspect-video w-full"
+                  title={block.caption}
+                  src={url}
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              )}
+            </details>
+          );
+        }
+        if (block.kind === "flip")
+          return (
+            <details
+              key={index}
+              className="space-y-3 bg-brand-yellow p-4 brutal-border brutal-shadow-sm"
+            >
+              <summary className="cursor-pointer font-display">
+                {block.front}
+                <span className="block text-sm font-sans font-bold">Reveal the other side</span>
+              </summary>
+              {block.frontImage && <Figure photo={{ url: block.frontImage, alt: block.front }} />}
+              {block.backImage && <Figure photo={{ url: block.backImage, alt: block.back }} />}
+              <p className="wrap-anywhere">{block.back}</p>
+            </details>
+          );
+        if (block.kind === "comparison") return <Comparison key={index} block={block} />;
+        if (block.kind === "convo")
+          return (
+            <div key={index} className="space-y-3">
+              {block.fictional && (
+                <p className="font-bold">Fictional or reconstructed conversation</p>
+              )}
+              {block.messages.map((message, i) => (
+                <div
+                  key={i}
+                  className={`max-w-[88%] space-y-1 border-2 border-ink p-3 ${i % 2 ? "ml-auto bg-brand-yellow" : "bg-brand-cyan"}`}
+                >
+                  <p className="flex items-center gap-2 font-bold">
+                    {message.avatar?.startsWith("https://") && (
+                      <img
+                        alt=""
+                        src={message.avatar}
+                        width={28}
+                        height={28}
+                        className="size-7 rounded-full"
+                      />
+                    )}
+                    {message.speaker}
+                  </p>
+                  <p className="wrap-anywhere whitespace-pre-wrap">{message.text}</p>
+                </div>
+              ))}
+            </div>
           );
         return (
           <Link

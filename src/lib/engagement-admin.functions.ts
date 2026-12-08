@@ -54,6 +54,25 @@ export const addHistoricalEngagement = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (error || !admin) throw new Error("Administrator access required.");
+    if (
+      data.window_start > data.window_end ||
+      data.window_end > new Date().toISOString().slice(0, 10)
+    )
+      throw new Error("Select a valid historical period ending today or earlier.");
+    if (!data.supersedes_id) {
+      const { data: existing, error: lookup } = await context.supabase
+        .from("historical_engagement_entries")
+        .select("id")
+        .eq("subject_kind", data.subject_kind)
+        .eq("subject_id", data.subject_id)
+        .eq("metric", data.metric)
+        .eq("window_start", data.window_start)
+        .eq("window_end", data.window_end)
+        .limit(1);
+      if (lookup) throw new Error(lookup.message);
+      if (existing?.length)
+        throw new Error("This metric and period already exist. Correct the existing entry.");
+    }
     const result = await context.supabase
       .from("historical_engagement_entries")
       .insert(data)

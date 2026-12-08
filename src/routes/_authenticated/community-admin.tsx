@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -12,6 +13,9 @@ import {
 } from "@/lib/community-activities.functions";
 
 export const Route = createFileRoute("/_authenticated/community-admin")({
+  validateSearch: z.object({
+    kind: z.enum(["poll", "quiz", "challenge", "discussion"]).optional().catch(undefined),
+  }),
   head: () => ({
     meta: [
       { title: "Community activities — Savers Haven" },
@@ -32,7 +36,8 @@ function CommunityAdmin() {
     queryFn: () => loadCommunityStaff(),
   });
   const data = member === user.id ? query.data : undefined;
-  const [kind, setKind] = useState<(typeof kinds)[number]>("poll");
+  const search = Route.useSearch();
+  const [kind, setKind] = useState<(typeof kinds)[number]>(search.kind ?? "poll");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");

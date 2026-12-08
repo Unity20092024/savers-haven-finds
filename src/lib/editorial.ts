@@ -1,3 +1,4 @@
+import { readableColor } from "./articles";
 import { z } from "zod";
 import { adPlacementSchema, homeArticleSectionSchema } from "./homepage-editorial";
 import { cardAppearanceSchema, cardStickers } from "./card-appearance";
@@ -81,7 +82,34 @@ export const defaultBuyLabel = "BUY HERE";
 export const sectionColors = [...marqueeColors, "red"] as const;
 
 const target = z.string().trim().max(1000).refine(isAnnouncementDestination);
+export const sectionPalette = {
+  ink: "#19181e",
+  paper: "#fffdf8",
+  yellow: "#f5ff00",
+  pink: "#ff329e",
+  cyan: "#16d8ee",
+  lime: "#c5ff00",
+  orange: "#ff680f",
+  red: "#ff2525",
+} as const;
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const sectionPaintSchema = z.object({
+  section: hex.optional(),
+  card: hex.optional(),
+  heading: hex.optional(),
+  text: hex.optional(),
+  link: hex.optional(),
+  word: hex.optional(),
+  border: hex.optional(),
+  shadow: hex.optional(),
+  borderWidth: z.number().int().min(0).max(8).optional(),
+  shadowDepth: z.number().int().min(0).max(12).optional(),
+  wordSize: z.number().int().min(35).max(180).optional(),
+});
+export type SectionPaint = z.infer<typeof sectionPaintSchema>;
+
 const sectionSchema = z.object({
+  paint: sectionPaintSchema.optional(),
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(160),
   word: z.string().trim().max(24),
@@ -303,6 +331,33 @@ export const homepageDesignSchema = z.object({
 export type HomepageDesign = z.infer<typeof homepageDesignSchema>;
 export type SectionDesign = z.infer<typeof sectionSchema>;
 
+export function sectionPaint(design: SectionDesign) {
+  const paint = design.paint;
+  const background = paint?.section ?? sectionPalette[design.background];
+  const card = paint?.card ?? sectionPalette.paper;
+  const sectionText = readableColor(background, paint?.text);
+  const preferredHeading =
+    paint?.heading ??
+    (design.foreground === "auto" ? undefined : sectionPalette[design.foreground]);
+  return {
+    background,
+    card,
+    sectionText,
+    cardText: readableColor(card, paint?.text),
+    heading: readableColor(
+      design.headingStyle === "banner" ? sectionPalette[design.accent] : background,
+      preferredHeading,
+    ),
+    link: readableColor(
+      design.headingStyle === "banner" ? sectionPalette[design.accent] : background,
+      paint?.link,
+    ),
+    word: paint?.word ?? sectionPalette[design.wordColor],
+    border: paint?.border ?? (design.background === "ink" ? sectionPalette.paper : "#080808"),
+    shadow: paint?.shadow ?? (design.background === "ink" ? sectionPalette.cyan : "#080808"),
+  };
+}
+
 export function productBuyLabel(design: HomepageDesign, productId: string) {
   return design.productBuyLabels?.[productId] ?? design.buyLabel ?? defaultBuyLabel;
 }
@@ -378,12 +433,27 @@ const defaults = {
   ],
 } as const;
 
+const brandSectionSurfaces: Partial<
+  Record<
+    HomepageDesignKey,
+    { background: SectionDesign["background"]; card: keyof typeof sectionPalette }
+  >
+> = {
+  featured: { background: "pink", card: "yellow" },
+  most_popular: { background: "ink", card: "lime" },
+  category_blocks: { background: "orange", card: "paper" },
+  editors_picks: { background: "yellow", card: "pink" },
+  recently_added: { background: "cyan", card: "paper" },
+};
+
 export function sectionDefaults(
   section: HomepageSectionItem | typeof hotHomepageSection,
 ): SectionDesign {
   const [title, word, layout, accent, seeAll, limit, order, shape, headingStyle] =
     defaults[section.section_key];
+  const surfaces = brandSectionSurfaces[section.section_key];
   return {
+    ...(surfaces ? { paint: { card: sectionPalette[surfaces.card] } } : {}),
     title,
     subtitle: "",
     word,
@@ -394,7 +464,7 @@ export function sectionDefaults(
     spacing: "standard",
     alignment: "left",
     accent,
-    background: section.section_key === "hot" ? "red" : "paper",
+    background: section.section_key === "hot" ? "red" : (surfaces?.background ?? "paper"),
     visible: section.section_key !== "todays_deals" || section.is_visible,
     order,
     layout,

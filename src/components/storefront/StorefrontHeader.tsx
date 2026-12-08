@@ -29,7 +29,6 @@ export function StorefrontHeader() {
   const { data } = useQuery(publicSettings);
   const [account, setAccount] = useState<{
     email: string;
-    admin: boolean;
     moderator: boolean;
   } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,18 +41,12 @@ export function StorefrontHeader() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      const [role, moderator] = user
-        ? await Promise.all([
-            supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
-            supabase.rpc("can_moderate_community"),
-          ])
-        : [null, null];
+      const moderator = user ? await supabase.rpc("can_moderate_community") : null;
       if (active && request === version) {
         setAccount(
           user
             ? {
                 email: user.email ?? "",
-                admin: role?.data === true,
                 moderator: moderator?.data === true,
               }
             : null,
@@ -145,15 +138,7 @@ export function StorefrontHeader() {
                 <Link to="/account" className="block font-bold underline">
                   My account
                 </Link>
-                {account.admin && (
-                  <Link
-                    to="/admin"
-                    className="flex min-h-11 items-center justify-center bg-brand-yellow px-2 py-1 text-center font-display text-sm uppercase brutal-border"
-                  >
-                    Admin Dashboard
-                  </Link>
-                )}
-                {(account.moderator || account.admin) && (
+                {account.moderator && (
                   <Link to="/moderation" className="block font-bold underline">
                     Community moderation
                   </Link>

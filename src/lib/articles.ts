@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cardStickers } from "./card-appearance";
 import { socialMetadataSchema } from "./social-metadata";
 
 const color = z.string().regex(/^#[a-f0-9]{6}$/i);
@@ -19,17 +20,48 @@ const image = z
     return url?.protocol === "https:" && !url.username && !url.password;
   }, "Use an HTTPS image URL.");
 
+export const articleViewIcons = [
+  "none",
+  "fire",
+  "heart",
+  "heart-eyes",
+  "laugh",
+  "shocked",
+  "trending",
+  "bolt",
+] as const;
+export const articleFormats = [
+  "article",
+  "listicle",
+  "flip-cards",
+  "before-after",
+  "convo",
+  "gift-guide",
+  "product-roundup",
+] as const;
+export const articleFormatLabels = {
+  article: "Article",
+  listicle: "Viral List",
+  "flip-cards": "Flip Cards",
+  "before-after": "Before & After",
+  convo: "Convo",
+  "gift-guide": "Gift Guide",
+  "product-roundup": "Product Roundup",
+} as const;
+
 export const articleAppearance = z.object({
   stripBackground: color.optional(),
   stripText: color.optional(),
   eyeColor: color.optional(),
   showFlame: z.boolean().optional(),
+  viewIcon: z.enum(articleViewIcons).optional(),
+  format: z.enum(articleFormats).optional(),
   contentsVisible: z.boolean().optional(),
   contentsBackground: color.optional(),
   contentsBorder: color.optional(),
   contentsText: color.optional(),
   contentsAccent: color.optional(),
-  sticker: z.enum(["", "trending", "fire", "heart"]).optional(),
+  sticker: z.enum(cardStickers).optional(),
   stickerSide: z.enum(["left", "right"]).optional(),
   stickerSize: z.number().int().min(24).max(96).optional(),
   badgeColor: color.optional(),
@@ -40,10 +72,90 @@ export const articleAppearance = z.object({
   cardLayout: z.enum(["image", "overlay", "horizontal"]).optional(),
   social: socialMetadataSchema.optional(),
 });
+const blockFormat = z.object({
+  font: z.enum(["body", "display", "mono"]).optional(),
+  size: z.number().int().min(12).max(48).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  color: color.optional(),
+  background: color.optional(),
+  spacing: z.number().int().min(0).max(40).optional(),
+  bold: z.boolean().optional(),
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+  link: image.optional(),
+});
+const photo = z.object({
+  url: image.min(1),
+  alt: z.string().max(180),
+  caption: z.string().max(200),
+});
 const block = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("paragraph"), text: z.string().trim().min(1).max(6000) }),
-  z.object({ kind: z.literal("heading"), text: z.string().trim().min(1).max(140) }),
-  z.object({ kind: z.literal("image"), url: image.min(1), alt: z.string().max(180) }),
+  z.object({
+    kind: z.literal("paragraph"),
+    text: z.string().trim().min(1).max(6000),
+    format: blockFormat.optional(),
+  }),
+  z.object({
+    kind: z.literal("heading"),
+    text: z.string().trim().min(1).max(140),
+    level: z.enum(["2", "3", "4", "5", "6"]).optional(),
+  }),
+  photo.extend({ kind: z.literal("image"), caption: z.string().max(200).optional() }),
+  z.object({ kind: z.literal("gallery"), photos: z.array(photo).min(1).max(12) }),
+  z.object({
+    kind: z.literal("list"),
+    ordered: z.boolean(),
+    items: z.array(z.string().trim().min(1).max(500)).min(1).max(40),
+  }),
+  z
+    .object({
+      kind: z.literal("table"),
+      rows: z
+        .array(z.array(z.string().max(250)).min(2).max(8))
+        .min(2)
+        .max(40),
+    })
+    .refine(
+      (block) => block.rows.every((row) => row.length === block.rows[0]?.length),
+      "Table rows must have equal columns.",
+    ),
+  z.object({ kind: z.literal("divider") }),
+  z
+    .object({
+      kind: z.literal("video"),
+      provider: z.enum(["youtube", "vimeo"]),
+      videoId: z.string().regex(/^[a-zA-Z0-9_-]{1,24}$/),
+      caption: z.string().trim().min(1).max(160),
+    })
+    .refine(
+      (block) =>
+        block.provider === "youtube"
+          ? /^[\w-]{11}$/.test(block.videoId)
+          : /^\d{5,12}$/.test(block.videoId),
+      "Enter a valid video ID.",
+    ),
+  z.object({
+    kind: z.literal("flip"),
+    front: z.string().trim().min(1).max(500),
+    back: z.string().trim().min(1).max(1200),
+    frontImage: image.optional(),
+    backImage: image.optional(),
+  }),
+  z.object({ kind: z.literal("comparison"), before: photo, after: photo }),
+  z.object({
+    kind: z.literal("convo"),
+    fictional: z.boolean(),
+    messages: z
+      .array(
+        z.object({
+          speaker: z.string().trim().min(1).max(80),
+          text: z.string().trim().min(1).max(1200),
+          avatar: image.optional(),
+        }),
+      )
+      .min(1)
+      .max(24),
+  }),
   z.object({
     kind: z.literal("product"),
     slug: z.string().regex(/^[a-z0-9-]{1,160}$/),
@@ -160,13 +272,13 @@ export function applyAppearance(
     ),
     stripBackground:
       article.appearance.stripBackground ??
-      rotated ??
       global.defaults.stripBackground ??
+      rotated ??
       articlePalettes.Stone,
     contentsBackground:
       article.appearance.contentsBackground ??
-      rotated ??
       global.defaults.contentsBackground ??
+      rotated ??
       articlePalettes.Stone,
   };
 }

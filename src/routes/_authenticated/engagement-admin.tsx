@@ -1,3 +1,4 @@
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -56,6 +57,7 @@ function EngagementAdmin() {
       {data?.authorized === false && <p role="alert">Administrator access required.</p>}
       {data?.authorized && (
         <>
+          <AdminNavigation current="Engagement & Audit" />
           <section className="space-y-3 rounded-lg border border-ink/25 bg-paper p-4">
             <h2 className="font-display text-xl">Recorded activity</h2>
             <div className="overflow-x-auto">

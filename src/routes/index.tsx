@@ -1,5 +1,5 @@
 import { HomeCommunityPhotos } from "@/components/community/HomeCommunityPhotos";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdPlacement } from "@/components/storefront/AdPlacement";
 import { HomeArticleSection } from "@/components/articles/HomeArticleSection";
@@ -12,7 +12,7 @@ import { CategoryCards, DiscoveryCard } from "@/components/storefront/Discovery"
 import { DiscoveryHero, DiscoveryIntro } from "@/components/storefront/DiscoveryLanding";
 import { EditorialHeading, EditorialLayout } from "@/components/storefront/Editorial";
 import { publicSettings } from "@/lib/storefront-settings";
-import { planHomepage, productBuyLabel, readDesign } from "@/lib/editorial";
+import { planHomepage, productBuyLabel, readDesign, sectionPaint } from "@/lib/editorial";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
 import { VoteStrip } from "@/components/storefront/VoteStrip";
 import { ProductDetailModal } from "@/components/storefront/ProductDetailModal";
@@ -198,10 +198,7 @@ function Index() {
           />
         </div>
 
-        <div
-          id="deals-wall"
-          className="mx-auto max-w-[1440px] space-y-8 px-4 py-6 sm:space-y-14 sm:px-6 sm:py-9"
-        >
+        <div id="deals-wall" className="mx-auto max-w-[1440px] px-4 sm:px-6">
           {pageSections.map((entry) => {
             if (entry.kind === "photos")
               return (
@@ -230,13 +227,16 @@ function Index() {
             const { key, design: section, items } = entry.section;
             const categorySection = section.layout === "categories";
             if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
+            const palette = sectionPaint(section);
             return (
               <section
                 key={key}
-                className={
-                  section.background === "red"
-                    ? "hot-section space-y-3 rounded-xl editorial-color-red p-3 sm:space-y-5 sm:p-6"
-                    : "space-y-3 sm:space-y-5"
+                className="homepage-color-section relative isolate min-w-0 space-y-4 py-6 sm:space-y-5 sm:py-9"
+                style={
+                  {
+                    "--homepage-section": palette.background,
+                    color: palette.sectionText,
+                  } as CSSProperties
                 }
                 id={`homepage-${key}`}
                 data-editorial-section={key}
@@ -252,7 +252,7 @@ function Index() {
                     preferUnused={categoryArt}
                   />
                 ) : (
-                  <EditorialLayout design={section}>
+                  <EditorialLayout design={section} painted>
                     {items.map((product, index) => (
                       <DiscoveryCard
                         key={product.id}

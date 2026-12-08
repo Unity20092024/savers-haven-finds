@@ -50,7 +50,6 @@ function Account() {
           .order("created_at", { ascending: false })
           .limit(25),
         supabase.rpc("member_vote_history"),
-        supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
         supabase
           .from("product_member_reactions")
           .select("product_id,reaction,products(title,slug)")
@@ -70,7 +69,6 @@ function Account() {
         submissions,
         comments,
         votesResult,
-        adminRole,
         reactions,
         savedArticles,
       ] = results;
@@ -87,7 +85,6 @@ function Account() {
           )
         : [];
       return {
-        admin: adminRole.data === true,
         profile: readRows(profiles)[0],
         collections: readRows(collections),
         saved: readRows(saved),
@@ -108,14 +105,6 @@ function Account() {
   return (
     <StorefrontPage title="My Account">
       <div className="flex flex-wrap gap-2">
-        {details?.admin && (
-          <Link
-            to="/admin"
-            className="inline-flex min-h-11 items-center bg-brand-yellow px-3 py-2 font-display text-sm uppercase brutal-border brutal-shadow-sm"
-          >
-            Admin Dashboard
-          </Link>
-        )}
         {["Profile", "Saved finds", "Saved articles", "Submit a deal", "Activity"].map((label) => (
           <a
             key={label}

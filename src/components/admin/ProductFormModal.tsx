@@ -1,3 +1,4 @@
+import { RecordEngagementPanel } from "./RecordEngagementPanel";
 import { useQuery } from "@tanstack/react-query";
 import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
@@ -233,6 +234,10 @@ export function ProductFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="max-h-[82vh] space-y-4 overflow-y-auto p-5">
+          <details>
+            <summary className="cursor-pointer py-2 font-bold">Engagement Settings</summary>
+            <RecordEngagementPanel key={product?.id ?? "new"} kind="product" id={product?.id} />
+          </details>
           {formError ? (
             <div className="bg-brand-pink p-3 font-mono text-xs font-bold text-paper brutal-border">
               {formError}

@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useMemberId } from "@/lib/community";
+import { supabase } from "@/integrations/supabase/client";
 import { StorefrontPage } from "./Discovery";
 
 const pages = {
@@ -50,6 +54,28 @@ export function InfoPage({ page }: { page: keyof typeof pages }) {
           Contact Savers Haven
         </a>
       </div>
+      {page === "affiliate-disclosure" && <AdministratorEntrance />}
     </StorefrontPage>
   );
+}
+
+function AdministratorEntrance() {
+  const id = useMemberId();
+  const role = useQuery({
+    queryKey: ["affiliate-policy-admin", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      if (!id) return false;
+      const { data, error } = await supabase.rpc("has_role", { _user_id: id, _role: "admin" });
+      return !error && data === true;
+    },
+  });
+  return id && role.data === true ? (
+    <Link
+      to="/admin"
+      className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+    >
+      Administrator access
+    </Link>
+  ) : null;
 }

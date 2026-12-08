@@ -676,3 +676,23 @@
   font-family: var(--font-display);
   font-weight: 400;
 }
+
+.homepage-color-section::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--homepage-section);
+  box-shadow: 0 0 0 100vmax var(--homepage-section);
+  clip-path: inset(0 -100vmax);
+  content: "";
+}
+.editorial-card[data-border="fine"] {
+  box-shadow: 2px 3px 0 var(--section-shadow, var(--ink));
+}
+.editorial-card[data-border="bold"],
+.editorial-card:is(.editorial-card-lead, .editorial-card-spotlight, [data-card-size="large"]):not(
+    [data-border="none"],
+    .editorial-card-circle
+  ) {
+  box-shadow: 3px 4px 0 var(--section-shadow, var(--ink));
+}

@@ -11,6 +11,9 @@ export const cardStickers = [
   "wow",
   "laugh",
   "clap",
+  "heart-eyes",
+  "shocked",
+  "editors-pick",
 ] as const;
 export const badgeStyles = ["angled", "raised", "ribbon"] as const;
 export const cardAppearanceSchema = z.object({
@@ -42,4 +45,7 @@ export const stickerOptions = {
   wow: "Wow",
   laugh: "Laugh",
   clap: "Clapping hands",
+  "heart-eyes": "Heart eyes",
+  shocked: "Shocked",
+  "editors-pick": "Editor’s Pick",
 } satisfies Record<Exclude<NonNullable<CardAppearance["sticker"]>, "">, string>;

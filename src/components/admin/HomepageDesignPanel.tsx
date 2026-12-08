@@ -34,6 +34,8 @@ import {
   productBuyLabel,
   defaultBuyLabel,
   sectionColors,
+  sectionPaint,
+  sectionPalette,
   type HomepageDesignKey,
   imageRatios,
   imageShapes,
@@ -285,6 +287,106 @@ export function HomepageDesignPanel({
               {choose("alignment", "Alignment", ["left", "center", "right"])}
               {choose("accent", "Accent color", accentColors)}
               {choose("background", "Section background", sectionColors)}
+              <fieldset className="min-w-0 space-y-3 border border-ink/30 p-3 sm:col-span-2">
+                <legend className="px-1 font-bold">Section color and depth</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      ["section", "Section surface", "background"],
+                      ["card", "Card surface", "card"],
+                      ["heading", "Heading text", "heading"],
+                      ["text", "Body text", "sectionText"],
+                      ["link", "See All links", "link"],
+                      ["word", "Background word", "word"],
+                      ["border", "Border color", "border"],
+                      ["shadow", "Shadow color", "shadow"],
+                    ] as const
+                  ).map(([name, label, fallback]) => (
+                    <label key={name}>
+                      {label}
+                      <input
+                        type="color"
+                        className={field}
+                        value={design.paint?.[name] ?? sectionPaint(design)[fallback]}
+                        onChange={(event) =>
+                          patch("paint", { ...design.paint, [name]: event.target.value })
+                        }
+                      />
+                    </label>
+                  ))}
+                  {(
+                    [
+                      ["borderWidth", "Border thickness", 0, 8],
+                      ["shadowDepth", "Shadow depth", 0, 12],
+                      ["wordSize", "Background word maximum size", 35, 180],
+                    ] as const
+                  ).map(([name, label, min, max]) => (
+                    <label key={name}>
+                      {label}
+                      <input
+                        type="number"
+                        className={field}
+                        min={min}
+                        max={max}
+                        placeholder="Layout default"
+                        value={design.paint?.[name] ?? ""}
+                        onChange={(event) =>
+                          patch("paint", {
+                            ...design.paint,
+                            [name]: event.target.value ? Number(event.target.value) : undefined,
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                  <label>
+                    Brand card color
+                    <select
+                      className={field}
+                      value={
+                        Object.entries(sectionPalette).find(
+                          ([, color]) => color === design.paint?.card,
+                        )?.[0] ?? ""
+                      }
+                      onChange={(event) => {
+                        const name = event.target.value as keyof typeof sectionPalette;
+                        if (name) patch("paint", { ...design.paint, card: sectionPalette[name] });
+                      }}
+                    >
+                      <option value="">Custom or automatic</option>
+                      {Object.keys(sectionPalette).map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm">
+                  Text falls back to a readable color when a selection has insufficient contrast.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!key || !section) return;
+                    const defaults = sectionDefaults(section);
+                    setValue((old) => ({
+                      ...old,
+                      sections: {
+                        ...old.sections,
+                        [key]: {
+                          ...design,
+                          paint: defaults.paint,
+                          background: defaults.background,
+                          foreground: defaults.foreground,
+                          wordColor: defaults.wordColor,
+                        },
+                      },
+                    }));
+                  }}
+                >
+                  Reset section colors
+                </Button>
+              </fieldset>
               {choose("headingStyle", "Heading style", headingStyles)}
               {choose("border", "Border intensity", borderIntensities)}
               {choose("spacing", "Layout spacing", sectionSpacings)}
@@ -492,7 +594,11 @@ export function HomepageDesignPanel({
               </Button>
             </div>
             <div
-              className={`min-w-0 space-y-3 border-t-4 border-ink p-3 ${preview.background === "red" ? "editorial-color-red rounded-lg" : ""}`}
+              className="min-w-0 space-y-3 border-t-4 border-ink p-3"
+              style={{
+                background: sectionPaint(preview).background,
+                color: sectionPaint(preview).sectionText,
+              }}
             >
               <p className="font-display uppercase">
                 Live preview {design.visible ? "" : "(hidden on homepage)"}
@@ -518,7 +624,7 @@ export function HomepageDesignPanel({
                   headingLevel={3}
                 />
               ) : (
-                <EditorialLayout design={preview}>
+                <EditorialLayout design={preview} painted>
                   {matches.map((product, index) => (
                     <DiscoveryCard
                       key={product.id}

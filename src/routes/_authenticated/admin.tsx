@@ -1,3 +1,4 @@
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { AffiliatePartnersPanel } from "@/components/admin/AffiliatePartnersPanel";
 import { AffiliateOffersPanel } from "@/components/admin/AffiliateOffersPanel";
 import { useMemo, useState } from "react";
@@ -36,12 +37,20 @@ import { AdminProductImage } from "@/components/admin/AdminProductImage";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  validateSearch: (search: Record<string, unknown>): { tab?: "affiliate" } =>
-    search["tab"] === "affiliate" ? { tab: "affiliate" } : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "affiliate" | "design" | "settings" | "products" } =>
+    search["tab"] === "affiliate" ||
+    search["tab"] === "design" ||
+    search["tab"] === "settings" ||
+    search["tab"] === "products"
+      ? { tab: search["tab"] }
+      : {},
 
   head: () => ({
     meta: [
       { title: "Admin Dashboard — SAVERS HAVEN" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Upload and manage Savers Haven affiliate products." },
       { property: "og:title", content: "Admin Dashboard — SAVERS HAVEN" },
       { property: "og:description", content: "Manage Savers Haven affiliate catalog." },
@@ -70,7 +79,15 @@ function AdminDashboard() {
   const { tab } = Route.useSearch();
   const [activeTab, setActiveTab] = useState<
     "products" | "categories" | "site-settings" | "homepage" | "retailers"
-  >(tab === "affiliate" ? "retailers" : "products");
+  >(
+    tab === "affiliate"
+      ? "retailers"
+      : tab === "design"
+        ? "homepage"
+        : tab === "settings"
+          ? "site-settings"
+          : "products",
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -89,12 +106,16 @@ function AdminDashboard() {
   async function handleSaveProduct(input: ProductInput) {
     setIsSaving(true);
     try {
-      await saveProduct({ data: input });
+      const saved = await saveProduct({ data: input });
       await queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       await queryClient.invalidateQueries({ queryKey: ["storefront-catalog"] });
       toast.success(input.id ? "Product updated!" : "Product published!");
-      setModalOpen(false);
-      setEditingProduct(null);
+      if (input.id) {
+        setModalOpen(false);
+        setEditingProduct(null);
+      } else {
+        setEditingProduct(saved);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save product.");
     } finally {
@@ -231,6 +252,49 @@ function AdminDashboard() {
       </header>
 
       <main className="admin-dashboard mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-3 py-8 sm:px-6">
+        <AdminNavigation
+          current={
+            activeTab === "retailers"
+              ? "Affiliate Management"
+              : activeTab === "homepage"
+                ? "Appearance & Design"
+                : activeTab === "site-settings"
+                  ? "Site Settings"
+                  : tab === "products"
+                    ? "Products"
+                    : "Dashboard"
+          }
+        />
+        {!tab && activeTab === "products" && (
+          <section aria-label="Catalog overview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              [
+                "Published products",
+                data.products.filter((product) => product.is_published).length,
+              ],
+              [
+                "Product views",
+                data.products.reduce((sum, product) => sum + product.view_count, 0),
+              ],
+              [
+                "Affiliate clicks",
+                data.products.reduce((sum, product) => sum + product.click_count, 0),
+              ],
+              [
+                "Recorded votes",
+                data.products.reduce(
+                  (sum, product) => sum + product.thumbs_up + product.thumbs_down,
+                  0,
+                ),
+              ],
+            ].map(([label, count]) => (
+              <div key={label} className="border-2 border-ink bg-brand-yellow p-3">
+                <strong className="block font-display text-2xl">{count}</strong>
+                <span className="text-sm font-bold">{label}</span>
+              </div>
+            ))}
+          </section>
+        )}
         {/* Tab Strip + Summary */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <nav
@@ -266,15 +330,6 @@ function AdminDashboard() {
               onClick={() => setActiveTab("homepage")}
             >
               Homepage Design
-            </Button>
-            <Button asChild variant="outline">
-              <a href="/articles-admin">Article editor</a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href="/engagement-admin">Engagement records</a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href="/community-admin">Community activities</a>
             </Button>
             <Button
               type="button"
