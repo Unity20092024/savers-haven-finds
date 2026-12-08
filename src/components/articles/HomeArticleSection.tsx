@@ -1,3 +1,4 @@
+import { resolveProductImage } from "@/lib/product-images";
 import { isAnnouncementDestination } from "@/lib/marquee";
 import { Eye } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -75,7 +76,7 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                   >
                     <img
                       loading="lazy"
-                      src={article.image_url}
+                      src={resolveProductImage(article.image_url)}
                       alt={article.image_alt}
                       className={`w-full object-cover ${overlay ? "aspect-[4/3] sm:aspect-[2.5]" : "aspect-[4/3]"}`}
                     />

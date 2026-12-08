@@ -1,3 +1,4 @@
+import { resolveProductImage } from "@/lib/product-images";
 import { PageAdvertising } from "@/components/storefront/AdPlacement";
 import { SharingActions } from "@/components/storefront/SharingActions";
 import { searchCopy, socialCopy, socialHead } from "@/lib/social-metadata";
@@ -9,6 +10,7 @@ import { ArticleContent } from "@/components/articles/ArticleContent";
 import { StorefrontFooter, StorefrontHeader } from "@/components/storefront/StorefrontHeader";
 import {
   getArticleFn,
+  getArticleProducts,
   getPublishedArticlesFn,
   recordArticleViewFn,
 } from "@/lib/articles.functions";
@@ -22,8 +24,14 @@ export const Route = createFileRoute("/articles/$slug")({
       getPublishedArticlesFn({ data: { limit: 4 } }),
     ]);
     if (!result) throw notFound();
+    const slugs = [
+      ...new Set(
+        result.article.blocks.flatMap((block) => (block.kind === "product" ? [block.slug] : [])),
+      ),
+    ];
     return {
       ...result,
+      products: await getArticleProducts({ data: slugs }),
       related: related.articles.filter((article) => article.slug !== params.slug).slice(0, 3),
     };
   },
@@ -33,7 +41,7 @@ export const Route = createFileRoute("/articles/$slug")({
     const social = socialCopy(
       article.title,
       article.excerpt,
-      article.image_url,
+      resolveProductImage(article.image_url),
       article.appearance.social,
     );
     const head = socialHead({
@@ -66,7 +74,7 @@ function ArticlePage() {
   return <ArticlePageContent key={data.article.id} />;
 }
 function ArticlePageContent() {
-  const { article, defaults, related, origin } = Route.useLoaderData();
+  const { article, defaults, related, origin, products } = Route.useLoaderData();
   const [views, setViews] = useState(article.view_count);
   const record = useServerFn(recordArticleViewFn);
   useEffect(() => {
@@ -86,7 +94,12 @@ function ArticlePageContent() {
     <>
       <StorefrontHeader />
       <main className="mx-auto space-y-10 px-4 py-8 sm:py-12">
-        <ArticleContent article={article} globals={defaults} views={views} />
+        <ArticleContent
+          article={article}
+          globals={defaults}
+          views={views}
+          initialProducts={products}
+        />
         <div className="mx-auto flex max-w-[76ch] flex-wrap gap-3 text-sm font-bold">
           <SaveArticleButton articleId={article.id} slug={article.slug} />
           <SharingActions

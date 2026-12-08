@@ -29,6 +29,7 @@ import { Route as TodayRouteImport } from './routes/today'
 import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedArticlePreviewRouteImport } from './routes/_authenticated/article-preview'
 import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
 import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
 import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
@@ -144,6 +145,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedArticlePreviewRoute =
+  AuthenticatedArticlePreviewRouteImport.update({
+    id: '/article-preview',
+    path: '/article-preview',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedArticlesAdminRoute =
   AuthenticatedArticlesAdminRouteImport.update({
     id: '/articles-admin',
@@ -244,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
@@ -280,6 +288,7 @@ export interface FileRoutesByTo {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
@@ -318,6 +327,7 @@ export interface FileRoutesById {
   '/trending': typeof TrendingRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
     | '/engagement-admin'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
     | '/engagement-admin'
@@ -429,6 +441,7 @@ export interface FileRouteTypes {
     | '/trending'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/_authenticated/article-preview'
     | '/_authenticated/articles-admin'
     | '/_authenticated/community-admin'
     | '/_authenticated/engagement-admin'
@@ -619,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/article-preview': {
+      id: '/_authenticated/article-preview'
+      path: '/article-preview'
+      fullPath: '/article-preview'
+      preLoaderRoute: typeof AuthenticatedArticlePreviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/articles-admin': {
       id: '/_authenticated/articles-admin'
       path: '/articles-admin'
@@ -730,6 +750,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedArticlePreviewRoute: typeof AuthenticatedArticlePreviewRoute
   AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
   AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
   AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
@@ -740,6 +761,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedArticlePreviewRoute: AuthenticatedArticlePreviewRoute,
   AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
   AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
   AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,

@@ -1,3 +1,4 @@
+import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -226,7 +227,8 @@ function MediaLibrary({ actor }: { actor: string }) {
             onChange={(e) => setFolder(e.target.value)}
           >
             <option value="products">Products</option>
-            <option value="products/editorial">Editorial artwork</option>
+            <option value="products/editorial">Homepage artwork</option>
+            <option value="products/article-media">Article media</option>
           </select>
         </label>
         <label>
@@ -242,6 +244,13 @@ function MediaLibrary({ actor }: { actor: string }) {
         Copy a reference for an existing product image field. Previews expire and stay private to
         your administrator session.
       </p>
+      <StudioImageUpload
+        label="Upload reusable article image"
+        onUpload={() => {
+          if (folder === "products/article-media") void media.refetch();
+          else setFolder("products/article-media");
+        }}
+      />
       {notice && <p role="status">{notice}</p>}
       {media.isPending && <p role="status">Loading images…</p>}
       {media.isError && <p role="alert">Image storage could not be loaded.</p>}

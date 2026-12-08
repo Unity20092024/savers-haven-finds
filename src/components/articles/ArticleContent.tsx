@@ -1,7 +1,11 @@
+import { resolveProductImage } from "@/lib/product-images";
 import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { BookOpenText, Flame, Heart, Minus, Plus, TrendingUp, UserRound, Zap } from "lucide-react";
 import { ImageSticker } from "@/components/storefront/ImageSticker";
+import { getArticleProducts } from "@/lib/articles.functions";
+import { getOutboundAffiliateHref } from "@/lib/deals-logic";
 import {
   applyAppearance,
   articleAppearance,
@@ -56,7 +60,7 @@ function ArticlePhoto({
   return (
     <div className="relative isolate overflow-hidden rounded-lg">
       <img
-        src={article.image_url}
+        src={resolveProductImage(article.image_url)}
         alt={article.image_alt}
         loading="lazy"
         width={1200}
@@ -168,7 +172,7 @@ function ArticleInformation({
       <span className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto">
         {article.author_avatar_url ? (
           <img
-            src={article.author_avatar_url}
+            src={resolveProductImage(article.author_avatar_url)}
             alt=""
             width={44}
             height={44}
@@ -362,10 +366,11 @@ function Paragraph({
 function Figure({ photo }: { photo: { url: string; alt: string; caption?: string | undefined } }) {
   return (
     <figure className="min-w-0">
-      {photo.url.startsWith("https://") && (
+      {(photo.url.startsWith("https://") ||
+        photo.url.startsWith("storage:products/article-media/")) && (
         <img
           loading="lazy"
-          src={photo.url}
+          src={resolveProductImage(photo.url)}
           alt={photo.alt}
           width={1200}
           height={750}
@@ -386,11 +391,12 @@ function Comparison({ block }: { block: Extract<ArticleBlock, { kind: "compariso
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
         {[block.before, block.after].map(
           (photo, index) =>
-            photo.url.startsWith("https://") && (
+            (photo.url.startsWith("https://") ||
+              photo.url.startsWith("storage:products/article-media/")) && (
               <img
                 key={index}
                 className="absolute inset-0 size-full object-cover"
-                src={photo.url}
+                src={resolveProductImage(photo.url)}
                 alt={photo.alt}
                 style={index ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined}
               />
@@ -424,13 +430,25 @@ export function ArticleContent({
   globals,
   preview = false,
   views = 0,
+  initialProducts,
 }: {
   article: ArticleInput | Article;
   globals: ArticleGlobal;
   preview?: boolean;
   views?: number;
+  initialProducts?: Awaited<ReturnType<typeof getArticleProducts>>;
 }) {
   const look = applyAppearance(article, globals);
+  const slugs = [
+    ...new Set(article.blocks.flatMap((block) => (block.kind === "product" ? [block.slug] : []))),
+  ].filter((slug) => /^[a-z0-9-]{1,160}$/.test(slug));
+  const products = useQuery({
+    queryKey: ["article-products", slugs],
+    queryFn: () => getArticleProducts({ data: slugs }),
+    enabled: slugs.length > 0,
+    initialData: initialProducts,
+    staleTime: 60_000,
+  });
   return (
     <article className="mx-auto w-full max-w-[76ch] space-y-6">
       {!preview && (
@@ -595,10 +613,10 @@ export function ArticleContent({
                   className={`max-w-[88%] space-y-1 border-2 border-ink p-3 ${i % 2 ? "ml-auto bg-brand-yellow" : "bg-brand-cyan"}`}
                 >
                   <p className="flex items-center gap-2 font-bold">
-                    {message.avatar?.startsWith("https://") && (
+                    {message.avatar && (
                       <img
                         alt=""
-                        src={message.avatar}
+                        src={resolveProductImage(message.avatar)}
                         width={28}
                         height={28}
                         className="size-7 rounded-full"
@@ -611,15 +629,56 @@ export function ArticleContent({
               ))}
             </div>
           );
+        const product = products.data?.find(({ slug }) => slug === block.slug);
+        if (!product && !preview) return null;
         return (
-          <Link
+          <aside
             key={index}
-            to="/deals/$slug"
-            params={{ slug: block.slug }}
-            className="inline-flex rounded-md bg-brand-yellow px-4 py-3 font-bold underline"
+            className="grid min-w-0 gap-4 border-2 border-ink bg-paper p-3 text-ink sm:grid-cols-[9rem_1fr]"
+            aria-label="Shoppable product"
           >
-            {block.text}
-          </Link>
+            {product?.primary_image_url && (
+              <img
+                src={resolveProductImage(product.primary_image_url)}
+                alt=""
+                loading="lazy"
+                width={144}
+                height={144}
+                className="aspect-square w-36 max-w-full object-cover"
+              />
+            )}
+            <div className="min-w-0 space-y-2">
+              <Link
+                to="/deals/$slug"
+                params={{ slug: block.slug }}
+                className="inline-flex font-bold underline"
+              >
+                {product?.title || block.text || "Select a catalog product"}
+              </Link>
+              {product && (
+                <p className="font-bold">
+                  {product.price_display}
+                  {product.merchant_name && ` · ${product.merchant_name}`}
+                </p>
+              )}
+              {product && block.text !== product.title && (
+                <p className="wrap-anywhere">{block.text}</p>
+              )}
+              {product?.hasAffiliateLink && (
+                <>
+                  <p className="text-sm">We may earn a commission through this link.</p>
+                  <a
+                    className="inline-flex min-h-11 items-center border-2 border-ink bg-brand-yellow px-4 font-bold"
+                    href={getOutboundAffiliateHref(product.slug, "article")}
+                    rel="sponsored noopener noreferrer"
+                    target="_blank"
+                  >
+                    BUY HERE
+                  </a>
+                </>
+              )}
+            </div>
+          </aside>
         );
       })}
     </article>

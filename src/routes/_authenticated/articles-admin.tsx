@@ -1,3 +1,4 @@
+import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { StructuredArticleFields } from "@/components/admin/StructuredArticleFields";
 import { blankBlock, blockTitles } from "@/lib/article-block-starters";
@@ -212,6 +213,7 @@ function Editor({
   const [focus, setFocus] = useState(false);
   const [past, setPast] = useState<ArticleInput["blocks"][]>([]);
   const [future, setFuture] = useState<ArticleInput["blocks"][]>([]);
+  const [draggedBlock, setDraggedBlock] = useState<number>();
   const dirty = JSON.stringify(article) !== lastSaved;
   useEffect(() => {
     if (!dirty || pendingDraft) return;
@@ -265,6 +267,14 @@ function Editor({
   }
   function addBlock() {
     setBlocks([...article.blocks, blankBlock(newKind)]);
+  }
+  function moveBlock(from: number, to: number) {
+    const blocks = [...article.blocks];
+    const moving = blocks[from];
+    if (!moving || !blocks[to] || from === to) return;
+    blocks.splice(from, 1);
+    blocks.splice(to, 0, moving);
+    setBlocks(blocks);
   }
 
   async function submit(event: FormEvent) {
@@ -478,7 +488,7 @@ function Editor({
                 <label key={name}>
                   {label}
                   <input
-                    type={name.endsWith("_url") ? "url" : "text"}
+                    type="text"
                     className={field}
                     maxLength={max}
                     value={article[name]}
@@ -486,6 +496,16 @@ function Editor({
                   />
                 </label>
               ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <StudioImageUpload
+                label="Upload featured image"
+                onUpload={(url) => update("image_url", url)}
+              />
+              <StudioImageUpload
+                label="Upload author photo"
+                onUpload={(url) => update("author_avatar_url", url)}
+              />
             </div>
             <label className="block">
               Content format
@@ -503,10 +523,34 @@ function Editor({
             </label>
             <h2 className="font-display text-lg uppercase">Article blocks</h2>
             {article.blocks.map((block, index) => (
-              <fieldset key={index} className="min-w-0 space-y-2 rounded border border-ink/20 p-3">
+              <fieldset
+                key={index}
+                className="min-w-0 space-y-2 rounded border border-ink/20 p-3"
+                onDragOver={(event) => {
+                  if (draggedBlock !== undefined) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  if (draggedBlock === undefined) return;
+                  event.preventDefault();
+                  moveBlock(draggedBlock, index);
+                  setDraggedBlock(undefined);
+                }}
+              >
                 <legend className="px-1 capitalize font-bold">
                   {index + 1}. {block.kind}
                 </legend>
+                <span
+                  draggable
+                  className="hidden w-fit cursor-grab rounded border border-ink/30 px-2 py-1 text-xs font-bold md:block"
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", String(index));
+                    event.dataTransfer.effectAllowed = "move";
+                    setDraggedBlock(index);
+                  }}
+                  onDragEnd={() => setDraggedBlock(undefined)}
+                >
+                  Drag to reorder
+                </span>
                 {"text" in block && (
                   <label className="block">
                     {block.kind === "product" ? "Link label" : "Text"}
@@ -525,13 +569,17 @@ function Editor({
                       Image URL
                       <input
                         className={field}
-                        type="url"
+                        type="text"
                         value={block.url}
                         onChange={(event) =>
                           updateBlock(index, { ...block, url: event.target.value })
                         }
                       />
                     </label>
+                    <StudioImageUpload
+                      label="Upload inline image"
+                      onUpload={(url) => updateBlock(index, { ...block, url })}
+                    />
                     <label className="block">
                       Image description
                       <input
@@ -613,14 +661,7 @@ function Editor({
                     type="button"
                     className="underline"
                     disabled={!index}
-                    onClick={() => {
-                      const blocks = [...article.blocks];
-                      const previous = blocks[index - 1];
-                      if (!previous) return;
-                      blocks[index] = previous;
-                      blocks[index - 1] = block;
-                      update("blocks", blocks);
-                    }}
+                    onClick={() => moveBlock(index, index - 1)}
                   >
                     Move block up
                   </button>
@@ -628,15 +669,7 @@ function Editor({
                     type="button"
                     variant="outline"
                     disabled={index === article.blocks.length - 1}
-                    onClick={() => {
-                      const blocks = [...article.blocks],
-                        next = blocks[index + 1];
-                      if (next) {
-                        blocks[index] = next;
-                        blocks[index + 1] = block;
-                        setBlocks(blocks);
-                      }
-                    }}
+                    onClick={() => moveBlock(index, index + 1)}
                   >
                     Move block down
                   </Button>
@@ -950,6 +983,23 @@ function Editor({
       </form>
       <section className="min-w-0 space-y-4 rounded-lg border border-ink/30 bg-paper p-4">
         <h2 className="font-display uppercase">Live article preview</h2>
+        {article.id && (
+          <a
+            className="inline-flex min-h-11 items-center font-bold underline"
+            href={`/article-preview?id=${article.id}`}
+            onClick={() => {
+              if (dirty) {
+                try {
+                  localStorage.setItem(draftKey, JSON.stringify(article));
+                } catch {
+                  /* Saved preview remains available. */
+                }
+              }
+            }}
+          >
+            Open private article preview
+          </a>
+        )}
         <label className="block">
           Preview width
           <select

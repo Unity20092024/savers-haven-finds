@@ -15,7 +15,7 @@ const image = z
   .trim()
   .max(1200)
   .refine((value) => {
-    if (!value) return true;
+    if (!value || /^storage:products\/article-media\/[a-f0-9-]{36}\.jpg$/.test(value)) return true;
     const url = URL.parse(value);
     return url?.protocol === "https:" && !url.username && !url.password;
   }, "Use an HTTPS image URL.");

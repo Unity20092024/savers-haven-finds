@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { cardAppearanceSchema } from "./card-appearance";
 import { homepageDesignSchema, readDesign } from "./editorial";
 import { defaultRanking } from "./engagement";
 import { defaultMarquee, marqueeSchema, readMarquee } from "./marquee";
@@ -367,6 +368,44 @@ export const saveMarqueeFn = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return data;
+  });
+
+export const saveProductAppearanceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), appearance: cardAppearanceSchema }).parse(input))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const permission = await db.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (permission.error || !permission.data) throw new Error("Administrator access required.");
+    const exists = await db.from("products").select("id").eq("id", data.id).maybeSingle();
+    if (exists.error || !exists.data) throw new Error("Save the product first.");
+    const loaded = await db
+      .from("site_settings")
+      .select("value")
+      .eq("key", "homepage_design")
+      .maybeSingle();
+    if (loaded.error) throw new Error(loaded.error.message);
+    const design = readDesign(loaded.data?.value);
+    const value = {
+      ...design,
+      productAppearance: { ...design.productAppearance, [data.id]: data.appearance },
+    };
+    const result = loaded.data
+      ? await db
+          .from("site_settings")
+          .update({ value })
+          .eq("key", "homepage_design")
+          .eq("value", JSON.stringify(loaded.data.value))
+          .select("key")
+          .maybeSingle()
+      : await db
+          .from("site_settings")
+          .insert({ key: "homepage_design", value, is_public: true })
+          .select("key")
+          .single();
+    if (result.error || !result.data)
+      throw new Error("Homepage settings changed. Reload and retry the appearance save.");
+    return data.appearance;
   });
 
 export const saveHomepageDesignFn = createServerFn({ method: "POST" })

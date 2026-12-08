@@ -458,6 +458,9 @@ function AdminDashboard() {
       <ProductFormModal
         open={modalOpen}
         product={editingProduct}
+        initialAppearance={
+          editingProduct ? data.design.productAppearance?.[editingProduct.id] : undefined
+        }
         categories={data.categories}
         retailers={data.retailers}
         isSaving={isSaving}

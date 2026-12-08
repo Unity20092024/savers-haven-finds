@@ -677,6 +677,10 @@
   font-weight: 400;
 }
 
+.homepage-color-section {
+  background: var(--homepage-section);
+}
+
 .homepage-color-section::before {
   position: absolute;
   inset: 0;

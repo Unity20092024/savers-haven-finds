@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isActiveAd } from "@/lib/homepage-editorial";
+import type { Json } from "@/integrations/supabase/types";
 import { readDesign } from "@/lib/editorial";
 
 const SAFE_PATH_RE = /^products\/[a-zA-Z0-9._/-]+$/;
@@ -16,7 +17,28 @@ export const Route = createFileRoute("/api/public/media/$")({
         const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
         const supabaseAdmin = getSupabaseAdmin();
         const reference = "storage:" + rawPath;
-        if (rawPath.startsWith("products/editorial/")) {
+        if (rawPath.startsWith("products/article-media/")) {
+          if (!/^products\/article-media\/[a-f0-9-]{36}\.jpg$/.test(rawPath))
+            return new Response("Not found", { status: 404 });
+          const now = new Date().toISOString();
+          const records = () =>
+            supabaseAdmin.from("articles").select("id").lte("published_at", now).limit(1);
+          const blockReferences: Json[][] = [
+            [{ kind: "image", url: reference }],
+            [{ kind: "gallery", photos: [{ url: reference }] }],
+            [{ kind: "comparison", before: { url: reference } }],
+            [{ kind: "comparison", after: { url: reference } }],
+            [{ kind: "flip", frontImage: reference }],
+            [{ kind: "flip", backImage: reference }],
+            [{ kind: "convo", messages: [{ avatar: reference }] }],
+          ];
+          const results = await Promise.all([
+            records().or(`image_url.eq.${reference},author_avatar_url.eq.${reference}`),
+            ...blockReferences.map((filter) => records().contains("blocks", filter)),
+          ]);
+          if (!results.some((item) => !item.error && item.data?.length))
+            return new Response("Not found", { status: 404 });
+        } else if (rawPath.startsWith("products/editorial/")) {
           const { data: setting } = await supabaseAdmin
             .from("site_settings")
             .select("value")
