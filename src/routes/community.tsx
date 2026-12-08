@@ -100,22 +100,26 @@ function CommunityPage() {
     );
   return (
     <StorefrontPage title={selected ? (data.activities[0]?.title ?? "Community") : "Community"}>
-      {selected && (
-        <Link to="/community" className="font-bold underline">
-          All community activities
+      <nav aria-label="Community links" className="flex flex-wrap gap-x-5 gap-y-2">
+        {selected && (
+          <Link to="/community" className="font-bold underline">
+            All community activities
+          </Link>
+        )}
+        <Link
+          to="/show-yo-stuff"
+          search={{ photo: undefined, post: undefined }}
+          className="font-bold underline"
+        >
+          Show Yo Stuff photo gallery
         </Link>
-      )}
-      <Link
-        to="/show-yo-stuff"
-        search={{ photo: undefined, post: undefined }}
-        className="font-bold underline"
-      >
-        Show Yo Stuff photo gallery
-      </Link>
+      </nav>
       <PageAdvertising location="community" />
-      <p className="max-w-prose text-lg">
-        Vote in polls, test your knowledge, or share an idea with other Savers Haven members.
-      </p>
+      {!selected && (
+        <p className="max-w-prose text-lg">
+          Vote in polls, test your knowledge, or share an idea with other Savers Haven members.
+        </p>
+      )}
       {!member && (
         <Link
           className="font-bold underline"
@@ -379,7 +383,7 @@ function MatchupChoices({
                 </span>
               )}
               <Tag
-                className={`min-w-0 space-y-2 border-2 border-ink p-2 text-ink sm:p-3 ${index === 0 ? "bg-brand-cyan" : "bg-brand-pink"} ${interactive ? "cursor-pointer has-checked:bg-brand-yellow" : ""}`}
+                className={`flex min-w-0 flex-col gap-2 border-2 border-ink p-2 text-ink sm:p-3 ${index === 0 ? "bg-brand-cyan" : "bg-brand-pink"} ${interactive ? "cursor-pointer has-checked:bg-brand-yellow" : ""}`}
               >
                 {image && (
                   <img
@@ -392,7 +396,7 @@ function MatchupChoices({
                     height={256}
                   />
                 )}
-                <span className="flex min-h-11 items-center gap-1 break-words font-bold wrap-anywhere">
+                <span className="mt-auto flex min-h-11 items-center gap-1 break-words font-bold wrap-anywhere">
                   {interactive && (
                     <input
                       className="shrink-0"
