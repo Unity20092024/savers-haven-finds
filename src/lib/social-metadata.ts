@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isArticleMediaPath } from "./article-media";
 
 const publicUrl = z
   .string()
@@ -10,10 +11,28 @@ const publicUrl = z
     return url?.protocol === "https:" && !url.username && !url.password;
   }, "Use an HTTPS URL.");
 
+const socialImage = z.union([
+  publicUrl,
+  z
+    .string()
+    .max(1200)
+    .refine(
+      (value) => value.startsWith("storage:") && isArticleMediaPath(value.slice(8)),
+      "Choose a stored article image.",
+    ),
+]);
+const cropPosition = z.enum(["top", "center", "bottom"]);
+export function socialImageSource(value: string) {
+  return value.startsWith("storage:") && isArticleMediaPath(value.slice(8))
+    ? `/api/public/media/${value.slice(8)}`
+    : value;
+}
+
 const previewContent = z.object({
   title: z.string().trim().max(120).optional(),
   description: z.string().trim().max(300).optional(),
-  image: publicUrl.optional(),
+  image: socialImage.optional(),
+  crop: cropPosition.optional(),
 });
 
 export const socialMetadataSchema = previewContent.extend({
@@ -25,7 +44,7 @@ export const socialMetadataSchema = previewContent.extend({
   focusKeyword: z.string().trim().max(80).optional(),
   imageAlt: z.string().trim().max(180).optional(),
   caption: z.string().trim().max(400).optional(),
-  x: previewContent.optional(),
+  x: previewContent.extend({ imageAlt: z.string().trim().max(180).optional() }).optional(),
 });
 export type SocialMetadata = z.infer<typeof socialMetadataSchema>;
 
@@ -71,9 +90,9 @@ export function socialHead({
   settings?: SocialMetadata | undefined;
 }) {
   const url = settings?.canonical || new URL(path, origin).href;
-  const picture = image ? URL.parse(image, origin) : null;
+  const picture = image ? URL.parse(socialImageSource(image), origin) : null;
   const xImage = settings?.x?.image || image;
-  const xPicture = xImage ? URL.parse(xImage, origin) : null;
+  const xPicture = xImage ? URL.parse(socialImageSource(xImage), origin) : null;
   return {
     links: [{ rel: "canonical", href: url }],
     meta: [
@@ -87,7 +106,10 @@ export function socialHead({
       !xPicture.password
         ? [
             { name: "twitter:image", content: xPicture.href },
-            { name: "twitter:image:alt", content: settings?.imageAlt || imageAlt },
+            {
+              name: "twitter:image:alt",
+              content: settings?.x?.imageAlt || settings?.imageAlt || imageAlt,
+            },
           ]
         : []),
       { property: "og:type", content: type },

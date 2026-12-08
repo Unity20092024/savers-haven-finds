@@ -9,6 +9,7 @@ import { getOutboundAffiliateHref } from "@/lib/deals-logic";
 import { PersonalityQuiz } from "./PersonalityQuiz";
 import {
   applyAppearance,
+  articleProductSlugs,
   articleAppearance,
   articleFormatLabels,
   articlePalettes,
@@ -442,9 +443,7 @@ export function ArticleContent({
   initialProducts?: Awaited<ReturnType<typeof getArticleProducts>>;
 }) {
   const look = applyAppearance(article, globals);
-  const slugs = [
-    ...new Set(article.blocks.flatMap((block) => (block.kind === "product" ? [block.slug] : []))),
-  ].filter((slug) => /^[a-z0-9-]{1,160}$/.test(slug));
+  const slugs = articleProductSlugs(article.blocks);
   const products = useQuery({
     queryKey: ["article-products", slugs],
     queryFn: () => getArticleProducts({ data: slugs }),
@@ -524,11 +523,19 @@ export function ArticleContent({
               key={index}
               className={`space-y-2 pl-6 ${block.ordered ? "list-decimal" : "list-disc"}`}
             >
-              {block.items.map((item, i) => (
-                <li className="wrap-anywhere" key={i}>
-                  {item}
-                </li>
-              ))}
+              {block.items.map((value, i) => {
+                const item = typeof value === "string" ? { text: value } : value;
+                const product = item.product
+                  ? products.data?.find(({ slug }) => slug === item.product)
+                  : undefined;
+                return (
+                  <li key={i} className="wrap-anywhere">
+                    <p>{item.text}</p>
+                    {item.photo && <Figure photo={item.photo} />}
+                    {product && <ArticleProductCard slug={product.slug} product={product} />}
+                  </li>
+                );
+              })}
             </Tag>
           );
         }
@@ -617,7 +624,7 @@ export function ArticleContent({
               {block.messages.map((message, i) => (
                 <div
                   key={i}
-                  className={`max-w-[88%] space-y-1 border-2 border-ink p-3 ${i % 2 ? "ml-auto bg-brand-yellow" : "bg-brand-cyan"}`}
+                  className={`max-w-[88%] space-y-1 border-2 border-ink p-3 ${(message.side ? message.side === "right" : i % 2 !== 0) ? "ml-auto bg-brand-yellow" : "bg-brand-cyan"}`}
                 >
                   <p className="flex items-center gap-2 font-bold">
                     {message.avatar && (
@@ -630,8 +637,14 @@ export function ArticleContent({
                       />
                     )}
                     {message.speaker}
+                    {message.timestamp && (
+                      <time dateTime={message.timestamp} className="ml-auto shrink-0 text-xs">
+                        {message.timestamp}
+                      </time>
+                    )}
                   </p>
                   <p className="wrap-anywhere whitespace-pre-wrap">{message.text}</p>
+                  {message.photo && <Figure photo={message.photo} />}
                 </div>
               ))}
             </div>
@@ -639,55 +652,62 @@ export function ArticleContent({
         const product = products.data?.find(({ slug }) => slug === block.slug);
         if (!product && !preview) return null;
         return (
-          <aside
-            key={index}
-            className="grid min-w-0 gap-4 border-2 border-ink bg-paper p-3 text-ink sm:grid-cols-[9rem_1fr]"
-            aria-label="Shoppable product"
-          >
-            {product?.primary_image_url && (
-              <img
-                src={resolveProductImage(product.primary_image_url)}
-                alt=""
-                loading="lazy"
-                width={144}
-                height={144}
-                className="aspect-square w-36 max-w-full object-cover"
-              />
-            )}
-            <div className="min-w-0 space-y-2">
-              <Link
-                to="/deals/$slug"
-                params={{ slug: block.slug }}
-                className="inline-flex font-bold underline"
-              >
-                {product?.title || block.text || "Select a catalog product"}
-              </Link>
-              {product && (
-                <p className="font-bold">
-                  {product.price_display}
-                  {product.merchant_name && ` · ${product.merchant_name}`}
-                </p>
-              )}
-              {product && block.text !== product.title && (
-                <p className="wrap-anywhere">{block.text}</p>
-              )}
-              {product?.hasAffiliateLink && (
-                <>
-                  <p className="text-sm">We may earn a commission through this link.</p>
-                  <a
-                    className="inline-flex min-h-11 items-center border-2 border-ink bg-brand-yellow px-4 font-bold"
-                    href={getOutboundAffiliateHref(product.slug, "article")}
-                    rel="sponsored noopener noreferrer"
-                    target="_blank"
-                  >
-                    BUY HERE
-                  </a>
-                </>
-              )}
-            </div>
-          </aside>
+          <ArticleProductCard key={index} slug={block.slug} text={block.text} product={product} />
         );
       })}
     </article>
+  );
+}
+
+function ArticleProductCard({
+  slug,
+  text,
+  product,
+}: {
+  slug: string;
+  text?: string;
+  product?: Awaited<ReturnType<typeof getArticleProducts>>[number] | undefined;
+}) {
+  return (
+    <aside
+      className="grid min-w-0 gap-4 border-2 border-ink bg-paper p-3 text-ink sm:grid-cols-[9rem_1fr]"
+      aria-label="Shoppable product"
+    >
+      {product?.primary_image_url && (
+        <img
+          src={resolveProductImage(product.primary_image_url)}
+          alt=""
+          loading="lazy"
+          width={144}
+          height={144}
+          className="aspect-square w-36 max-w-full object-cover"
+        />
+      )}
+      <div className="min-w-0 space-y-2">
+        <Link to="/deals/$slug" params={{ slug: slug }} className="inline-flex font-bold underline">
+          {product?.title || text || "Select a catalog product"}
+        </Link>
+        {product && (
+          <p className="font-bold">
+            {product.price_display}
+            {product.merchant_name && ` · ${product.merchant_name}`}
+          </p>
+        )}
+        {product && text && text !== product.title && <p className="wrap-anywhere">{text}</p>}
+        {product?.hasAffiliateLink && (
+          <>
+            <p className="text-sm">We may earn a commission through this link.</p>
+            <a
+              className="inline-flex min-h-11 items-center border-2 border-ink bg-brand-yellow px-4 font-bold"
+              href={getOutboundAffiliateHref(product.slug, "article")}
+              rel="sponsored noopener noreferrer"
+              target="_blank"
+            >
+              BUY HERE
+            </a>
+          </>
+        )}
+      </div>
+    </aside>
   );
 }

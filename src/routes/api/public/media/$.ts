@@ -31,11 +31,15 @@ export const Route = createFileRoute("/api/public/media/$")({
             [{ kind: "flip", frontImage: reference }],
             [{ kind: "flip", backImage: reference }],
             [{ kind: "convo", messages: [{ avatar: reference }] }],
+            [{ kind: "convo", messages: [{ photo: { url: reference } }] }],
+            [{ kind: "list", items: [{ photo: { url: reference } }] }],
             [{ kind: "personality", outcomes: [{ image: reference }] }],
           ];
           const filters = [
             `image_url.eq.${reference}`,
             `author_avatar_url.eq.${reference}`,
+            `appearance->social->>image.eq.${reference}`,
+            `appearance->social->x->>image.eq.${reference}`,
             // Quote each JSON operand for PostgREST's OR expression.
             ...blockReferences.map(
               (filter) => `blocks.cs.${JSON.stringify(JSON.stringify(filter))}`,

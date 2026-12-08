@@ -336,6 +336,7 @@ export function sectionPaint(design: SectionDesign) {
   const background = paint?.section ?? sectionPalette[design.background];
   const card = paint?.card ?? sectionPalette.paper;
   const sectionText = readableColor(background, paint?.text);
+  const darkSurface = readableColor(background) === "#ffffff";
   const preferredHeading =
     paint?.heading ??
     (design.foreground === "auto" ? undefined : sectionPalette[design.foreground]);
@@ -353,8 +354,8 @@ export function sectionPaint(design: SectionDesign) {
       paint?.link,
     ),
     word: paint?.word ?? sectionPalette[design.wordColor],
-    border: paint?.border ?? (design.background === "ink" ? sectionPalette.paper : "#080808"),
-    shadow: paint?.shadow ?? (design.background === "ink" ? sectionPalette.cyan : "#080808"),
+    border: paint?.border ?? (darkSurface ? sectionPalette.paper : "#080808"),
+    shadow: paint?.shadow ?? (darkSurface ? sectionPalette.cyan : "#080808"),
   };
 }
 

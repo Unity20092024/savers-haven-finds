@@ -22,6 +22,37 @@ describe("social metadata", () => {
     );
   });
 
+  it("resolves protected article media while preserving the X replacement and alt text", () => {
+    const image = "storage:products/article-media/sha256-" + "7".repeat(64) + ".jpg";
+    const settings = socialMetadataSchema.parse({
+      image,
+      crop: "bottom",
+      x: { image: "https://example.test/x-card.jpg", imageAlt: "X replacement" },
+    });
+    const result = socialHead({
+      origin: "https://staging.example",
+      path: "/articles/finding",
+      type: "article",
+      title: "Title",
+      description: "Intro",
+      image,
+      imageAlt: "Default alt",
+      settings,
+    });
+    expect(result.meta).toContainEqual({
+      property: "og:image",
+      content: "https://staging.example/api/public/media/" + image.slice(8),
+    });
+    expect(result.meta).toContainEqual({
+      name: "twitter:image",
+      content: "https://example.test/x-card.jpg",
+    });
+    expect(result.meta).toContainEqual({ name: "twitter:image:alt", content: "X replacement" });
+    expect(socialMetadataSchema.safeParse({ image: "storage:products/private.jpg" }).success).toBe(
+      false,
+    );
+  });
+
   it("restores the automatic headline and rejects unsafe overrides", () => {
     expect(socialCopy("Article", "", "", { title: "Override", automatic: false }).title).toBe(
       "Override",

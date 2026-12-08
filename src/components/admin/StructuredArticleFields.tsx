@@ -1,3 +1,5 @@
+import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
+import type { ArticleListEntry } from "@/lib/articles";
 import { Button } from "@/components/ui/button";
 import type { ArticleBlock } from "@/lib/articles";
 
@@ -410,9 +412,11 @@ export function StructuredArticleFields({
         />
       </>
     );
-  if (block.kind === "list")
+  if (block.kind === "list") {
+    const update = (at: number, item: ArticleListEntry) =>
+      change({ ...block, items: block.items.map((old, index) => (index === at ? item : old)) });
     return (
-      <>
+      <div className="space-y-3">
         <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
@@ -421,14 +425,71 @@ export function StructuredArticleFields({
           />
           Numbered list
         </label>
-        <TextField
-          label="List items, one per line"
-          multiline
-          value={block.items.join("\n")}
-          change={(text) => change({ ...block, items: text.split("\n") })}
-        />
-      </>
+        {block.items.map((value, index) => {
+          const item = typeof value === "string" ? { text: value } : value;
+          return (
+            <fieldset key={index} className="min-w-0 space-y-2 border border-ink/25 p-2">
+              <legend>List item {index + 1}</legend>
+              <TextField
+                label="Item text"
+                value={item.text}
+                change={(text) => update(index, { ...item, text })}
+                multiline
+              />
+              <TextField
+                label="Catalog product slug (optional)"
+                value={item.product ?? ""}
+                change={(product) =>
+                  update(index, { ...item, product: product.trim() || undefined })
+                }
+              />
+              <details open={item.photo ? true : undefined}>
+                <summary className="cursor-pointer font-bold">Item image</summary>
+                <PhotoFields
+                  label="Item photo"
+                  photo={item.photo ?? blankPhoto}
+                  change={(photo) => update(index, { ...item, photo })}
+                />
+                <StudioImageUpload
+                  label="Upload item photo"
+                  onUpload={(url) =>
+                    update(index, { ...item, photo: { ...(item.photo ?? blankPhoto), url } })
+                  }
+                />
+                {item.photo && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => update(index, { ...item, photo: undefined })}
+                  >
+                    Remove image
+                  </Button>
+                )}
+              </details>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={block.items.length === 1}
+                onClick={() =>
+                  change({ ...block, items: block.items.filter((_, i) => i !== index) })
+                }
+              >
+                Remove item
+              </Button>
+            </fieldset>
+          );
+        })}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={block.items.length >= 40}
+          onClick={() => change({ ...block, items: [...block.items, ""] })}
+        >
+          Add list item
+        </Button>
+      </div>
     );
+  }
   if (block.kind === "table")
     return (
       <TextField
@@ -556,6 +617,55 @@ export function StructuredArticleFields({
                 value={message.avatar ?? ""}
                 change={(avatar) => update({ avatar })}
               />
+              <label className="block">
+                Message alignment
+                <select
+                  className={field}
+                  value={message.side ?? ""}
+                  onChange={(e) =>
+                    update({
+                      side:
+                        e.target.value === "left" || e.target.value === "right"
+                          ? e.target.value
+                          : undefined,
+                    })
+                  }
+                >
+                  <option value="">Alternate automatically</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+              <label className="block">
+                Displayed time (optional)
+                <input
+                  className={field}
+                  type="time"
+                  value={message.timestamp ?? ""}
+                  onChange={(e) => update({ timestamp: e.target.value || undefined })}
+                />
+              </label>
+              <details open={message.photo ? true : undefined}>
+                <summary className="cursor-pointer font-bold">Message photo</summary>
+                <PhotoFields
+                  label="Conversation photo"
+                  photo={message.photo ?? blankPhoto}
+                  change={(photo) => update({ photo })}
+                />
+                <StudioImageUpload
+                  label="Upload conversation photo"
+                  onUpload={(url) => update({ photo: { ...(message.photo ?? blankPhoto), url } })}
+                />
+                {message.photo && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => update({ photo: undefined })}
+                  >
+                    Remove image
+                  </Button>
+                )}
+              </details>
               <Button
                 type="button"
                 variant="outline"

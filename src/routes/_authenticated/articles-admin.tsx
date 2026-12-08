@@ -412,6 +412,7 @@ function Editor({
         </div>
         {mode === "appearance" && (
           <SocialMetadataFields
+            allowArticleUploads
             title={article.title}
             description={article.excerpt}
             image={article.image_url}

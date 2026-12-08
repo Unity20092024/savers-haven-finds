@@ -47,6 +47,12 @@ import {
 import { defaultRanking } from "@/lib/engagement";
 import { marqueeColors } from "@/lib/marquee";
 
+const paintPresets = [
+  ["Pink and lime", "pink", "lime"],
+  ["Stone and cyan", "ink", "cyan"],
+  ["Yellow and paper", "yellow", "paper"],
+] as const;
+
 const field = "mt-1 block w-full min-w-0 bg-paper p-2 text-sm brutal-border";
 const imageTypes: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -291,8 +297,47 @@ export function HomepageDesignPanel({
               {choose("alignment", "Alignment", ["left", "center", "right"])}
               {choose("accent", "Accent color", accentColors)}
               {choose("background", "Section background", sectionColors)}
-              <fieldset className="min-w-0 space-y-3 border border-ink/30 p-3 sm:col-span-2">
+              <fieldset className="col-span-2 min-w-0 space-y-3 border border-ink/30 p-3">
                 <legend className="px-1 font-bold">Section color and depth</legend>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Section palette presets"
+                >
+                  {paintPresets.map(([label, surface, card]) => {
+                    const selected = sectionPaint(design);
+                    return (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        key={label}
+                        aria-pressed={
+                          selected.background === sectionPalette[surface] &&
+                          selected.card === sectionPalette[card]
+                        }
+                        onClick={() =>
+                          patch("paint", {
+                            ...design.paint,
+                            section: sectionPalette[surface],
+                            card: sectionPalette[card],
+                          })
+                        }
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 border border-ink"
+                          style={{ background: sectionPalette[surface] }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 border border-ink"
+                          style={{ background: sectionPalette[card] }}
+                        />
+                        {label}
+                      </Button>
+                    );
+                  })}
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {(
                     [

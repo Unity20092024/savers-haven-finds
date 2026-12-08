@@ -1,6 +1,6 @@
 import { personalityQuiz, personalityResult } from "@/lib/articles";
 import { describe, expect, it } from "vitest";
-import { applyAppearance, articleSchema } from "@/lib/articles";
+import { applyAppearance, articleProductSlugs, articleSchema } from "@/lib/articles";
 import { hotHomepageSection, sectionDefaults, sectionPaint } from "@/lib/editorial";
 import { socialHead, socialMetadataSchema } from "@/lib/social-metadata";
 
@@ -51,6 +51,46 @@ describe("editorial studio boundaries", () => {
     ).toBe(false);
   });
 
+  it("keeps plain lists and validates optional commerce, photos, and conversation timestamps", () => {
+    const photo = {
+      url: "https://example.test/view.jpg",
+      alt: "Product detail",
+      caption: "Close up",
+    };
+    const current = articleSchema.parse({
+      ...draft,
+      blocks: [
+        {
+          kind: "list",
+          ordered: true,
+          items: ["Legacy entry", { text: "Another item", photo, product: "retro-lamp" }],
+        },
+        { kind: "product", slug: "retro-lamp", text: "View the offer" },
+        {
+          kind: "convo",
+          fictional: true,
+          messages: [
+            { speaker: "Editor", text: "Hello", photo, side: "right", timestamp: "09:30" },
+          ],
+        },
+      ],
+    });
+    expect(articleProductSlugs(current.blocks)).toEqual(["retro-lamp"]);
+    expect(current.blocks[0]).toMatchObject({ items: ["Legacy entry", { photo }] });
+    expect(
+      articleSchema.safeParse({
+        ...draft,
+        blocks: [
+          {
+            kind: "convo",
+            fictional: false,
+            messages: [{ speaker: "Editor", text: "Hello", timestamp: "25:00" }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it("keeps explicit global colors ahead of the optional rotation", () => {
     const look = applyAppearance(
       { slug: draft.slug, appearance: { viewIcon: "none" } },
@@ -75,6 +115,7 @@ describe("editorial studio boundaries", () => {
     });
     expect(result.sectionText).toBe("#ffffff");
     expect(result.cardText).toBe("#19181e");
+    expect(result.border).toBe("#fffdf8");
   });
 
   it("outputs separate crawler tags for an X override and noindex", () => {

@@ -171,6 +171,14 @@ export function personalityResult(quiz: PersonalityQuiz, answers: readonly numbe
   return result;
 }
 
+const articleProductSlug = z.string().regex(/^[a-z0-9-]{1,160}$/);
+const listEntry = z.object({
+  text: z.string().trim().min(1).max(500),
+  photo: photo.optional(),
+  product: articleProductSlug.optional(),
+});
+export type ArticleListEntry = z.infer<typeof listEntry>;
+
 const block = z.discriminatedUnion("kind", [
   personalityQuiz,
   z.object({
@@ -188,7 +196,10 @@ const block = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("list"),
     ordered: z.boolean(),
-    items: z.array(z.string().trim().min(1).max(500)).min(1).max(40),
+    items: z
+      .array(z.union([z.string().trim().min(1).max(500), listEntry]))
+      .min(1)
+      .max(40),
   }),
   z
     .object({
@@ -234,6 +245,12 @@ const block = z.discriminatedUnion("kind", [
           speaker: z.string().trim().min(1).max(80),
           text: z.string().trim().min(1).max(1200),
           avatar: image.optional(),
+          photo: photo.optional(),
+          side: z.enum(["left", "right"]).optional(),
+          timestamp: z
+            .string()
+            .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/)
+            .optional(),
         }),
       )
       .min(1)
@@ -241,7 +258,7 @@ const block = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("product"),
-    slug: z.string().regex(/^[a-z0-9-]{1,160}$/),
+    slug: articleProductSlug,
     text: z.string().trim().min(1).max(140),
   }),
   z.object({
@@ -369,4 +386,20 @@ export function applyAppearance(
       rotated ??
       articlePalettes.Stone,
   };
+}
+
+export function articleProductSlugs(blocks: ArticleBlock[]) {
+  return [
+    ...new Set(
+      blocks
+        .flatMap((block) => {
+          if (block.kind === "product") return [block.slug];
+          if (block.kind !== "list") return [];
+          return block.items.flatMap((item) =>
+            typeof item === "string" || !item.product ? [] : [item.product],
+          );
+        })
+        .filter((slug) => articleProductSlug.safeParse(slug).success),
+    ),
+  ].slice(0, 100);
 }

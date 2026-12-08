@@ -1,3 +1,4 @@
+import { articleProductSlugs } from "@/lib/articles";
 import { resolveProductImage } from "@/lib/product-images";
 import { PageAdvertising } from "@/components/storefront/AdPlacement";
 import { SharingActions } from "@/components/storefront/SharingActions";
@@ -24,11 +25,7 @@ export const Route = createFileRoute("/articles/$slug")({
       getPublishedArticlesFn({ data: { limit: 4 } }),
     ]);
     if (!result) throw notFound();
-    const slugs = [
-      ...new Set(
-        result.article.blocks.flatMap((block) => (block.kind === "product" ? [block.slug] : [])),
-      ),
-    ];
+    const slugs = articleProductSlugs(result.article.blocks);
     return {
       ...result,
       products: await getArticleProducts({ data: slugs }),
