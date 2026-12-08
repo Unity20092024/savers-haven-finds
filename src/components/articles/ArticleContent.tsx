@@ -6,6 +6,7 @@ import { BookOpenText, Flame, Heart, Minus, Plus, TrendingUp, UserRound, Zap } f
 import { ImageSticker } from "@/components/storefront/ImageSticker";
 import { getArticleProducts } from "@/lib/articles.functions";
 import { getOutboundAffiliateHref } from "@/lib/deals-logic";
+import { PersonalityQuiz } from "./PersonalityQuiz";
 import {
   applyAppearance,
   articleAppearance,
@@ -429,12 +430,14 @@ export function ArticleContent({
   article,
   globals,
   preview = false,
+  privatePreview = false,
   views = 0,
   initialProducts,
 }: {
   article: ArticleInput | Article;
   globals: ArticleGlobal;
   preview?: boolean;
+  privatePreview?: boolean;
   views?: number;
   initialProducts?: Awaited<ReturnType<typeof getArticleProducts>>;
 }) {
@@ -485,6 +488,10 @@ export function ArticleContent({
       {article.blocks[0]?.kind === "paragraph" && <Paragraph block={article.blocks[0]} lead />}
       <Contents blocks={article.blocks} design={look} />
       {article.blocks.map((block, index) => {
+        if (block.kind === "personality")
+          return (
+            <PersonalityQuiz key={block.quizId} quiz={block} preview={preview || privatePreview} />
+          );
         if (block.kind === "heading") {
           const Tag = `h${block.level ?? "2"}` as "h2" | "h3" | "h4" | "h5" | "h6";
           return (

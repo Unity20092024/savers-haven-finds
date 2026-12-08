@@ -58,6 +58,7 @@ function PrivateArticlePreview() {
             article={draft ?? saved}
             globals={authorized.defaults}
             views={saved.view_count}
+            privatePreview
           />
         </>
       )}

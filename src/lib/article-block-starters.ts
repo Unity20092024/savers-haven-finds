@@ -16,10 +16,26 @@ export const blockTitles = {
   flip: "Flip card",
   comparison: "Before and after",
   convo: "Conversation",
+  personality: "Personality quiz",
 } satisfies Record<ArticleBlock["kind"], string>;
 
 export function blankBlock(kind: ArticleBlock["kind"]): ArticleBlock {
-  const starters: Record<ArticleBlock["kind"], ArticleBlock> = {
+  if (kind === "personality") {
+    const outcomes = Array.from({ length: 2 }, () => ({
+      id: crypto.randomUUID(),
+      title: "",
+      description: "",
+    }));
+    return {
+      kind,
+      quizId: crypto.randomUUID(),
+      outcomes,
+      questions: [
+        { prompt: "", options: outcomes.map(({ id }) => ({ title: "", weights: { [id]: 1 } })) },
+      ],
+    };
+  }
+  const starters: Record<Exclude<ArticleBlock["kind"], "personality">, ArticleBlock> = {
     paragraph: { kind: "paragraph", text: "" },
     heading: { kind: "heading", text: "" },
     quote: { kind: "quote", text: "", attribution: "", style: "minimal" },

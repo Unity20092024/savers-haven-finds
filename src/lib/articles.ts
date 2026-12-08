@@ -38,6 +38,7 @@ export const articleFormats = [
   "convo",
   "gift-guide",
   "product-roundup",
+  "personality-quiz",
 ] as const;
 export const articleFormatLabels = {
   article: "Article",
@@ -47,6 +48,7 @@ export const articleFormatLabels = {
   convo: "Convo",
   "gift-guide": "Gift Guide",
   "product-roundup": "Product Roundup",
+  "personality-quiz": "Personality Quiz",
 } as const;
 
 export const articleAppearance = z.object({
@@ -89,7 +91,83 @@ const photo = z.object({
   alt: z.string().max(180),
   caption: z.string().max(200),
 });
+export const personalityQuiz = z
+  .object({
+    kind: z.literal("personality"),
+    quizId: z.uuid(),
+    outcomes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          title: z.string().trim().min(1).max(120),
+          description: z.string().trim().min(1).max(1200),
+          image: image.optional(),
+          alt: z.string().max(180).optional(),
+        }),
+      )
+      .min(2)
+      .max(6),
+    questions: z
+      .array(
+        z.object({
+          prompt: z.string().trim().min(1).max(240),
+          options: z
+            .array(
+              z.object({
+                title: z.string().trim().min(1).max(160),
+                weights: z.record(z.uuid(), z.number().int().min(0).max(10)),
+              }),
+            )
+            .min(2)
+            .max(6),
+        }),
+      )
+      .min(1)
+      .max(15),
+  })
+  .superRefine(({ outcomes, questions }, context) => {
+    const ids = new Set(outcomes.map(({ id }) => id));
+    if (ids.size !== outcomes.length)
+      context.addIssue({
+        code: "custom",
+        path: ["outcomes"],
+        message: "Each quiz outcome needs a unique ID.",
+      });
+    questions.forEach((question, index) => {
+      if (
+        question.options.some(
+          ({ weights }) =>
+            Object.keys(weights).some((key) => !ids.has(key)) ||
+            !Object.values(weights).some((weight) => weight > 0),
+        )
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["questions", index],
+          message: "Give every quiz answer at least one positive outcome weight.",
+        });
+      }
+    });
+  });
+export type PersonalityQuiz = z.infer<typeof personalityQuiz>;
+
+export function personalityResult(quiz: PersonalityQuiz, answers: readonly number[]) {
+  if (answers.length !== quiz.questions.length) return undefined;
+  const selected = quiz.questions.map((question, index) => question.options[answers[index] ?? -1]);
+  if (selected.some((answer) => !answer)) return undefined;
+  let highest = -1;
+  let result: PersonalityQuiz["outcomes"][number] | undefined;
+  for (const outcome of quiz.outcomes) {
+    const score = selected.reduce((sum, answer) => sum + (answer?.weights[outcome.id] ?? 0), 0);
+    if (score <= highest) continue;
+    highest = score;
+    result = outcome;
+  }
+  return result;
+}
+
 const block = z.discriminatedUnion("kind", [
+  personalityQuiz,
   z.object({
     kind: z.literal("paragraph"),
     text: z.string().trim().min(1).max(6000),
@@ -172,20 +250,25 @@ const block = z.discriminatedUnion("kind", [
     accent: color.optional(),
   }),
 ]);
-export const articleSchema = z.object({
-  id: z.uuid().optional(),
-  title: z.string().trim().min(1).max(160),
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,139}$/),
-  excerpt: z.string().trim().max(600),
-  topic: z.string().trim().max(60),
-  image_url: image,
-  image_alt: z.string().max(180),
-  author_name: z.string().trim().min(1).max(80),
-  author_avatar_url: image,
-  blocks: z.array(block).max(100),
-  appearance: articleAppearance,
-  published_at: z.iso.datetime({ offset: true }).nullable(),
-});
+export const articleSchema = z
+  .object({
+    id: z.uuid().optional(),
+    title: z.string().trim().min(1).max(160),
+    slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,139}$/),
+    excerpt: z.string().trim().max(600),
+    topic: z.string().trim().max(60),
+    image_url: image,
+    image_alt: z.string().max(180),
+    author_name: z.string().trim().min(1).max(80),
+    author_avatar_url: image,
+    blocks: z.array(block).max(100),
+    appearance: articleAppearance,
+    published_at: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .refine(({ blocks }) => {
+    const ids = blocks.flatMap((item) => (item.kind === "personality" ? [item.quizId] : []));
+    return new Set(ids).size === ids.length;
+  }, "Each quiz needs a unique ID.");
 export type ArticleInput = z.infer<typeof articleSchema>;
 export type Article = ArticleInput & {
   id: string;

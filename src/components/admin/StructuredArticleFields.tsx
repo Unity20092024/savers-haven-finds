@@ -65,6 +65,208 @@ export function StructuredArticleFields({
   block: ArticleBlock;
   change: (block: ArticleBlock) => void;
 }) {
+  if (block.kind === "personality") {
+    const { outcomes, questions } = block;
+    return (
+      <div className="space-y-4">
+        <p className="text-sm">
+          Assign points to one or more outcomes for each answer. The highest score wins. Ties use
+          the first matching outcome in this list.
+        </p>
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+          {outcomes.map((outcome, index) => {
+            const patch = (fields: Partial<typeof outcome>) =>
+              change({
+                ...block,
+                outcomes: outcomes.map((item, i) => (i === index ? { ...item, ...fields } : item)),
+              });
+            return (
+              <fieldset key={outcome.id} className="min-w-0 space-y-2 border border-ink/25 p-2">
+                <legend>Outcome {index + 1}</legend>
+                <TextField
+                  label="Result title"
+                  value={outcome.title}
+                  change={(title) => patch({ title })}
+                />
+                <TextField
+                  label="Result description"
+                  value={outcome.description}
+                  change={(description) => patch({ description })}
+                  multiline
+                />
+                <TextField
+                  label="Result image URL"
+                  value={outcome.image ?? ""}
+                  change={(image) => patch({ image })}
+                />
+                <TextField
+                  label="Result image alternative text"
+                  value={outcome.alt ?? ""}
+                  change={(alt) => patch({ alt })}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={outcomes.length <= 2}
+                  onClick={() => {
+                    change({
+                      ...block,
+                      outcomes: outcomes.filter((item) => item.id !== outcome.id),
+                      questions: questions.map((question) => ({
+                        ...question,
+                        options: question.options.map((option) => ({
+                          ...option,
+                          weights: Object.fromEntries(
+                            Object.entries(option.weights).filter(([key]) => key !== outcome.id),
+                          ),
+                        })),
+                      })),
+                    });
+                  }}
+                >
+                  Remove outcome
+                </Button>
+              </fieldset>
+            );
+          })}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={outcomes.length >= 6}
+          onClick={() =>
+            change({
+              ...block,
+              outcomes: [...outcomes, { id: crypto.randomUUID(), title: "", description: "" }],
+            })
+          }
+        >
+          Add outcome
+        </Button>
+        {questions.map((question, index) => {
+          const patch = (next: typeof question) =>
+            change({
+              ...block,
+              questions: questions.map((item, i) => (i === index ? next : item)),
+            });
+          return (
+            <fieldset key={index} className="min-w-0 space-y-3 border border-ink/25 p-2">
+              <legend>Question {index + 1}</legend>
+              <TextField
+                label="Question text"
+                value={question.prompt}
+                change={(prompt) => patch({ ...question, prompt })}
+              />
+              {question.options.map((option, optionIndex) => {
+                const patchOption = (next: typeof option) =>
+                  patch({
+                    ...question,
+                    options: question.options.map((item, i) => (i === optionIndex ? next : item)),
+                  });
+                return (
+                  <fieldset
+                    key={optionIndex}
+                    className="min-w-0 space-y-2 border border-ink/25 p-2"
+                  >
+                    <legend>Answer {optionIndex + 1}</legend>
+                    <TextField
+                      label="Answer text"
+                      value={option.title}
+                      change={(title) => patchOption({ ...option, title })}
+                    />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {outcomes.map((outcome, outcomeIndex) => (
+                        <label key={outcome.id} className="wrap-anywhere">
+                          {outcome.title || `Outcome ${outcomeIndex + 1}`} points{" "}
+                          <input
+                            type="number"
+                            className={field}
+                            min={0}
+                            max={10}
+                            step={1}
+                            value={option.weights[outcome.id] ?? 0}
+                            onChange={(event) =>
+                              patchOption({
+                                ...option,
+                                weights: {
+                                  ...option.weights,
+                                  [outcome.id]: Number(event.target.value),
+                                },
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={question.options.length <= 2}
+                      onClick={() =>
+                        patch({
+                          ...question,
+                          options: question.options.filter((_, i) => i !== optionIndex),
+                        })
+                      }
+                    >
+                      Remove answer
+                    </Button>
+                  </fieldset>
+                );
+              })}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={question.options.length >= 6}
+                  onClick={() =>
+                    patch({
+                      ...question,
+                      options: [...question.options, { title: "", weights: {} }],
+                    })
+                  }
+                >
+                  Add answer
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={questions.length <= 1}
+                  onClick={() =>
+                    change({ ...block, questions: questions.filter((_, i) => i !== index) })
+                  }
+                >
+                  Remove question
+                </Button>
+              </div>
+            </fieldset>
+          );
+        })}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={questions.length >= 15}
+          onClick={() =>
+            change({
+              ...block,
+              questions: [
+                ...questions,
+                {
+                  prompt: "",
+                  options: [
+                    { title: "", weights: {} },
+                    { title: "", weights: {} },
+                  ],
+                },
+              ],
+            })
+          }
+        >
+          Add question
+        </Button>
+      </div>
+    );
+  }
   if (block.kind === "paragraph") {
     const format = block.format ?? {};
     const patch = (next: typeof format) => change({ ...block, format: { ...format, ...next } });

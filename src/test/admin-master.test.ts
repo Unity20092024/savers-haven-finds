@@ -1,3 +1,4 @@
+import { personalityQuiz, personalityResult } from "@/lib/articles";
 import { describe, expect, it } from "vitest";
 import { applyAppearance, articleSchema } from "@/lib/articles";
 import { hotHomepageSection, sectionDefaults, sectionPaint } from "@/lib/editorial";
@@ -98,5 +99,48 @@ describe("editorial studio boundaries", () => {
     expect(tags.meta).toContainEqual({ name: "robots", content: "noindex, follow" });
     expect(tags.meta).toContainEqual({ name: "twitter:title", content: "X headline" });
     expect(tags.meta).toContainEqual({ property: "og:title", content: "Open Graph headline" });
+  });
+});
+
+describe("weighted personality quizzes", () => {
+  const first = "8ba3f0cc-051c-4ddd-a483-ec12775b1551";
+  const second = "4d7762e4-5352-42ee-a589-e28d058da78e";
+  const quiz = personalityQuiz.parse({
+    kind: "personality",
+    quizId: "01c9bf68-7d7c-410a-8899-acbb2925734c",
+    outcomes: [
+      { id: first, title: "Bright", description: "Colorful finds" },
+      { id: second, title: "Quiet", description: "Minimal finds" },
+    ],
+    questions: [
+      {
+        prompt: "Choose a shelf",
+        options: [
+          { title: "Neon", weights: { [first]: 3, [second]: 1 } },
+          { title: "Wood", weights: { [second]: 3 } },
+        ],
+      },
+      {
+        prompt: "Choose a desk",
+        options: [
+          { title: "Yellow", weights: { [first]: 2 } },
+          { title: "Natural", weights: { [second]: 2 } },
+        ],
+      },
+    ],
+  });
+
+  it("scores answers and breaks ties in configured outcome order", () => {
+    expect(personalityResult(quiz, [0, 0])?.id).toBe(first);
+    expect(personalityResult(quiz, [1, 1])?.id).toBe(second);
+    expect(personalityResult(quiz, [0, 1])?.id).toBe(first);
+    expect(personalityResult(quiz, [0])).toBeUndefined();
+    expect(personalityResult(quiz, [2, 0])).toBeUndefined();
+  });
+
+  it("rejects answer weights that refer to deleted or unconfigured outcomes", () => {
+    const invalid = structuredClone(quiz);
+    invalid.questions[0]!.options[0]!.weights = { [quiz.quizId]: 2 };
+    expect(personalityQuiz.safeParse(invalid).success).toBe(false);
   });
 });

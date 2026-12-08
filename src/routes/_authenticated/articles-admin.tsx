@@ -196,7 +196,9 @@ function Editor({
               ? [blankBlock("convo")]
               : format === "gift-guide" || format === "product-roundup"
                 ? [blankBlock("heading"), blankBlock("product")]
-                : [],
+                : format === "personality-quiz"
+                  ? [blankBlock("personality")]
+                  : [],
   };
   const draftKey = `savers-editor:${actor}:${record?.id ?? format ?? "new"}`;
   const [article, setArticle] = useState<ArticleInput>(starter);
@@ -679,7 +681,9 @@ function Editor({
                     onClick={() =>
                       setBlocks([
                         ...article.blocks.slice(0, index + 1),
-                        structuredClone(block),
+                        block.kind === "personality"
+                          ? { ...structuredClone(block), quizId: crypto.randomUUID() }
+                          : structuredClone(block),
                         ...article.blocks.slice(index + 1),
                       ])
                     }

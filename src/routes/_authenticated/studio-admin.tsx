@@ -42,6 +42,7 @@ const editorial = [
   ["convo", "Tell a story in conversational messages.", MessageSquare],
   ["gift-guide", "Curate a shoppable gift collection.", Gift],
   ["product-roundup", "Round up real catalog finds.", Files],
+  ["personality-quiz", "Create a quiz with weighted, shareable outcomes.", CircleHelp],
 ] as const satisfies ReadonlyArray<
   readonly [(typeof articleFormats)[number], string, typeof Files]
 >;

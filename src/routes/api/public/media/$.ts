@@ -31,6 +31,7 @@ export const Route = createFileRoute("/api/public/media/$")({
             [{ kind: "flip", frontImage: reference }],
             [{ kind: "flip", backImage: reference }],
             [{ kind: "convo", messages: [{ avatar: reference }] }],
+            [{ kind: "personality", outcomes: [{ image: reference }] }],
           ];
           const results = await Promise.all([
             records().or(`image_url.eq.${reference},author_avatar_url.eq.${reference}`),
