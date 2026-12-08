@@ -28,3 +28,11 @@ This release is on the Cloudflare branch preview. Draft PR #7 stays open.
 4. In the Editorial Studio, create a draft, check the private preview, and compare the four SEO simulations. Keep test material unpublished in the shared project.
 
 See [the master checklist](admin-master-checklist.md) for remaining editor, media, viral format and community work.
+
+## Community matchup checkpoint
+
+- Both formats reuse ordinary poll entries and results. Optional choice images, an editable draft, a closing time, a public permalink and social metadata are supported. Drafts with existing votes cannot be edited after unpublishing.
+- Mobile Chromium verified creation of both drafts, editing, publishing, signed-out draft refusal, member sign-in return, one recorded vote per matchup, real percentage and count, results after reload and regular-member refusal on the community administration route. Both published result views passed mobile WCAG axe scans. The preview images in the review bundle use isolated catalog-independent records. No shared fixtures were published.
+- The build, type check, lint, and 25 application tests passed. A restored database passed 189 pgTAP assertions after applying migration `20261208123308`. The original community, poll, quiz and leaderboard tests still pass.
+- Hosted deployment is backward-compatible with the earlier schema. The authoring screen reports that the migration is required. The shared project still lists 13 migrations through `20261204150003`. Its hosted backup list was empty and point-in-time recovery was disabled. The migration remains pending until a current recovery point can be verified. A Worker rollback can leave the additive columns and function in place, which preserves any created activities and votes.
+- Remaining format work includes multi-question Trivia, sequential matchups, and article embedding.

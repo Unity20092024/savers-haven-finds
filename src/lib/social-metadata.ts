@@ -62,7 +62,7 @@ export function socialHead({
 }: {
   origin: string;
   path: string;
-  type: "product" | "article";
+  type: "product" | "article" | "website";
   title: string;
   description: string;
   image: string;

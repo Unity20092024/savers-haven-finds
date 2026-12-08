@@ -2,12 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const kind = z.enum(["poll", "quiz", "challenge", "discussion"]);
+import { activityKinds, matchupImage, voteReactions } from "./community-matchups";
+
+const kind = z.enum(activityKinds);
 const activityInput = z.object({
   kind,
   title: z.string().trim().min(3).max(100),
   prompt: z.string().trim().min(4).max(1200),
   options: z.array(z.string().trim().min(1).max(120)).max(6),
+  id: z.uuid().optional(),
+  images: z.tuple([matchupImage, matchupImage]).optional(),
   correct: z.number().int().min(1).max(6).optional(),
   closesAt: z.iso.datetime().optional(),
 });
@@ -19,38 +23,40 @@ const entryInput = z.object({
 const getAdmin = async () =>
   (await import("@/integrations/supabase/client.server")).getSupabaseAdmin();
 
-export const loadCommunityActivities = createServerFn({ method: "GET" }).handler(async () => {
-  const db = await getAdmin();
-  const { data: activities, error } = await db
-    .from("community_activities")
-    .select("*")
-    .eq("published", true)
-    .order("created_at", { ascending: false })
-    .limit(24);
-  if (error?.code === "PGRST205" || error?.code === "42P01")
-    return { available: false as const, activities: [], rollup: [], leaderboard: [] };
-  if (error) throw new Error("Could not load community activities.");
-  const [rollup, leaderboard] = await Promise.all([
-    activities.length
-      ? db
-          .rpc("community_activity_rollup")
-          .in(
-            "activity_id",
-            activities.map((a) => a.id),
-          )
-          .limit(240)
-      : { data: [], error: null },
-    db.rpc("community_leaderboard"),
-  ]);
-  if (rollup.error || leaderboard.error)
-    throw new Error("Could not load community activity results.");
-  return {
-    available: true as const,
-    activities,
-    rollup: rollup.data ?? [],
-    leaderboard: leaderboard.data ?? [],
-  };
-});
+export const loadCommunityActivities = createServerFn({ method: "GET" })
+  .validator((input) => z.object({ activity: z.uuid().optional() }).parse(input ?? {}))
+  .handler(async ({ data }) => {
+    const db = await getAdmin();
+    const query = db.from("community_activities").select("*").eq("published", true);
+    if (data.activity) query.eq("id", data.activity);
+    const { data: activities, error } = await query
+      .order("created_at", { ascending: false })
+      .limit(24);
+    if (error?.code === "PGRST205" || error?.code === "42P01")
+      return { available: false as const, activities: [], rollup: [], leaderboard: [] };
+    if (error) throw new Error("Could not load community activities.");
+    const [rollup, leaderboard] = await Promise.all([
+      activities.length
+        ? db
+            .rpc("community_activity_rollup")
+            .in(
+              "activity_id",
+              activities.map((a) => a.id),
+            )
+            .limit(240)
+        : { data: [], error: null },
+      db.rpc("community_leaderboard"),
+    ]);
+    if (rollup.error || leaderboard.error)
+      throw new Error("Could not load community activity results.");
+    return {
+      available: true as const,
+      activities,
+      origin: new URL((await import("@tanstack/react-start/server")).getRequest().url).origin,
+      rollup: rollup.data ?? [],
+      leaderboard: leaderboard.data ?? [],
+    };
+  });
 
 export const enterCommunityActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -79,7 +85,7 @@ export const loadCommunityStaff = createServerFn({ method: "GET" })
     ]);
     if (!staff.data && !admin.data) return { authorized: false as const };
     const db = await getAdmin();
-    const [activities, pending] = await Promise.all([
+    const [activities, pending, matchups] = await Promise.all([
       db
         .from("community_activities")
         .select("*")
@@ -91,11 +97,13 @@ export const loadCommunityStaff = createServerFn({ method: "GET" })
         .eq("status", "pending")
         .order("created_at")
         .limit(50),
+      db.from("community_activities").select("poll_format").limit(0),
     ]);
     if (activities.error || pending.error) throw new Error("Community review is unavailable.");
     return {
       authorized: true as const,
       admin: !!admin.data,
+      matchups: !matchups.error,
       activities: activities.data,
       pending: pending.data,
     };
@@ -110,12 +118,34 @@ export const createCommunityActivity = createServerFn({ method: "POST" })
       _role: "admin",
     });
     if (!role.data) throw new Error("Administrator access required.");
+    const db = await getAdmin();
+    if (data.kind === "versus" || data.kind === "love-hate") {
+      const result = await db.rpc("save_community_matchup", {
+        p_format: data.kind,
+        p_title: data.title,
+        p_prompt: data.prompt,
+        p_options: data.kind === "love-hate" ? [...voteReactions] : data.options,
+        p_images: data.images ?? ["", ""],
+        ...(data.id ? { p_id: data.id } : {}),
+        ...(data.closesAt ? { p_closes_at: data.closesAt } : {}),
+      });
+      if (result.error)
+        throw new Error(
+          result.error.code === "P0001"
+            ? result.error.message
+            : result.error.code === "PGRST202"
+              ? "Matchup editors require the community poll formats migration."
+              : "Could not save the matchup.",
+        );
+      return result.data;
+    }
+    if (data.id) throw new Error("Only matchup drafts support editing here.");
+
     if (
       (data.kind === "poll" || data.kind === "quiz") !== data.options.length >= 2 ||
       ((data.kind === "challenge" || data.kind === "discussion") && data.options.length !== 0)
     )
       throw new Error("Choose two to six options for a poll or quiz.");
-    const db = await getAdmin();
     const result = await db.rpc("create_community_activity", {
       p_kind: data.kind,
       p_title: data.title,

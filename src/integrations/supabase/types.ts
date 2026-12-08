@@ -591,6 +591,8 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          option_images: string[]
+          poll_format: string | null
           options: string[]
           prompt: string
           published: boolean
@@ -602,6 +604,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          option_images?: string[]
+          poll_format?: string | null
           options?: string[]
           prompt: string
           published?: boolean
@@ -612,6 +616,8 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          option_images?: string[]
+          poll_format?: string | null
           options?: string[]
           prompt?: string
           published?: boolean
@@ -1537,6 +1543,18 @@ export type Database = {
         Args: { p_body?: string; p_comment: string; p_member: string };
         Returns: boolean;
       };
+      save_community_matchup: {
+        Args: {
+          p_closes_at?: string
+          p_format: string
+          p_id?: string
+          p_images: string[]
+          p_options: string[]
+          p_prompt: string
+          p_title: string
+        }
+        Returns: string
+      }
       set_photo_like: {
         Args: { p_id: string; p_liked: boolean; p_member: string };
         Returns: number;

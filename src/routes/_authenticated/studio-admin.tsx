@@ -9,6 +9,7 @@ import {
   Files,
   GalleryHorizontal,
   Gift,
+  Heart,
   Layers,
   ListOrdered,
   MessageSquare,
@@ -94,6 +95,18 @@ function ViralLauncher() {
       description: "Start a poll using the existing voting engine.",
       Icon: Vote,
       href: "/community-admin?kind=poll",
+    },
+    {
+      title: "This VS That",
+      description: "Create an image or text matchup with a real community vote.",
+      Icon: Layers,
+      href: "/community-admin?kind=versus",
+    },
+    {
+      title: "Love It or Hate It",
+      description: "Ask members to cast one of two reactions.",
+      Icon: Heart,
+      href: "/community-admin?kind=love-hate",
     },
     {
       title: "Trivia Quiz",

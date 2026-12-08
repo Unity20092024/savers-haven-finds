@@ -1,9 +1,15 @@
 import { z } from "zod";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { StorefrontPage } from "@/components/storefront/Discovery";
+import {
+  activityKinds,
+  activityLabels,
+  matchupFormats,
+  voteReactions,
+} from "@/lib/community-matchups";
 import { useMemberId } from "@/lib/community";
 import {
   createCommunityActivity,
@@ -14,7 +20,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/community-admin")({
   validateSearch: z.object({
-    kind: z.enum(["poll", "quiz", "challenge", "discussion"]).optional().catch(undefined),
+    kind: z.enum(activityKinds).optional().catch(undefined),
   }),
   head: () => ({
     meta: [
@@ -25,7 +31,6 @@ export const Route = createFileRoute("/_authenticated/community-admin")({
   component: CommunityAdmin,
 });
 const field = "mt-1 block w-full rounded border border-ink bg-paper p-2";
-const kinds = ["poll", "quiz", "challenge", "discussion"] as const;
 
 function CommunityAdmin() {
   const { user } = Route.useRouteContext();
@@ -37,7 +42,12 @@ function CommunityAdmin() {
   });
   const data = member === user.id ? query.data : undefined;
   const search = Route.useSearch();
-  const [kind, setKind] = useState<(typeof kinds)[number]>(search.kind ?? "poll");
+  const [kind, setKind] = useState<(typeof activityKinds)[number]>(search.kind ?? "poll");
+  const [editingId, setEditingId] = useState<string>();
+  const draftHeading = useRef<HTMLHeadingElement>(null);
+  const editing = data?.authorized ? data.activities.find(({ id }) => id === editingId) : undefined;
+  const isMatchup = kind === "versus" || kind === "love-hate";
+  const waitingForMigration = data?.authorized && isMatchup && !data.matchups;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -70,8 +80,21 @@ function CommunityAdmin() {
         <>
           {data.admin && (
             <section className="space-y-3 rounded-lg border-2 border-ink bg-paper p-4">
-              <h2 className="font-display text-lg">New activity draft</h2>
+              <h2 ref={draftHeading} tabIndex={-1} className="font-display text-lg">
+                {editing ? "Edit matchup draft" : "New activity draft"}
+              </h2>
+              {waitingForMigration && (
+                <p role="status">
+                  This environment needs the community poll formats migration to save matchups.
+                </p>
+              )}
+              {editing && (
+                <Button type="button" variant="outline" onClick={() => setEditingId(undefined)}>
+                  Cancel edit
+                </Button>
+              )}
               <form
+                key={editingId ?? "new"}
                 className="space-y-3"
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -80,16 +103,29 @@ function CommunityAdmin() {
                   const rawDate = String(form.get("close") ?? "");
                   const date = rawDate ? new Date(rawDate).toISOString() : undefined;
                   const options =
-                    kind === "poll" || kind === "quiz"
-                      ? String(form.get("options") ?? "")
-                          .split("\n")
-                          .map((line) => line.trim())
-                          .filter(Boolean)
-                      : [];
+                    kind === "versus"
+                      ? [String(form.get("choice-0") ?? ""), String(form.get("choice-1") ?? "")]
+                      : kind === "love-hate"
+                        ? [...voteReactions]
+                        : kind === "poll" || kind === "quiz"
+                          ? String(form.get("options") ?? "")
+                              .split("\n")
+                              .map((line) => line.trim())
+                              .filter(Boolean)
+                          : [];
                   void action(async () => {
                     await createCommunityActivity({
                       data: {
                         kind,
+                        ...(editing ? { id: editing.id } : {}),
+                        ...(isMatchup
+                          ? {
+                              images: [
+                                String(form.get("image-0") ?? ""),
+                                String(form.get("image-1") ?? ""),
+                              ] as [string, string],
+                            }
+                          : {}),
                         title: String(form.get("title")),
                         prompt: String(form.get("prompt")),
                         options,
@@ -98,6 +134,7 @@ function CommunityAdmin() {
                       },
                     });
                     formElement.reset();
+                    setEditingId(undefined);
                   }, "Draft saved.");
                 }}
               >
@@ -106,23 +143,34 @@ function CommunityAdmin() {
                   <select
                     className={field}
                     value={kind}
+                    disabled={!!editing}
                     onChange={(e) =>
-                      setKind(kinds.find((value) => value === e.target.value) ?? "poll")
+                      setKind(activityKinds.find((value) => value === e.target.value) ?? "poll")
                     }
                   >
-                    {kinds.map((value) => (
-                      <option key={value}>{value}</option>
+                    {activityKinds.map((value) => (
+                      <option key={value} value={value}>
+                        {activityLabels[value]}
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label className="block">
                   Activity title
-                  <input name="title" className={field} minLength={3} maxLength={100} required />
+                  <input
+                    name="title"
+                    defaultValue={editing?.title}
+                    className={field}
+                    minLength={3}
+                    maxLength={100}
+                    required
+                  />
                 </label>
                 <label className="block">
                   Prompt
                   <textarea
                     name="prompt"
+                    defaultValue={editing?.prompt}
                     className={field}
                     minLength={4}
                     maxLength={1200}
@@ -134,6 +182,39 @@ function CommunityAdmin() {
                     Options, one per line
                     <textarea name="options" className={field} rows={4} maxLength={730} required />
                   </label>
+                )}
+                {isMatchup && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[0, 1].map((index) => (
+                      <fieldset className="min-w-0 space-y-2 border border-ink p-3" key={index}>
+                        <legend className="px-1 font-bold">
+                          {kind === "love-hate" ? voteReactions[index] : `Choice ${index + 1}`}
+                        </legend>
+                        {kind === "versus" && (
+                          <label className="block">
+                            Choice label
+                            <input
+                              name={`choice-${index}`}
+                              defaultValue={editing?.options[index]}
+                              className={field}
+                              maxLength={120}
+                              required
+                            />
+                          </label>
+                        )}
+                        <label className="block">
+                          HTTPS image URL (optional)
+                          <input
+                            name={`image-${index}`}
+                            defaultValue={editing?.option_images?.[index]}
+                            type="url"
+                            className={field}
+                            maxLength={1200}
+                          />
+                        </label>
+                      </fieldset>
+                    ))}
+                  </div>
                 )}
                 {kind === "quiz" && (
                   <label className="block">
@@ -150,9 +231,20 @@ function CommunityAdmin() {
                 )}
                 <label className="block">
                   Closing time (optional, local time)
-                  <input name="close" type="datetime-local" className={field} />
+                  <input
+                    name="close"
+                    type="datetime-local"
+                    className={field}
+                    defaultValue={
+                      editing?.closes_at ? localDateInput(editing.closes_at) : undefined
+                    }
+                  />
                 </label>
-                <Button type="submit" variant="brutalBlack" disabled={busy}>
+                <Button
+                  type="submit"
+                  variant="brutalBlack"
+                  disabled={busy || !!waitingForMigration}
+                >
                   Save draft
                 </Button>
               </form>
@@ -168,26 +260,54 @@ function CommunityAdmin() {
                   key={activity.id}
                 >
                   <span className="min-w-0 wrap-anywhere">
-                    <strong>{activity.title}</strong> · {activity.kind} ·{" "}
+                    <strong>{activity.title}</strong> ·{" "}
+                    {activityLabels[activity.poll_format ?? activity.kind] ?? activity.kind} ·{" "}
                     {activity.published ? "Published" : "Draft"}
                   </span>
                   {data.admin && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        void action(
-                          () =>
-                            setCommunityPublished({
-                              data: { id: activity.id, published: !activity.published },
-                            }),
-                          activity.published ? "Activity unpublished." : "Activity published.",
-                        )
-                      }
-                    >
-                      {activity.published ? "Unpublish" : "Publish"}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      {data.matchups &&
+                        !activity.published &&
+                        matchupFormats.some((format) => format === activity.poll_format) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => {
+                              setKind(activity.poll_format === "versus" ? "versus" : "love-hate");
+                              setEditingId(activity.id);
+                              requestAnimationFrame(() => draftHeading.current?.focus());
+                            }}
+                          >
+                            Edit draft
+                          </Button>
+                        )}
+                      {activity.published && (
+                        <Link
+                          to="/community"
+                          search={{ activity: activity.id }}
+                          className="inline-flex min-h-11 items-center font-bold underline"
+                        >
+                          View public activity
+                        </Link>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(
+                            () =>
+                              setCommunityPublished({
+                                data: { id: activity.id, published: !activity.published },
+                              }),
+                            activity.published ? "Activity unpublished." : "Activity published.",
+                          )
+                        }
+                      >
+                        {activity.published ? "Unpublish" : "Publish"}
+                      </Button>
+                    </div>
                   )}
                 </li>
               ))}
@@ -230,4 +350,10 @@ function CommunityAdmin() {
       )}
     </StorefrontPage>
   );
+}
+
+function localDateInput(value: string) {
+  const date = new Date(value);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
 }
