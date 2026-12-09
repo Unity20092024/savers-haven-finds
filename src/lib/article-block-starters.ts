@@ -17,6 +17,7 @@ export const blockTitles = {
   comparison: "Before and after",
   convo: "Conversation",
   personality: "Personality quiz",
+  activity: "Community activity",
 } satisfies Record<ArticleBlock["kind"], string>;
 
 export function blankBlock(kind: ArticleBlock["kind"]): ArticleBlock {
@@ -37,6 +38,7 @@ export function blankBlock(kind: ArticleBlock["kind"]): ArticleBlock {
   }
   const starters: Record<Exclude<ArticleBlock["kind"], "personality">, ArticleBlock> = {
     paragraph: { kind: "paragraph", text: "" },
+    activity: { kind: "activity", activityId: "" },
     heading: { kind: "heading", text: "" },
     quote: { kind: "quote", text: "", attribution: "", style: "minimal" },
     image: { kind: "image", url: "", alt: "" },

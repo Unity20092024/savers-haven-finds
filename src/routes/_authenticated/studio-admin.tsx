@@ -1,3 +1,4 @@
+import { ArticleDiagnostics } from "@/components/admin/ArticleDiagnostics";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -167,14 +168,7 @@ function SeoOverview({ actor }: { actor: string }) {
             >
               {a.title}
             </a>
-            <p className="text-sm">
-              {a.appearance.social?.noindex ? "Noindex · " : ""}
-              {a.appearance.social?.seoDescription || a.excerpt
-                ? "Description available"
-                : "Add a description"}
-              {a.image_url && !a.image_alt ? " · Add image alt text" : ""}
-              {!a.blocks.some((b) => b.kind === "heading") ? " · No section headings" : ""}
-            </p>
+            <ArticleDiagnostics article={a} compact />
           </div>
         ))}
       </section>

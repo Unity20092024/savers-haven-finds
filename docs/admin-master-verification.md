@@ -50,3 +50,9 @@ See [the master checklist](admin-master-checklist.md) for remaining editor, medi
 - [Current recovery checkpoint and rollback procedure](recovery-checkpoint-20261208.md) records the encrypted database and media export, a successful application restore, all 63 foreign key checks, and a matching 1,128,190-byte object readback. No hosted mutations were performed.
 - Isolated tests exercised the existing list schema and new per-item media and affiliate card, conversation photo, alignment and displayed time. Article social cards use saved shared and X assets with independent X alt text, draft authorization and live crawler metadata after publishing. The local previews simulate crops and platform layout.
 - The homepage administrator can choose coordinated section and card surfaces while keeping the existing storefront defaults. Contrast and borders use the effective surface. Remaining editorial and community requirements stay in the master checklist.
+
+## Embedded activities and article diagnostics
+
+- The article editor stores up to five distinct community activity IDs; article and standalone views share the existing activity and member entry records. Draft activities are excluded from the picker and an unpublished activity no longer renders. Preview mode displays the activity without participation controls.
+- Isolated Chromium verified the editor save and preview, inline member voting, the shared standalone tally, one persisted vote after reload, and removal after unpublishing. Live staging receives read-only smoke checks.
+- The article editor and SEO studio share advisory checks for title and description length, canonical URL, heading levels, featured image and block alternative text. These are local editorial checks. Publishers control the saved metadata.

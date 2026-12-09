@@ -1,3 +1,4 @@
+import { ArticleDiagnostics } from "@/components/admin/ArticleDiagnostics";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { StructuredArticleFields } from "@/components/admin/StructuredArticleFields";
@@ -411,14 +412,17 @@ function Editor({
           </Button>
         </div>
         {mode === "appearance" && (
-          <SocialMetadataFields
-            allowArticleUploads
-            title={article.title}
-            description={article.excerpt}
-            image={article.image_url}
-            value={look.social}
-            onChange={(social) => appearance("social", social)}
-          />
+          <>
+            <SocialMetadataFields
+              allowArticleUploads
+              title={article.title}
+              description={article.excerpt}
+              image={article.image_url}
+              value={look.social}
+              onChange={(social) => appearance("social", social)}
+            />
+            <ArticleDiagnostics article={article} />
+          </>
         )}
         {mode === "content" ? (
           <>

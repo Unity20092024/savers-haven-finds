@@ -1,3 +1,4 @@
+import { articleDiagnostics } from "@/lib/article-diagnostics";
 import { personalityQuiz, personalityResult } from "@/lib/articles";
 import { describe, expect, it } from "vitest";
 import { applyAppearance, articleProductSlugs, articleSchema } from "@/lib/articles";
@@ -48,6 +49,48 @@ describe("editorial studio boundaries", () => {
         ...draft,
         blocks: [{ kind: "paragraph", text: "unsafe", format: { link: "javascript:alert(1)" } }],
       }).success,
+    ).toBe(false);
+  });
+
+  it("reports heading jumps, metadata problems and missing image alt text", () => {
+    const issues = articleDiagnostics(
+      articleSchema.parse({
+        ...draft,
+        title: "A".repeat(61),
+        image_url: "https://example.test/hero.png",
+        blocks: [
+          { kind: "heading", level: "3", text: "Start" },
+          {
+            kind: "list",
+            ordered: false,
+            items: [
+              {
+                text: "Item",
+                photo: { url: "https://example.test/item.png", alt: "", caption: "" },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(issues).toContain("Search title exceeds 60 characters.");
+    expect(issues).toContain("Add a search description or excerpt.");
+    expect(issues).toContain("Add alternative text to the featured image.");
+    expect(issues).toContain("Block 1 skips from H1 to H3.");
+    expect(issues).toContain("Block 2 has 1 image without alternative text.");
+  });
+
+  it("stores bounded, distinct community activity references", () => {
+    const activityId = (i: number) => `11111111-1111-4111-8111-${String(i).padStart(12, "0")}`;
+    const embed = (i: number) => ({ kind: "activity", activityId: activityId(i) });
+    expect(articleSchema.safeParse({ ...draft, blocks: [embed(1), embed(2)] }).success).toBe(true);
+    expect(articleSchema.safeParse({ ...draft, blocks: [embed(1), embed(1)] }).success).toBe(false);
+    expect(
+      articleSchema.safeParse({ ...draft, blocks: [1, 2, 3, 4, 5, 6].map(embed) }).success,
+    ).toBe(false);
+    expect(
+      articleSchema.safeParse({ ...draft, blocks: [{ kind: "activity", activityId: "not-an-id" }] })
+        .success,
     ).toBe(false);
   });
 

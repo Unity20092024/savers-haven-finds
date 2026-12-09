@@ -29,3 +29,12 @@ export const matchupImage = z
     const url = URL.parse(value);
     return url?.protocol === "https:" && !url.username && !url.password && !/\s/.test(value);
   }, "Use a valid HTTPS image URL.");
+
+export const activityStatusLabels: Record<string, string> = {
+  recorded: "Vote recorded",
+  correct: "Correct answer · 5 points",
+  incorrect: "Answer recorded · 0 points",
+  pending: "Waiting for moderation",
+  approved: "Approved",
+  rejected: "Not approved",
+};

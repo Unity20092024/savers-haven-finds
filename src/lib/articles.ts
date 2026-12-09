@@ -181,6 +181,7 @@ export type ArticleListEntry = z.infer<typeof listEntry>;
 
 const block = z.discriminatedUnion("kind", [
   personalityQuiz,
+  z.object({ kind: z.literal("activity"), activityId: z.uuid() }),
   z.object({
     kind: z.literal("paragraph"),
     text: z.string().trim().min(1).max(6000),
@@ -272,6 +273,8 @@ const block = z.discriminatedUnion("kind", [
     accent: color.optional(),
   }),
 ]);
+export const maxArticleActivities = 5;
+
 export const articleSchema = z
   .object({
     id: z.uuid().optional(),
@@ -290,7 +293,11 @@ export const articleSchema = z
   .refine(({ blocks }) => {
     const ids = blocks.flatMap((item) => (item.kind === "personality" ? [item.quizId] : []));
     return new Set(ids).size === ids.length;
-  }, "Each quiz needs a unique ID.");
+  }, "Each quiz needs a unique ID.")
+  .refine(({ blocks }) => {
+    const ids = blocks.flatMap((block) => (block.kind === "activity" ? [block.activityId] : []));
+    return ids.length <= maxArticleActivities && new Set(ids).size === ids.length;
+  }, "An article can include up to five different community activities.");
 export type ArticleInput = z.infer<typeof articleSchema>;
 export type Article = ArticleInput & {
   id: string;

@@ -1,3 +1,4 @@
+import { ArticleActivityPicker } from "./ArticleActivityPicker";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import type { ArticleListEntry } from "@/lib/articles";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,13 @@ export function StructuredArticleFields({
   block: ArticleBlock;
   change: (block: ArticleBlock) => void;
 }) {
+  if (block.kind === "activity")
+    return (
+      <ArticleActivityPicker
+        activityId={block.activityId}
+        onChange={(activityId) => change({ ...block, activityId })}
+      />
+    );
   if (block.kind === "personality") {
     const { outcomes, questions } = block;
     return (

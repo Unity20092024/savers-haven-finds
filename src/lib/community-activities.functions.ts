@@ -275,3 +275,16 @@ export const loadCommunityTriviaResult = createServerFn({ method: "GET" })
     if (error) throw new Error("Could not load your result.");
     return result === null ? null : triviaResult.parse(result);
   });
+
+export const listPublishedActivities = createServerFn({ method: "GET" }).handler(async () => {
+  const db = await getAdmin();
+  const { data, error } = await db
+    .from("community_activities")
+    .select("id,title,kind")
+    .eq("published", true)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error?.code === "PGRST205" || error?.code === "42P01") return [];
+  if (error) throw new Error("Could not load published activities.");
+  return data;
+});

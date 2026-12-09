@@ -1,3 +1,4 @@
+import { ArticleActivity } from "@/components/community/ArticleActivity";
 import { resolveProductImage } from "@/lib/product-images";
 import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -487,6 +488,15 @@ export function ArticleContent({
       {article.blocks[0]?.kind === "paragraph" && <Paragraph block={article.blocks[0]} lead />}
       <Contents blocks={article.blocks} design={look} />
       {article.blocks.map((block, index) => {
+        if (block.kind === "activity")
+          return (
+            <ArticleActivity
+              key={`${index}:${block.activityId}`}
+              id={block.activityId}
+              slug={article.slug}
+              preview={preview || privatePreview}
+            />
+          );
         if (block.kind === "personality")
           return (
             <PersonalityQuiz key={block.quizId} quiz={block} preview={preview || privatePreview} />
