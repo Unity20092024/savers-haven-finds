@@ -1,9 +1,17 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { homeArticleSectionSchema } from "./homepage-editorial";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
-import { articleSchema, readArticleGlobals, articleGlobalSchema, type Article } from "./articles";
+import {
+  articleFormats,
+  articleSchema,
+  readArticleGlobals,
+  articleGlobalSchema,
+  type Article,
+} from "./articles";
+import { isValidAffiliateUrl } from "./deals-logic";
 
 const selectArticleCard =
   "id,slug,title,excerpt,topic,image_url,image_alt,author_name,author_avatar_url,published_at,appearance,view_count";
@@ -36,18 +44,22 @@ export const getPublishedArticlesFn = createServerFn({ method: "GET" })
       .object({
         page: z.number().int().min(1).max(1000).default(1),
         limit: z.number().int().min(1).max(24).default(12),
+        format: z.enum(articleFormats).optional(),
       })
       .parse(input),
   )
   .handler(async ({ data }) => {
     const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
     const start = (data.page - 1) * data.limit;
+    let query = createPublicServerSupabase()
+      .from("articles")
+      .select(selectArticleCard, { count: "exact" })
+      .lte("published_at", new Date().toISOString());
+    if (data.format === "article")
+      query = query.or("appearance->>format.is.null,appearance->>format.eq.article");
+    else if (data.format) query = query.eq("appearance->>format", data.format);
     const [result, defaults] = await Promise.all([
-      createPublicServerSupabase()
-        .from("articles")
-        .select(selectArticleCard, { count: "exact" })
-        .not("published_at", "is", null)
-        .lte("published_at", new Date().toISOString())
+      query
         .order("published_at", { ascending: false })
         .order("id")
         .range(start, start + data.limit - 1),
@@ -120,6 +132,28 @@ export const getArticleFn = createServerFn({ method: "GET" })
       : null;
   });
 
+export const getArticleProducts = createServerFn({ method: "GET" })
+  .validator((input) =>
+    z
+      .array(z.string().regex(/^[a-z0-9-]{1,160}$/))
+      .max(100)
+      .parse(input),
+  )
+  .handler(async ({ data: slugs }) => {
+    if (!slugs.length) return [];
+    const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await createPublicServerSupabase()
+      .from("products")
+      .select("slug,title,primary_image_url,price_display,merchant_name,affiliate_url")
+      .eq("is_published", true)
+      .in("slug", slugs);
+    if (error) throw new Error("Could not load article products.");
+    return data.map(({ affiliate_url, ...product }) => ({
+      ...product,
+      hasAffiliateLink: isValidAffiliateUrl(affiliate_url),
+    }));
+  });
+
 export const recordArticleViewFn = createServerFn({ method: "POST" })
   .validator((input) =>
     z.object({ id: z.uuid(), voterKey: z.string().regex(/^sh_[a-z0-9_-]{8,100}$/i) }).parse(input),
@@ -141,27 +175,40 @@ export const recordArticleViewFn = createServerFn({ method: "POST" })
 
 export const articleEditorDataFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => adminPage.extend({ id: z.uuid().optional() }).parse(input ?? {}))
+  .handler(async ({ context, data }) => {
     const { data: admin, error } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     });
     if (error || !admin) return { authorized: false as const };
-    const [result, defaults] = await Promise.all([
-      context.supabase
-        .from("articles")
-        .select("*")
-        .order("updated_at", { ascending: false })
-        .limit(100),
+    const table = context.supabase.from("articles");
+    let options = table.select("id,title", { count: "exact" });
+    if (data.q) options = options.ilike("title", likeContains(data.q));
+    const sort = data.sort === "title" ? "title" : "updated_at";
+    const start = (data.page - 1) * data.size;
+    const [result, selected, defaults] = await Promise.all([
+      options
+        .order(sort, { ascending: data.sort !== "default" })
+        .order("id")
+        .range(start, start + data.size - 1),
+      data.id ? table.select("*").eq("id", data.id).maybeSingle() : { data: null, error: null },
       articleGlobals(),
     ]);
-    if (result.error)
+    const failure = selected.error ?? result.error;
+    if (failure)
       throw new Error(
-        result.error.code === "PGRST205"
+        failure.code === "PGRST205"
           ? "The article migration has not been applied to this environment."
-          : result.error.message,
+          : failure.message,
       );
-    return { authorized: true as const, articles: result.data.map(articleFromRow), defaults };
+    return {
+      authorized: true as const,
+      articles: result.data ?? [],
+      total: result.count ?? 0,
+      selected: selected.data ? articleFromRow(selected.data) : null,
+      defaults,
+    };
   });
 
 export const saveArticleFn = createServerFn({ method: "POST" })

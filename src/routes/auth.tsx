@@ -12,6 +12,10 @@ export const Route = createFileRoute("/auth")({
     const next = search["next"];
     return typeof next === "string" &&
       (next === "/community" ||
+        /^\/community\?activity=[0-9a-f-]{36}$/.test(next) ||
+        next === "/admin" ||
+        next === "/account#submit-a-deal" ||
+        next === "/account#saved-finds" ||
         next === "/show-yo-stuff?post=true" ||
         /^\/show-yo-stuff\?photo=[0-9a-f-]{36}$/.test(next) ||
         /^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next) ||
@@ -34,11 +38,6 @@ export const Route = createFileRoute("/auth")({
 
 type AuthMode = "signin" | "forgot" | "join";
 
-async function signedInDestination(userId: string) {
-  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  return data === true ? "/admin" : "/account";
-}
-
 function AuthPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
@@ -54,7 +53,7 @@ function AuthPage() {
     let mounted = true;
     void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
-      const to = await signedInDestination(data.user.id);
+      const to = "/account";
       if (mounted) {
         if (next) window.location.assign(next);
         else void navigate({ to });
@@ -96,7 +95,7 @@ function AuthPage() {
         if (error) throw error;
         if (data.user) {
           if (next) window.location.assign(next);
-          else void navigate({ to: await signedInDestination(data.user.id) });
+          else void navigate({ to: "/account" });
         }
       }
     } catch (err) {

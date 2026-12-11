@@ -1,6 +1,8 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { cardAppearanceSchema } from "./card-appearance";
 import { homepageDesignSchema, readDesign } from "./editorial";
 import { defaultRanking } from "./engagement";
 import { defaultMarquee, marqueeSchema, readMarquee } from "./marquee";
@@ -70,13 +72,15 @@ const PUBLIC_RETAILER_FIELDS =
 type RecordedVotes =
   Database["public"]["Functions"]["get_recorded_product_vote_counts"]["Returns"][number];
 
-async function recordedVotes(productId?: string) {
+async function recordedVotes(productId?: string, productIds?: string[]) {
+  if (productIds?.length === 0) return new Map<string, RecordedVotes>();
   const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
   const admin = getSupabaseAdmin();
-  const { data, error } = await admin.rpc(
+  const aggregates = admin.rpc(
     "get_recorded_product_vote_counts",
     productId ? { p_product_id: productId } : {},
   );
+  const { data, error } = await (productIds ? aggregates.in("product_id", productIds) : aggregates);
   if (!error) return new Map(data.map((row) => [row.product_id, row]));
   if (error.code !== "PGRST202") throw new Error(error.message);
 
@@ -90,6 +94,7 @@ async function recordedVotes(productId?: string) {
       .order("id")
       .limit(500);
     if (productId) query = query.eq("product_id", productId);
+    if (productIds) query = query.in("product_id", productIds);
     if (cursor) query = query.gt("id", cursor);
     const result = await query;
     if (result.error) throw new Error(result.error.message);
@@ -108,11 +113,13 @@ async function recordedVotes(productId?: string) {
   }
 }
 
-async function recentEngagement(design: ReturnType<typeof readDesign>) {
+async function recentEngagement(design: ReturnType<typeof readDesign>, ids?: string[]) {
+  if (ids?.length === 0) return new Map();
   const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await getSupabaseAdmin().rpc("get_recent_product_engagement", {
+  const aggregates = getSupabaseAdmin().rpc("get_recent_product_engagement", {
     p_days: (design.ranking ?? defaultRanking).days,
   });
+  const { data, error } = await (ids ? aggregates.in("product_id", ids) : aggregates);
   if (error && error.code !== "PGRST202") throw new Error(error.message);
   return new Map((data ?? []).map((row) => [row.product_id, row]));
 }
@@ -369,6 +376,44 @@ export const saveMarqueeFn = createServerFn({ method: "POST" })
     return data;
   });
 
+export const saveProductAppearanceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), appearance: cardAppearanceSchema }).parse(input))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const permission = await db.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (permission.error || !permission.data) throw new Error("Administrator access required.");
+    const exists = await db.from("products").select("id").eq("id", data.id).maybeSingle();
+    if (exists.error || !exists.data) throw new Error("Save the product first.");
+    const loaded = await db
+      .from("site_settings")
+      .select("value")
+      .eq("key", "homepage_design")
+      .maybeSingle();
+    if (loaded.error) throw new Error(loaded.error.message);
+    const design = readDesign(loaded.data?.value);
+    const value = {
+      ...design,
+      productAppearance: { ...design.productAppearance, [data.id]: data.appearance },
+    };
+    const result = loaded.data
+      ? await db
+          .from("site_settings")
+          .update({ value })
+          .eq("key", "homepage_design")
+          .eq("value", JSON.stringify(loaded.data.value))
+          .select("key")
+          .maybeSingle()
+      : await db
+          .from("site_settings")
+          .insert({ key: "homepage_design", value, is_public: true })
+          .select("key")
+          .single();
+    if (result.error || !result.data)
+      throw new Error("Homepage settings changed. Reload and retry the appearance save.");
+    return data.appearance;
+  });
+
 export const saveHomepageDesignFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input) => homepageDesignSchema.parse(input))
@@ -484,9 +529,30 @@ export const previewRankingFn = createServerFn({ method: "POST" })
     return { days: data.days, rows: result.data };
   });
 
+export const getAdminCategoriesPage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => adminPage.parse(input))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const permission = await db.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (permission.error || !permission.data) throw new Error("Administrator access required.");
+    let query = db.from("categories").select("*", { count: "exact" });
+    if (data.q) query = query.ilike("name", likeContains(data.q));
+    const ordering =
+      data.sort === "title" ? "name" : data.sort === "oldest" ? "created_at" : "sort_order";
+    const start = (data.page - 1) * data.size;
+    const result = await query
+      .order(ordering)
+      .order("id")
+      .range(start, start + data.size - 1);
+    if (result.error) throw new Error("Could not load categories.");
+    return { categories: result.data.map(mapCategory), total: result.count ?? 0 };
+  });
+
 export const getAdminDashboardData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => adminPage.parse(input ?? {}))
+  .handler(async ({ context, data }) => {
     const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
@@ -500,6 +566,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
         email,
         categories: [] as CategoryItem[],
         products: [] as ProductItem[],
+        productTotal: 0,
         retailers: [] as RetailerItem[],
         homepageSections: [] as HomepageSectionItem[],
         marquee: defaultMarquee,
@@ -508,13 +575,16 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
     }
 
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let products = context.supabase.from("products").select("*", { count: "exact" });
+    if (data.q) products = products.ilike("title", likeContains(data.q));
+    if (data.sort === "default")
+      products = products.order("sort_order").order("created_at", { ascending: false });
+    if (data.sort === "title") products = products.order("title");
+    if (data.sort === "oldest") products = products.order("created_at");
+    const start = (data.page - 1) * data.size;
     const [catRes, prodRes, retRes, secRes, editorRes] = await Promise.all([
       context.supabase.from("categories").select("*").order("sort_order", { ascending: true }),
-      context.supabase
-        .from("products")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false }),
+      products.order("id").range(start, start + data.size - 1),
       getSupabaseAdmin().from("retailers").select("*").order("name", { ascending: true }),
       context.supabase
         .from("homepage_sections")
@@ -535,14 +605,16 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
     const homepageDesign = readDesign(
       editorRes.data?.find(({ key }) => key === "homepage_design")?.value,
     );
+    const pageIds = (prodRes.data ?? []).map((product) => product.id);
     const [recent, recorded] = await Promise.all([
-      recentEngagement(homepageDesign),
-      recordedVotes(),
+      recentEngagement(homepageDesign, pageIds),
+      recordedVotes(undefined, pageIds),
     ]);
 
     return {
       isAdmin: true,
       email,
+      productTotal: prodRes.count ?? 0,
       categories: (catRes.data ?? []).map(mapCategory),
       products: (prodRes.data ?? []).map((row): ProductItem => ({
         ...mapProduct(row),

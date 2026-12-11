@@ -1,4 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { optimizeCatalogImage } from "@/lib/community-photo-image";
+import { ProductAppearanceFields } from "./ProductAppearanceFields";
+import { SocialMetadataFields } from "./SocialMetadataFields";
+import { ProductImageDecorations } from "@/components/storefront/ProductImageDecorations";
+import { saveProductAppearanceFn } from "@/lib/deals.functions";
+import { resolveProductImage } from "@/lib/product-images";
+import type { CardAppearance } from "@/lib/card-appearance";
+import { RecordEngagementPanel } from "./RecordEngagementPanel";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Plus, Star, Trash2, Upload, X } from "lucide-react";
@@ -25,6 +33,7 @@ interface ProductFormModalProps {
   categories: CategoryItem[];
   retailers: RetailerItem[];
   isSaving: boolean;
+  initialAppearance?: CardAppearance | undefined;
   onClose: () => void;
   onSave: (input: ProductInput) => Promise<void>;
 }
@@ -41,9 +50,13 @@ export function ProductFormModal({
   categories,
   retailers,
   isSaving,
+  initialAppearance,
   onClose,
   onSave,
 }: ProductFormModalProps) {
+  const queryClient = useQueryClient();
+  const [appearance, setAppearance] = useState<CardAppearance>({});
+  const [savingAppearance, setSavingAppearance] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
   const [priceDisplay, setPriceDisplay] = useState("");
@@ -58,7 +71,7 @@ export function ProductFormModal({
   const [retailerId, setRetailerId] = useState("");
   const [programId, setProgramId] = useState("");
   const [networkFilter, setNetworkFilter] = useState<string | null>(null);
-  const partners = useQuery({ ...affiliatePartnersQuery, enabled: open }).data;
+  const partners = useQuery({ ...affiliatePartnersQuery(retailerId), enabled: open }).data;
   const activeNetwork =
     networkFilter ?? partners?.programs.find((item) => item.id === programId)?.network_id ?? "";
 
@@ -73,6 +86,10 @@ export function ProductFormModal({
   const [urlInput, setUrlInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setAppearance(initialAppearance ?? {});
+  }, [open, initialAppearance, product?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -138,7 +155,10 @@ export function ProductFormModal({
         const path = `products/${crypto.randomUUID()}.${ext || "jpg"}`;
         const { error } = await supabase.storage
           .from("product-images")
-          .upload(path, file, { contentType: file.type, upsert: false });
+          .upload(path, await optimizeCatalogImage(file), {
+            contentType: file.type,
+            upsert: false,
+          });
         if (error) {
           throw new Error(`Upload failed for ${file.name}: ${error.message}`);
         }
@@ -233,6 +253,64 @@ export function ProductFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="max-h-[82vh] space-y-4 overflow-y-auto p-5">
+          <details>
+            <summary className="cursor-pointer py-2 font-bold">Engagement Settings</summary>
+            <RecordEngagementPanel key={product?.id ?? "new"} kind="product" id={product?.id} />
+          </details>
+          <details className="space-y-3 border-2 border-ink p-3">
+            <summary className="cursor-pointer py-2 font-bold">Product Appearance and SEO</summary>
+            {product ? (
+              <>
+                <ProductAppearanceFields value={appearance} onChange={setAppearance} />
+                {!!images[0] && (
+                  <div className="relative max-w-56">
+                    <AdminProductImage
+                      reference={images[0]}
+                      alt="Product appearance preview"
+                      className="block aspect-square w-full object-cover"
+                    />
+                    <ProductImageDecorations
+                      appearance={appearance}
+                      topic={categories.find((entry) => entry.id === categoryId)?.name}
+                    />
+                  </div>
+                )}
+                <SocialMetadataFields
+                  value={appearance.social}
+                  title={title}
+                  description={shortDescription}
+                  image={resolveProductImage(images[0] ?? "")}
+                  onChange={(social) => setAppearance((old) => ({ ...old, social }))}
+                />
+                <Button
+                  type="button"
+                  variant="brutalYellow"
+                  disabled={savingAppearance}
+                  onClick={async () => {
+                    setSavingAppearance(true);
+                    try {
+                      await saveProductAppearanceFn({ data: { id: product.id, appearance } });
+                      await queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+                      await queryClient.invalidateQueries({ queryKey: ["public-site-settings"] });
+                      toast.success("Product appearance saved.");
+                    } catch (error) {
+                      toast.error(
+                        error instanceof Error ? error.message : "Could not save appearance.",
+                      );
+                    } finally {
+                      setSavingAppearance(false);
+                    }
+                  }}
+                >
+                  Save product appearance
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm">
+                Save the product to enable appearance and metadata controls.
+              </p>
+            )}
+          </details>
           {formError ? (
             <div className="bg-brand-pink p-3 font-mono text-xs font-bold text-paper brutal-border">
               {formError}
@@ -275,7 +353,7 @@ export function ProductFormModal({
                     }}
                   >
                     <option value="">Direct or unassigned</option>
-                    {partners.networks
+                    {partners.networkOptions
                       .filter((item) => item.is_active || item.id === activeNetwork)
                       .map((item) => (
                         <option key={item.id} value={item.id}>

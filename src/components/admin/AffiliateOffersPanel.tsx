@@ -1,3 +1,6 @@
+import { ManagementFilters } from "./ManagementFilters";
+import { ManagementPagination } from "./ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
 import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,16 +26,19 @@ export function AffiliateOffersPanel({
   products: ProductItem[];
   retailers: RetailerItem[];
 }) {
+  const [page, setPage] = useState(initialAdminPage);
   const query = useQuery({
-    queryKey: ["admin-affiliate-offers"],
-    queryFn: () => getAffiliateOffersAdmin(),
+    queryKey: ["admin-affiliate-offers", page],
+    placeholderData: (previous) => previous,
+    queryFn: () => getAffiliateOffersAdmin({ data: page }),
   });
-  const partners = useQuery(affiliatePartnersQuery).data;
   const [form, setForm] = useState(empty);
+  const partners = useQuery(affiliatePartnersQuery(form.retailer_id)).data;
   const [busy, setBusy] = useState(false);
   const name = (id: string) =>
     retailers.find((retailer) => retailer.id === id)?.name ?? "Unassigned retailer";
-  const title = (id: string) => products.find((product) => product.id === id)?.title ?? "Product";
+  const selectedProduct = products.find((product) => product.id === form.product_id);
+  const selectedOffer = query.data?.offers.find((item) => item.product_id === form.product_id);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +81,11 @@ export function AffiliateOffersPanel({
                 onChange={(event) => setForm({ ...form, product_id: event.target.value })}
               >
                 <option value="">Choose a product</option>
+                {form.product_id && !selectedProduct && (
+                  <option value={form.product_id}>
+                    {selectedOffer?.products?.title ?? "Selected product"}
+                  </option>
+                )}
                 {products.map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.title}
@@ -162,6 +173,20 @@ export function AffiliateOffersPanel({
               </Button>
             </div>
           </form>
+          <ManagementFilters
+            label="Search offer by product title"
+            value={page}
+            onChange={setPage}
+          />
+          {!query.isPlaceholderData && (
+            <ManagementPagination
+              page={page.page}
+              size={page.size}
+              total={query.data.total}
+              onPage={(next) => setPage({ ...page, page: next })}
+            />
+          )}
+          {!query.data.offers.length && !query.isFetching && <p>No offers match this search.</p>}
           {!!query.data.offers.length && (
             <ul className="divide-y divide-ink/20">
               {query.data.offers.map((offer) => (
@@ -170,7 +195,7 @@ export function AffiliateOffersPanel({
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
                   <span>
-                    {title(offer.product_id)} · {name(offer.retailer_id)} ·{" "}
+                    {offer.products?.title ?? "Product"} · {name(offer.retailer_id)} ·{" "}
                     {offer.is_active ? "Active" : "Inactive"}
                   </span>
                   <Button type="button" variant="outline" onClick={() => setForm(offer)}>

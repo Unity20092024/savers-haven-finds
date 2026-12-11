@@ -1,6 +1,16 @@
+import { ManagementFilters } from "@/components/admin/ManagementFilters";
+import { ManagementPagination } from "@/components/admin/ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
+import { ArticleDiagnostics } from "@/components/admin/ArticleDiagnostics";
+import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
+import { StructuredArticleFields } from "@/components/admin/StructuredArticleFields";
+import { blankBlock, blockTitles } from "@/lib/article-block-starters";
+import { z } from "zod";
+import { RecordEngagementPanel } from "@/components/admin/RecordEngagementPanel";
 import { SocialMetadataFields } from "@/components/admin/SocialMetadataFields";
 import { ColorSwatches, StickerThumbnails } from "@/components/admin/AppearanceOptions";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -10,6 +20,9 @@ import { useMemberId } from "@/lib/community";
 import { ArticleContent } from "@/components/articles/ArticleContent";
 import {
   articlePalettes,
+  articleViewIcons,
+  articleFormats,
+  articleFormatLabels,
   articleSchema,
   type Article,
   type ArticleBlock,
@@ -19,6 +32,10 @@ import {
 import { articleEditorDataFn, saveArticleFn, saveArticleGlobalsFn } from "@/lib/articles.functions";
 
 export const Route = createFileRoute("/_authenticated/articles-admin")({
+  validateSearch: z.object({
+    format: z.enum(articleFormats).optional().catch(undefined),
+    article: z.uuid().optional().catch(undefined),
+  }),
   head: () => ({
     meta: [{ title: "Article editor — Savers Haven" }, { name: "robots", content: "noindex" }],
   }),
@@ -42,13 +59,16 @@ const colors = Object.entries(articlePalettes);
 
 function ArticleAdmin() {
   const { user } = Route.useRouteContext();
+  const { format, article } = Route.useSearch();
   const member = useMemberId();
+  const [selected, setSelected] = useState(article ?? "");
+  const [page, setPage] = useState(initialAdminPage);
   const query = useQuery({
-    queryKey: ["article-editor", user.id],
+    queryKey: ["article-editor", user.id, page, selected],
+    placeholderData: (previous) => previous,
     enabled: member === user.id,
-    queryFn: () => articleEditorDataFn(),
+    queryFn: () => articleEditorDataFn({ data: { ...page, id: selected || undefined } }),
   });
-  const [selected, setSelected] = useState("");
   const data = member === user.id ? query.data : undefined;
   return (
     <StorefrontPage title="Article editor">
@@ -57,6 +77,17 @@ function ArticleAdmin() {
       {data?.authorized === false && <p role="alert">Administrator access required.</p>}
       {data?.authorized && (
         <>
+          <AdminNavigation current="Editorial Studio" />
+          <ManagementFilters label="Search article title" value={page} onChange={setPage} />
+          {!query.isPlaceholderData && (
+            <ManagementPagination
+              page={page.page}
+              size={page.size}
+              total={data.total}
+              onPage={(next) => setPage({ ...page, page: next })}
+            />
+          )}
+          {!data.articles.length && !query.isFetching && <p>No articles match this search.</p>}
           <div className="flex flex-wrap items-end gap-4">
             <label className="min-w-48">
               Choose an article
@@ -66,6 +97,10 @@ function ArticleAdmin() {
                 className={field}
               >
                 <option value="">New article</option>
+                {data.selected &&
+                  !data.articles.some((article) => article.id === data.selected?.id) && (
+                    <option value={data.selected.id}>{data.selected.title}</option>
+                  )}
                 {data.articles.map((article) => (
                   <option key={article.id} value={article.id}>
                     {article.title}
@@ -77,15 +112,25 @@ function ArticleAdmin() {
               Back to admin
             </Link>
           </div>
-          <Editor
-            key={selected}
-            record={data.articles.find((item) => item.id === selected)}
-            initialDefaults={data.defaults}
-            onSaved={async (id) => {
-              await query.refetch();
-              setSelected(id);
-            }}
-          />
+          {selected && query.isPlaceholderData && data.selected?.id !== selected && (
+            <p role="status">Loading selected article…</p>
+          )}
+          {selected && !query.isFetching && !data.selected && (
+            <p role="alert">Article could not be found.</p>
+          )}
+          {(!selected || data.selected?.id === selected) && (
+            <Editor
+              key={`${selected}:${format ?? "article"}`}
+              format={format}
+              actor={user.id}
+              record={selected ? (data.selected ?? undefined) : undefined}
+              initialDefaults={data.defaults}
+              onSaved={async (id) => {
+                if (selected === id) await query.refetch();
+                else setSelected(id);
+              }}
+            />
+          )}
         </>
       )}
     </StorefrontPage>
@@ -154,21 +199,85 @@ function ColorField({
 
 function Editor({
   record,
+  format,
+  actor,
   initialDefaults,
   onSaved,
 }: {
   record: Article | undefined;
+  format: (typeof articleFormats)[number] | undefined;
+  actor: string;
   initialDefaults: ArticleGlobal;
   onSaved: (id: string) => Promise<void>;
 }) {
-  const [article, setArticle] = useState<ArticleInput>(record ?? empty);
+  const starter = record ?? {
+    ...empty,
+    appearance: format ? { format } : {},
+    blocks:
+      format === "listicle"
+        ? [blankBlock("list")]
+        : format === "flip-cards"
+          ? [blankBlock("flip")]
+          : format === "before-after"
+            ? [blankBlock("comparison")]
+            : format === "convo"
+              ? [blankBlock("convo")]
+              : format === "gift-guide" || format === "product-roundup"
+                ? [blankBlock("heading"), blankBlock("product")]
+                : format === "personality-quiz"
+                  ? [blankBlock("personality")]
+                  : [],
+  };
+  const draftKey = `savers-editor:${actor}:${record?.id ?? format ?? "new"}`;
+  const [article, setArticle] = useState<ArticleInput>(starter);
+  const [lastSaved, setLastSaved] = useState(() => JSON.stringify(starter));
+  const [pendingDraft, setPendingDraft] = useState<string | null>(() => {
+    try {
+      const previous = localStorage.getItem(draftKey);
+      return previous === JSON.stringify(starter) ? null : previous;
+    } catch {
+      return null;
+    }
+  });
+  const [previewSize, setPreviewSize] = useState("Desktop");
+  const [focus, setFocus] = useState(false);
+  const [past, setPast] = useState<ArticleInput["blocks"][]>([]);
+  const [future, setFuture] = useState<ArticleInput["blocks"][]>([]);
+  const [draggedBlock, setDraggedBlock] = useState<number>();
+  const dirty = JSON.stringify(article) !== lastSaved;
+  useEffect(() => {
+    if (!dirty || pendingDraft) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    const autosave = window.setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(article));
+      } catch {
+        /* Storage can be disabled. */
+      }
+    }, 400);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.clearTimeout(autosave);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [article, dirty, draftKey, pendingDraft]);
+  function setBlocks(blocks: ArticleInput["blocks"]) {
+    setPast((history) => [...history.slice(-19), article.blocks]);
+    setFuture([]);
+    setArticle((old) => ({ ...old, blocks }));
+  }
+
   const [globals, setGlobals] = useState(initialDefaults);
   const [mode, setMode] = useState<"content" | "appearance">("content");
   const [busy, setBusy] = useState(false);
   const [newKind, setNewKind] = useState<ArticleBlock["kind"]>("paragraph");
   const look = article.appearance;
-  const update = <K extends keyof ArticleInput>(key: K, value: ArticleInput[K]) =>
-    setArticle((old) => ({ ...old, [key]: value }));
+  const update = <K extends keyof ArticleInput>(key: K, value: ArticleInput[K]) => {
+    if (key === "blocks") setBlocks(value as ArticleInput["blocks"]);
+    else setArticle((old) => ({ ...old, [key]: value }));
+  };
   const appearance = <K extends keyof ArticleInput["appearance"]>(
     key: K,
     value: ArticleInput["appearance"][K],
@@ -187,15 +296,17 @@ function Editor({
     );
   }
   function addBlock() {
-    const starters: Record<ArticleBlock["kind"], ArticleBlock> = {
-      paragraph: { kind: "paragraph", text: "" },
-      heading: { kind: "heading", text: "" },
-      image: { kind: "image", url: "", alt: "" },
-      product: { kind: "product", slug: "", text: "" },
-      quote: { kind: "quote", text: "", attribution: "", style: "minimal" },
-    };
-    update("blocks", [...article.blocks, starters[newKind]]);
+    setBlocks([...article.blocks, blankBlock(newKind)]);
   }
+  function moveBlock(from: number, to: number) {
+    const blocks = [...article.blocks];
+    const moving = blocks[from];
+    if (!moving || !blocks[to] || from === to) return;
+    blocks.splice(from, 1);
+    blocks.splice(to, 0, moving);
+    setBlocks(blocks);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const parse = articleSchema.safeParse(article);
@@ -208,6 +319,12 @@ function Editor({
     try {
       const saved = await saveArticleFn({ data: parse.data });
       setArticle(saved);
+      setLastSaved(JSON.stringify(saved));
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        /* Storage can be disabled. */
+      }
       await onSaved(saved.id);
       toast.success(saved.published_at ? "Publication date saved." : "Draft saved.");
     } catch (error) {
@@ -226,11 +343,84 @@ function Editor({
     : "";
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      {focus && (
+        <Button type="button" onClick={() => setFocus(false)}>
+          Exit fullscreen
+        </Button>
+      )}
       <form
-        className="min-w-0 space-y-4 rounded-lg border border-ink/30 bg-paper p-4"
+        className={`min-w-0 space-y-4 rounded-lg border border-ink/30 bg-paper p-4 ${focus ? "fixed inset-0 z-50 overflow-y-auto overscroll-contain" : ""}`}
         onSubmit={submit}
       >
+        {pendingDraft && (
+          <div className="flex flex-wrap gap-2 border border-ink p-2">
+            <Button
+              type="button"
+              onClick={() => {
+                try {
+                  const recovered = JSON.parse(pendingDraft) as ArticleInput;
+                  if (Array.isArray(recovered.blocks)) setArticle(recovered);
+                } catch {
+                  toast.error("Local copy could not be read.");
+                }
+                setPendingDraft(null);
+              }}
+            >
+              Recover local draft
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(draftKey);
+                } catch {
+                  /* Storage can be disabled. */
+                }
+                setPendingDraft(null);
+              }}
+            >
+              Discard local draft
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={focus}
+            onClick={() => setFocus(!focus)}
+          >
+            {focus ? "Exit fullscreen" : "Fullscreen editing"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!past.length}
+            onClick={() => {
+              const blocks = past.at(-1);
+              if (!blocks) return;
+              setFuture((next) => [article.blocks, ...next]);
+              setPast((before) => before.slice(0, -1));
+              setArticle((old) => ({ ...old, blocks }));
+            }}
+          >
+            Undo block edit
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!future.length}
+            onClick={() => {
+              const blocks = future[0];
+              if (!blocks) return;
+              setPast((before) => [...before, article.blocks]);
+              setFuture((next) => next.slice(1));
+              setArticle((old) => ({ ...old, blocks }));
+            }}
+          >
+            Redo block edit
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -249,13 +439,17 @@ function Editor({
           </Button>
         </div>
         {mode === "appearance" && (
-          <SocialMetadataFields
-            title={article.title}
-            description={article.excerpt}
-            image={article.image_url}
-            value={look.social}
-            onChange={(social) => appearance("social", social)}
-          />
+          <>
+            <SocialMetadataFields
+              allowArticleUploads
+              title={article.title}
+              description={article.excerpt}
+              image={article.image_url}
+              value={look.social}
+              onChange={(social) => appearance("social", social)}
+            />
+            <ArticleDiagnostics article={article} />
+          </>
         )}
         {mode === "content" ? (
           <>
@@ -328,7 +522,7 @@ function Editor({
                 <label key={name}>
                   {label}
                   <input
-                    type={name.endsWith("_url") ? "url" : "text"}
+                    type="text"
                     className={field}
                     maxLength={max}
                     value={article[name]}
@@ -337,12 +531,60 @@ function Editor({
                 </label>
               ))}
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <StudioImageUpload
+                label="Upload featured image"
+                onUpload={(url) => update("image_url", url)}
+              />
+              <StudioImageUpload
+                label="Upload author photo"
+                onUpload={(url) => update("author_avatar_url", url)}
+              />
+            </div>
+            <label className="block">
+              Content format
+              <select
+                className={field}
+                value={look.format ?? "article"}
+                onChange={(event) => appearance("format", event.target.value as typeof format)}
+              >
+                {articleFormats.map((name) => (
+                  <option key={name} value={name}>
+                    {articleFormatLabels[name]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <h2 className="font-display text-lg uppercase">Article blocks</h2>
             {article.blocks.map((block, index) => (
-              <fieldset key={index} className="min-w-0 space-y-2 rounded border border-ink/20 p-3">
+              <fieldset
+                key={index}
+                className="min-w-0 space-y-2 rounded border border-ink/20 p-3"
+                onDragOver={(event) => {
+                  if (draggedBlock !== undefined) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  if (draggedBlock === undefined) return;
+                  event.preventDefault();
+                  moveBlock(draggedBlock, index);
+                  setDraggedBlock(undefined);
+                }}
+              >
                 <legend className="px-1 capitalize font-bold">
                   {index + 1}. {block.kind}
                 </legend>
+                <span
+                  draggable
+                  className="hidden w-fit cursor-grab rounded border border-ink/30 px-2 py-1 text-xs font-bold md:block"
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", String(index));
+                    event.dataTransfer.effectAllowed = "move";
+                    setDraggedBlock(index);
+                  }}
+                  onDragEnd={() => setDraggedBlock(undefined)}
+                >
+                  Drag to reorder
+                </span>
                 {"text" in block && (
                   <label className="block">
                     {block.kind === "product" ? "Link label" : "Text"}
@@ -361,13 +603,17 @@ function Editor({
                       Image URL
                       <input
                         className={field}
-                        type="url"
+                        type="text"
                         value={block.url}
                         onChange={(event) =>
                           updateBlock(index, { ...block, url: event.target.value })
                         }
                       />
                     </label>
+                    <StudioImageUpload
+                      label="Upload inline image"
+                      onUpload={(url) => updateBlock(index, { ...block, url })}
+                    />
                     <label className="block">
                       Image description
                       <input
@@ -440,22 +686,42 @@ function Editor({
                     </div>
                   </>
                 )}
+                <StructuredArticleFields
+                  block={block}
+                  change={(next) => updateBlock(index, next)}
+                />
                 <div className="flex flex-wrap gap-3 text-sm font-bold">
                   <button
                     type="button"
                     className="underline"
                     disabled={!index}
-                    onClick={() => {
-                      const blocks = [...article.blocks];
-                      const previous = blocks[index - 1];
-                      if (!previous) return;
-                      blocks[index] = previous;
-                      blocks[index - 1] = block;
-                      update("blocks", blocks);
-                    }}
+                    onClick={() => moveBlock(index, index - 1)}
                   >
                     Move block up
                   </button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={index === article.blocks.length - 1}
+                    onClick={() => moveBlock(index, index + 1)}
+                  >
+                    Move block down
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setBlocks([
+                        ...article.blocks.slice(0, index + 1),
+                        block.kind === "personality"
+                          ? { ...structuredClone(block), quizId: crypto.randomUUID() }
+                          : structuredClone(block),
+                        ...article.blocks.slice(index + 1),
+                      ])
+                    }
+                  >
+                    Duplicate block
+                  </Button>
                   <button
                     type="button"
                     className="underline"
@@ -479,11 +745,11 @@ function Editor({
                   value={newKind}
                   onChange={(event) => setNewKind(event.target.value as ArticleBlock["kind"])}
                 >
-                  <option value="paragraph">Paragraph</option>
-                  <option value="heading">Heading</option>
-                  <option value="quote">Quote</option>
-                  <option value="image">Image</option>
-                  <option value="product">Related product</option>
+                  {Object.entries(blockTitles).map(([kind, label]) => (
+                    <option key={kind} value={kind}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <Button
@@ -523,7 +789,6 @@ function Editor({
               ))}
               {(
                 [
-                  ["showFlame", "Flame icon"],
                   ["contentsVisible", "Contents box"],
                   ["badgeVisible", "Topic badge"],
                 ] as const
@@ -701,6 +966,25 @@ function Editor({
             </fieldset>
           </>
         )}
+        <label className="block">
+          Icon beside article views
+          <select
+            className={field}
+            value={look.viewIcon ?? "inherit"}
+            onChange={(event) =>
+              appearance(
+                "viewIcon",
+                articleViewIcons.find((name) => name === event.target.value),
+              )
+            }
+          >
+            <option value="inherit">Inherit from appearance</option>
+            {articleViewIcons.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <RecordEngagementPanel key={article.id ?? "new"} kind="article" id={article.id} />
         <div className="space-y-2 border-t border-ink/20 pt-4">
           <label className="block">
             Publish or schedule
@@ -735,12 +1019,50 @@ function Editor({
       </form>
       <section className="min-w-0 space-y-4 rounded-lg border border-ink/30 bg-paper p-4">
         <h2 className="font-display uppercase">Live article preview</h2>
-        <ArticleContent
-          article={article}
-          globals={globals}
-          views={record?.view_count ?? 0}
-          preview
-        />
+        {article.id && (
+          <a
+            className="inline-flex min-h-11 items-center font-bold underline"
+            href={`/article-preview?id=${article.id}`}
+            onClick={() => {
+              if (dirty) {
+                try {
+                  localStorage.setItem(draftKey, JSON.stringify(article));
+                } catch {
+                  /* Saved preview remains available. */
+                }
+              }
+            }}
+          >
+            Open private article preview
+          </a>
+        )}
+        <label className="block">
+          Preview width
+          <select
+            className={field}
+            value={previewSize}
+            onChange={(event) => setPreviewSize(event.target.value)}
+          >
+            {["Mobile", "Tablet", "Desktop"].map((size) => (
+              <option key={size}>{size}</option>
+            ))}
+          </select>
+        </label>
+        <div className="overflow-x-auto p-1">
+          <div
+            className="mx-auto min-w-0"
+            style={{
+              width: previewSize === "Mobile" ? 375 : previewSize === "Tablet" ? 768 : "100%",
+            }}
+          >
+            <ArticleContent
+              article={article}
+              globals={globals}
+              views={record?.view_count ?? 0}
+              preview
+            />
+          </div>
+        </div>
       </section>
     </div>
   );

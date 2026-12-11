@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Camera, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { CommunityPhotoCard } from "./CommunityPhotoCard";
 import { getCommunityPhotos } from "@/lib/community-photos.functions";
@@ -14,34 +15,51 @@ export function HomeCommunityPhotos({
     queryKey: ["community-photo-home", limit],
     queryFn: () => getCommunityPhotos({ data: { limit } }),
   });
-  if (!data?.photos.length) return null;
   return (
     <section
       aria-label="Show Yo Stuff"
-      className={`space-y-4 rounded-xl p-4 sm:p-6 ${{ yellow: "bg-brand-yellow", pink: "bg-brand-pink", cyan: "bg-brand-cyan" }[color]}`}
+      className={`community-cover space-y-6 border-[3px] border-ink p-4 sm:p-6 ${{ yellow: "bg-brand-yellow", pink: "bg-brand-pink", cyan: "bg-brand-cyan" }[color]}`}
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-display text-3xl uppercase sm:text-5xl">Show Yo Stuff</h2>
-        <Link
-          to="/show-yo-stuff"
-          search={{ photo: undefined, post: true }}
-          className="rounded-md bg-paper px-3 py-2 font-bold underline"
-        >
-          Post your find
-        </Link>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-6">
+        <h2 className="min-w-0 font-display text-[clamp(2.05rem,9vw,5.7rem)] leading-[.9] tracking-[-.065em] uppercase">
+          Show Yo Stuff
+        </h2>
+        <div className="community-cover-art" aria-hidden="true">
+          <div className="community-cover-frame">
+            <span>
+              <Sparkles />
+            </span>
+          </div>
+          <div className="community-cover-frame">
+            <span>
+              <Camera />
+            </span>
+          </div>
+        </div>
+        <div className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link
+            to="/show-yo-stuff"
+            search={{ photo: undefined, post: true }}
+            className="inline-flex min-h-11 items-center gap-2 bg-brand-yellow px-3 py-2 font-display uppercase brutal-border brutal-shadow-sm"
+          >
+            Post your find <ArrowUpRight size={18} aria-hidden />
+          </Link>
+          <Link
+            to="/show-yo-stuff"
+            search={{ photo: undefined, post: undefined }}
+            className="inline-flex min-h-11 items-center gap-1.5 font-bold underline underline-offset-4"
+          >
+            Browse community photos <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {data.photos.map((photo) => (
-          <CommunityPhotoCard key={photo.id} photo={photo} />
-        ))}
-      </div>
-      <Link
-        to="/show-yo-stuff"
-        search={{ photo: undefined, post: undefined }}
-        className="inline-block font-bold underline"
-      >
-        Browse community photos
-      </Link>
+      {!!data?.photos.length && (
+        <div className="grid grid-cols-2 gap-3 border-t-2 border-ink pt-4 md:grid-cols-4">
+          {data.photos.map((photo) => (
+            <CommunityPhotoCard key={photo.id} photo={photo} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

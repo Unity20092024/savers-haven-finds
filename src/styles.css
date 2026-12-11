@@ -13,6 +13,7 @@
 @import "@fontsource/space-grotesk/latin-600.css";
 @import "@fontsource/space-grotesk/latin-700.css";
 @import "@fontsource/space-mono/latin-700.css";
+@import "./styles/storefront-cover.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -393,9 +394,19 @@
   padding: 0.8rem;
 }
 
-.editorial-heading[data-heading="banner"][data-border="fine"],
-.editorial-card[data-border="fine"] {
+.editorial-heading[data-heading="banner"][data-border="fine"] {
   border: 1px solid color-mix(in oklch, var(--ink), transparent 84%);
+}
+.editorial-card[data-border="fine"] {
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+}
+.editorial-card:is(.editorial-card-lead, .editorial-card-spotlight, [data-card-size="large"]):not(
+    [data-border="none"],
+    .editorial-card-circle
+  ) {
+  border: 3px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--ink);
 }
 
 .editorial-heading[data-heading="banner"][data-border="bold"],
@@ -644,7 +655,8 @@
 }
 
 .editorial-card-lead .image-sticker,
-.editorial-card-spotlight .image-sticker {
+.editorial-card-spotlight .image-sticker,
+.editorial-card[data-card-size="large"] .image-sticker {
   width: clamp(4rem, 10vw, 8rem);
   border-width: 3px;
   box-shadow:
@@ -657,4 +669,34 @@
   inset: auto;
   width: 2.45rem;
   transform: none;
+}
+
+.editorial-card .editorial-topic {
+  border-width: 2px;
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.homepage-color-section {
+  background: var(--homepage-section);
+}
+
+.homepage-color-section::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--homepage-section);
+  box-shadow: 0 0 0 100vmax var(--homepage-section);
+  clip-path: inset(0 -100vmax);
+  content: "";
+}
+.editorial-card[data-border="fine"] {
+  box-shadow: 2px 3px 0 var(--section-shadow, var(--ink));
+}
+.editorial-card[data-border="bold"],
+.editorial-card:is(.editorial-card-lead, .editorial-card-spotlight, [data-card-size="large"]):not(
+    [data-border="none"],
+    .editorial-card-circle
+  ) {
+  box-shadow: 3px 4px 0 var(--section-shadow, var(--ink));
 }

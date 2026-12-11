@@ -29,10 +29,12 @@ import { Route as TodayRouteImport } from './routes/today'
 import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedArticlePreviewRouteImport } from './routes/_authenticated/article-preview'
 import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
 import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
 import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedStudioAdminRouteImport } from './routes/_authenticated/studio-admin'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
@@ -143,6 +145,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedArticlePreviewRoute =
+  AuthenticatedArticlePreviewRouteImport.update({
+    id: '/article-preview',
+    path: '/article-preview',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedArticlesAdminRoute =
   AuthenticatedArticlesAdminRouteImport.update({
     id: '/articles-admin',
@@ -166,6 +174,12 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStudioAdminRoute =
+  AuthenticatedStudioAdminRouteImport.update({
+    id: '/studio-admin',
+    path: '/studio-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
   id: '/articles/',
   path: '/articles/',
@@ -237,10 +251,12 @@ export interface FileRoutesByFullPath {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -272,10 +288,12 @@ export interface FileRoutesByTo {
   '/trending': typeof TrendingRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -309,10 +327,12 @@ export interface FileRoutesById {
   '/trending': typeof TrendingRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
   '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/studio-admin': typeof AuthenticatedStudioAdminRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/categories/$slug': typeof CategoriesSlugRoute
   '/deals/$slug': typeof DealsSlugRoute
@@ -346,10 +366,12 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
+    | '/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -381,10 +403,12 @@ export interface FileRouteTypes {
     | '/trending'
     | '/account'
     | '/admin'
+    | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
     | '/engagement-admin'
     | '/moderation'
+    | '/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -417,10 +441,12 @@ export interface FileRouteTypes {
     | '/trending'
     | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/_authenticated/article-preview'
     | '/_authenticated/articles-admin'
     | '/_authenticated/community-admin'
     | '/_authenticated/engagement-admin'
     | '/_authenticated/moderation'
+    | '/_authenticated/studio-admin'
     | '/articles/$slug'
     | '/categories/$slug'
     | '/deals/$slug'
@@ -606,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/article-preview': {
+      id: '/_authenticated/article-preview'
+      path: '/article-preview'
+      fullPath: '/article-preview'
+      preLoaderRoute: typeof AuthenticatedArticlePreviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/articles-admin': {
       id: '/_authenticated/articles-admin'
       path: '/articles-admin'
@@ -632,6 +665,13 @@ declare module '@tanstack/react-router' {
       path: '/moderation'
       fullPath: '/moderation'
       preLoaderRoute: typeof AuthenticatedModerationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/studio-admin': {
+      id: '/_authenticated/studio-admin'
+      path: '/studio-admin'
+      fullPath: '/studio-admin'
+      preLoaderRoute: typeof AuthenticatedStudioAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/articles/': {
@@ -710,19 +750,23 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedArticlePreviewRoute: typeof AuthenticatedArticlePreviewRoute
   AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
   AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
   AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedStudioAdminRoute: typeof AuthenticatedStudioAdminRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedArticlePreviewRoute: AuthenticatedArticlePreviewRoute,
   AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
   AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
   AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedStudioAdminRoute: AuthenticatedStudioAdminRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

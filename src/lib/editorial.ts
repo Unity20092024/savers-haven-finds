@@ -1,3 +1,4 @@
+import { readableColor } from "./articles";
 import { z } from "zod";
 import { adPlacementSchema, homeArticleSectionSchema } from "./homepage-editorial";
 import { cardAppearanceSchema, cardStickers } from "./card-appearance";
@@ -81,7 +82,34 @@ export const defaultBuyLabel = "BUY HERE";
 export const sectionColors = [...marqueeColors, "red"] as const;
 
 const target = z.string().trim().max(1000).refine(isAnnouncementDestination);
+export const sectionPalette = {
+  ink: "#19181e",
+  paper: "#fffdf8",
+  yellow: "#f5ff00",
+  pink: "#ff329e",
+  cyan: "#16d8ee",
+  lime: "#c5ff00",
+  orange: "#ff680f",
+  red: "#ff2525",
+} as const;
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const sectionPaintSchema = z.object({
+  section: hex.optional(),
+  card: hex.optional(),
+  heading: hex.optional(),
+  text: hex.optional(),
+  link: hex.optional(),
+  word: hex.optional(),
+  border: hex.optional(),
+  shadow: hex.optional(),
+  borderWidth: z.number().int().min(0).max(8).optional(),
+  shadowDepth: z.number().int().min(0).max(12).optional(),
+  wordSize: z.number().int().min(35).max(180).optional(),
+});
+export type SectionPaint = z.infer<typeof sectionPaintSchema>;
+
 const sectionSchema = z.object({
+  paint: sectionPaintSchema.optional(),
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(160),
   word: z.string().trim().max(24),
@@ -114,6 +142,156 @@ const sectionSchema = z.object({
   columns: z.number().int().min(2).max(6).optional(),
   cornerSize: z.number().int().min(24).max(96).optional(),
 });
+export const discoveryCollectionKeys = [
+  "for-them",
+  "under-25",
+  "home-finds",
+  "just-because",
+] as const;
+export const defaultDiscoveryCollections = {
+  "for-them": {
+    title: "For them.",
+    subtitle: "People you love.",
+    color: "cyan",
+    href: "/featured",
+    image: "",
+  },
+  "under-25": {
+    title: "Under $25.",
+    subtitle: "Small price. Big excitement.",
+    color: "orange",
+    href: "/search?max=25&sort=price-asc",
+    image: "",
+  },
+  "home-finds": {
+    title: "Home finds.",
+    subtitle: "Make it yours.",
+    color: "lime",
+    href: "/categories",
+    image: "",
+  },
+  "just-because": {
+    title: "Just because.",
+    subtitle: "No occasion needed.",
+    color: "pink",
+    href: "/deals",
+    image: "",
+  },
+} as const;
+
+export const editorialPromotionKeys = [
+  "unpicky",
+  "under-25",
+  "just-dropped",
+  "trending",
+  "gift-intro",
+  "lighting",
+  "kitchen",
+  "gifts",
+] as const;
+export type EditorialPromotionKey = (typeof editorialPromotionKeys)[number];
+
+const editorialPromotionSchema = z.object({
+  title: z.string().trim().min(1).max(52),
+  subtitle: z.string().trim().max(92),
+  color: z.enum(accentColors),
+  href: target.min(1),
+  image,
+  visible: z.boolean(),
+  order: z.number().int().min(0).max(100),
+});
+export type EditorialPromotion = z.infer<typeof editorialPromotionSchema>;
+
+export const defaultEditorialPromotions = {
+  unpicky: {
+    title: "For the unpicky.",
+    subtitle: "Cool gifts for every kind of weirdo.",
+    color: "pink",
+    href: "/categories",
+    art: "duck",
+    action: "Explore",
+    order: 10,
+  },
+  "under-25": {
+    title: "Under $25.",
+    subtitle: "Big personality. Small price tag.",
+    color: "cyan",
+    href: "/search?max=25&sort=price-asc",
+    art: "cat",
+    action: "Shop now",
+    order: 20,
+  },
+  "just-dropped": {
+    title: "Just dropped.",
+    subtitle: "New finds. Same great taste.",
+    color: "lime",
+    href: "/search?sort=newest",
+    art: "crate",
+    action: "See what’s new",
+    order: 30,
+  },
+  trending: {
+    title: "Trending finds.",
+    subtitle: "See what everyone’s talking about.",
+    color: "cyan",
+    href: "/trending",
+    art: "trending-handheld",
+    action: "Explore now",
+    order: 40,
+  },
+  "gift-intro": {
+    title: "Gifts worth talking about.",
+    subtitle: "Unique finds. Real people. Brighter days.",
+    color: "yellow",
+    href: "/featured",
+    art: "",
+    action: "Explore the finds",
+    order: 10,
+  },
+  lighting: {
+    title: "Light it up",
+    subtitle: "Bright ideas live here",
+    color: "cyan",
+    href: "/search?q=light",
+    art: "wavy-lamp",
+    action: "",
+    order: 20,
+  },
+  kitchen: {
+    title: "Kitchen finds",
+    subtitle: "Small appliances, big joy",
+    color: "orange",
+    href: "/categories",
+    art: "waffle",
+    action: "",
+    order: 30,
+  },
+  gifts: {
+    title: "Discover gifts",
+    subtitle: "Carry more good things",
+    color: "pink",
+    href: "/featured",
+    art: "tote",
+    action: "",
+    order: 40,
+  },
+} as const satisfies Record<
+  EditorialPromotionKey,
+  Omit<EditorialPromotion, "image" | "visible"> & { art: string; action: string }
+>;
+
+export function getEditorialPromotion(id: EditorialPromotionKey, saved?: EditorialPromotion) {
+  return { image: "", visible: true, ...defaultEditorialPromotions[id], ...saved };
+}
+
+const discoveryCollectionSchema = z.object({
+  title: z.string().trim().min(1).max(44),
+  subtitle: z.string().trim().max(70),
+  color: z.enum(accentColors),
+  href: target.min(1),
+  image,
+});
+
 export const homepageDesignSchema = z.object({
   sections: z.partialRecord(z.enum(homepageDesignKeys), sectionSchema),
   articleSections: z.array(homeArticleSectionSchema).max(12).optional(),
@@ -123,6 +301,12 @@ export const homepageDesignSchema = z.object({
   productBuyLabels: z.record(z.uuid(), buyLabelSchema).optional(),
   productAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
   categoryAppearance: z.record(z.uuid(), cardAppearanceSchema).optional(),
+  editorialPromotions: z
+    .partialRecord(z.enum(editorialPromotionKeys), editorialPromotionSchema)
+    .optional(),
+  discoveryCollections: z
+    .partialRecord(z.enum(discoveryCollectionKeys), discoveryCollectionSchema)
+    .optional(),
   communityPhotos: z
     .object({
       visible: z.boolean(),
@@ -146,6 +330,34 @@ export const homepageDesignSchema = z.object({
 });
 export type HomepageDesign = z.infer<typeof homepageDesignSchema>;
 export type SectionDesign = z.infer<typeof sectionSchema>;
+
+export function sectionPaint(design: SectionDesign) {
+  const paint = design.paint;
+  const background = paint?.section ?? sectionPalette[design.background];
+  const card = paint?.card ?? sectionPalette.paper;
+  const sectionText = readableColor(background, paint?.text);
+  const darkSurface = readableColor(background) === "#ffffff";
+  const preferredHeading =
+    paint?.heading ??
+    (design.foreground === "auto" ? undefined : sectionPalette[design.foreground]);
+  return {
+    background,
+    card,
+    sectionText,
+    cardText: readableColor(card, paint?.text),
+    heading: readableColor(
+      design.headingStyle === "banner" ? sectionPalette[design.accent] : background,
+      preferredHeading,
+    ),
+    link: readableColor(
+      design.headingStyle === "banner" ? sectionPalette[design.accent] : background,
+      paint?.link,
+    ),
+    word: paint?.word ?? sectionPalette[design.wordColor],
+    border: paint?.border ?? (darkSurface ? sectionPalette.paper : "#080808"),
+    shadow: paint?.shadow ?? (darkSurface ? sectionPalette.cyan : "#080808"),
+  };
+}
 
 export function productBuyLabel(design: HomepageDesign, productId: string) {
   return design.productBuyLabels?.[productId] ?? design.buyLabel ?? defaultBuyLabel;
@@ -171,11 +383,11 @@ const defaults = {
     "lime",
     "/trending",
     3,
-    10,
+    25,
     "parallelogram",
     "rule",
   ],
-  most_popular: ["More Finds", "EXPLORE", "compact", "pink", "/deals", 2, 20, "trapezoid", "open"],
+  most_popular: ["More Finds", "EXPLORE", "compact", "pink", "/deals", 2, 10, "trapezoid", "open"],
   category_blocks: [
     "Shop by Category",
     "BROWSE",
@@ -183,7 +395,7 @@ const defaults = {
     "cyan",
     "/categories",
     4,
-    30,
+    20,
     "rectangle",
     "label",
   ],
@@ -222,12 +434,27 @@ const defaults = {
   ],
 } as const;
 
+const brandSectionSurfaces: Partial<
+  Record<
+    HomepageDesignKey,
+    { background: SectionDesign["background"]; card: keyof typeof sectionPalette }
+  >
+> = {
+  featured: { background: "pink", card: "yellow" },
+  most_popular: { background: "ink", card: "lime" },
+  category_blocks: { background: "orange", card: "paper" },
+  editors_picks: { background: "yellow", card: "pink" },
+  recently_added: { background: "cyan", card: "paper" },
+};
+
 export function sectionDefaults(
   section: HomepageSectionItem | typeof hotHomepageSection,
 ): SectionDesign {
   const [title, word, layout, accent, seeAll, limit, order, shape, headingStyle] =
     defaults[section.section_key];
+  const surfaces = brandSectionSurfaces[section.section_key];
   return {
+    ...(surfaces ? { paint: { card: sectionPalette[surfaces.card] } } : {}),
     title,
     subtitle: "",
     word,
@@ -238,7 +465,7 @@ export function sectionDefaults(
     spacing: "standard",
     alignment: "left",
     accent,
-    background: section.section_key === "hot" ? "red" : "paper",
+    background: section.section_key === "hot" ? "red" : (surfaces?.background ?? "paper"),
     visible: section.section_key !== "todays_deals" || section.is_visible,
     order,
     layout,

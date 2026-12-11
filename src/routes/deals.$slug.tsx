@@ -1,5 +1,5 @@
 import { SharingActions } from "@/components/storefront/SharingActions";
-import { socialCopy, socialHead } from "@/lib/social-metadata";
+import { searchCopy, socialCopy, socialHead } from "@/lib/social-metadata";
 import { resolveProductImage } from "@/lib/product-images";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -47,16 +47,22 @@ export const Route = createFileRoute("/deals/$slug")({
       type: "product",
       ...social,
       imageAlt: product.title,
+      settings: overrides,
       size:
         !overrides?.image && product.primary_image_url.startsWith("asset:")
           ? { width: 816, height: 816 }
           : undefined,
     });
+    const search = searchCopy(
+      `${product.title} — Savers Haven`,
+      product.short_description,
+      overrides,
+    );
     return {
       ...head,
       meta: [
-        { title: `${product.title} — Savers Haven` },
-        { name: "description", content: product.short_description },
+        { title: search.title },
+        { name: "description", content: search.description },
         ...head.meta,
       ],
     };

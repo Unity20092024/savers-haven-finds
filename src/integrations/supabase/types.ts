@@ -591,10 +591,16 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          option_images: string[]
+          poll_format: string | null
           options: string[]
           prompt: string
           published: boolean
+          seo_slug: string | null
+          seo_slug_locked: boolean
+          social_metadata: NonNullable<Json>
           title: string
+          trivia_questions: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -602,20 +608,32 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          option_images?: string[]
+          poll_format?: string | null
           options?: string[]
           prompt: string
           published?: boolean
+          seo_slug?: string | null
+          seo_slug_locked?: boolean
+          social_metadata?: NonNullable<Json>
           title: string
+          trivia_questions?: Json | null
         }
         Update: {
           closes_at?: string | null
           created_at?: string
           id?: string
           kind?: string
+          option_images?: string[]
+          poll_format?: string | null
           options?: string[]
           prompt?: string
           published?: boolean
+          seo_slug?: string | null
+          seo_slug_locked?: boolean
+          social_metadata?: NonNullable<Json>
           title?: string
+          trivia_questions?: Json | null
         }
         Relationships: []
       }
@@ -1307,6 +1325,7 @@ export type Database = {
           promo_ends_at: string | null;
           promo_starts_at: string | null;
           retailer_id: string | null;
+          seo_slug_locked: boolean;
           short_description: string;
           slug: string;
           sort_order: number;
@@ -1338,6 +1357,7 @@ export type Database = {
           promo_ends_at?: string | null;
           promo_starts_at?: string | null;
           retailer_id?: string | null;
+          seo_slug_locked?: boolean;
           short_description: string;
           slug: string;
           sort_order?: number;
@@ -1368,6 +1388,7 @@ export type Database = {
           promo_ends_at?: string | null;
           promo_starts_at?: string | null;
           retailer_id?: string | null;
+          seo_slug_locked?: boolean;
           short_description?: string;
           slug?: string;
           sort_order?: number;
@@ -1484,6 +1505,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_seo_catalog: {
+        Args: {
+          p_category: string; p_kind: string; p_page: number; p_quality: string;
+          p_search: string; p_size: number; p_sort: string; p_status: string;
+        };
+        Returns: Json;
+      };
+      admin_save_product_seo: {
+        Args: {
+          p_expected_slug: string; p_expected_social: Json; p_id: string;
+          p_slug: string; p_social: Json;
+        };
+        Returns: undefined;
+      };
       import_affiliate_conversions: {
         Args: {
           p_admin: string;
@@ -1537,6 +1572,34 @@ export type Database = {
         Args: { p_body?: string; p_comment: string; p_member: string };
         Returns: boolean;
       };
+      save_community_matchup: {
+        Args: {
+          p_closes_at?: string
+          p_format: string
+          p_id?: string
+          p_images: string[]
+          p_options: string[]
+          p_prompt: string
+          p_title: string
+        }
+        Returns: string
+      }
+      read_community_trivia_keys: {
+        Args: { p_activity: string }
+        Returns: Json
+      }
+      read_community_trivia_result: {
+        Args: { p_activity: string; p_member: string }
+        Returns: Json
+      }
+      save_community_trivia: {
+        Args: { p_title: string; p_prompt: string; p_questions: Json; p_closes_at?: string; p_id?: string }
+        Returns: string
+      }
+      submit_community_trivia: {
+        Args: { p_activity: string; p_member: string; p_answers: number[] }
+        Returns: undefined
+      }
       set_photo_like: {
         Args: { p_id: string; p_liked: boolean; p_member: string };
         Returns: number;

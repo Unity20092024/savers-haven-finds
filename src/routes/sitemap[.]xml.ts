@@ -1,3 +1,5 @@
+import { socialMetadataSchema } from "@/lib/social-metadata";
+import { readDesign } from "@/lib/editorial";
 import { createFileRoute } from "@tanstack/react-router";
 
 const urls = [
@@ -34,11 +36,20 @@ export const Route = createFileRoute("/sitemap.xml")({
         const now = new Date().toISOString();
         let offset = 0;
         const entries = [...urls];
+        const settings = await supabase
+          .from("site_settings")
+          .select("value")
+          .eq("key", "homepage_design")
+          .eq("is_public", true)
+          .maybeSingle();
+        if (settings.error) return new Response("Sitemap unavailable.", { status: 503 });
+        const productAppearance = readDesign(settings.data?.value).productAppearance;
+
         while (true) {
           const [products, categories, articles] = await Promise.all([
             supabase
               .from("products")
-              .select("slug")
+              .select("id,slug")
               .eq("is_published", true)
               .order("id")
               .range(offset, offset + limit - 1),
@@ -49,7 +60,7 @@ export const Route = createFileRoute("/sitemap.xml")({
               .range(offset, offset + limit - 1),
             supabase
               .from("articles")
-              .select("slug")
+              .select("slug,appearance")
               .lte("published_at", now)
               .order("id")
               .range(offset, offset + limit - 1),
@@ -61,12 +72,19 @@ export const Route = createFileRoute("/sitemap.xml")({
           ) {
             return new Response("Sitemap unavailable.", { status: 503 });
           }
-          for (const { slug } of products.data ?? [])
-            entries.push("/deals/" + encodeURIComponent(slug));
+          for (const { id, slug } of products.data ?? [])
+            if (!productAppearance?.[id]?.social?.noindex)
+              entries.push("/deals/" + encodeURIComponent(slug));
           for (const { slug } of categories.data ?? [])
             entries.push("/categories/" + encodeURIComponent(slug));
-          for (const { slug } of articles.data ?? [])
-            entries.push("/articles/" + encodeURIComponent(slug));
+          for (const { slug, appearance } of articles.data ?? []) {
+            const social =
+              appearance && typeof appearance === "object" && "social" in appearance
+                ? appearance["social"]
+                : undefined;
+            if (!socialMetadataSchema.safeParse(social).data?.noindex)
+              entries.push("/articles/" + encodeURIComponent(slug));
+          }
           if (
             Math.max(
               products.data?.length ?? 0,

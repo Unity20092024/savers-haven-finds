@@ -14,7 +14,7 @@ import {
 import { resolveProductImage } from "@/lib/product-images";
 import { cn } from "@/lib/utils";
 import { isAnnouncementDestination } from "@/lib/marquee";
-import type { SectionDesign } from "@/lib/editorial";
+import { sectionPaint, type SectionDesign } from "@/lib/editorial";
 
 const icons = {
   fire: Flame,
@@ -79,6 +79,7 @@ export function EditorialHeading({
   design: SectionDesign;
   preview?: boolean;
 }) {
+  const colors = sectionPaint(design);
   return (
     <div
       className={cn(
@@ -89,7 +90,7 @@ export function EditorialHeading({
       data-border={design.border}
       style={{
         textAlign: design.alignment,
-        color: design.foreground === "auto" ? undefined : `var(--${design.foreground})`,
+        color: colors.heading,
       }}
     >
       {design.word && (
@@ -99,10 +100,10 @@ export function EditorialHeading({
           className="editorial-word editorial-heading-word pointer-events-none absolute inset-x-0 -z-10 truncate font-display uppercase leading-none"
           style={{
             opacity: design.opacity / 100,
-            color:
-              design.wordColor === "ink" || design.wordColor === "paper"
-                ? `var(--${design.wordColor})`
-                : `var(--brand-${design.wordColor})`,
+            ...(design.paint?.wordSize
+              ? { fontSize: `clamp(2rem, 12vw, ${design.paint.wordSize}px)` }
+              : {}),
+            color: colors.word,
           }}
         />
       )}
@@ -123,6 +124,7 @@ export function EditorialHeading({
         {design.seeAll && isAnnouncementDestination(design.seeAll) && (
           <a
             href={design.seeAll}
+            style={{ color: colors.link }}
             className="ml-auto inline-flex min-h-8 items-center gap-1 px-0.5 font-mono text-xs font-bold uppercase underline decoration-2 underline-offset-4"
             aria-label={`See all: ${design.title}`}
           >
@@ -137,9 +139,11 @@ export function EditorialHeading({
 export function EditorialLayout({
   design,
   children,
+  painted = false,
 }: {
   design: SectionDesign;
   children: ReactNode[];
+  painted?: boolean;
 }) {
   const [slide, setSlide] = useState(0);
   const grid = {
@@ -158,15 +162,7 @@ export function EditorialLayout({
   if (children.length === 0) return null;
   const position = slide % children.length;
   return (
-    <div
-      className={cn(
-        "min-w-0 space-y-4",
-        design.background !== "paper" &&
-          design.background !== "ink" &&
-          `editorial-color-${design.background} p-2 sm:p-3`,
-        design.background === "ink" && "bg-ink p-2 sm:p-3",
-      )}
-    >
+    <div className="min-w-0 space-y-4">
       <div
         className={cn("editorial-layout", grid)}
         data-spacing={design.spacing}

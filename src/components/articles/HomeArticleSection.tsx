@@ -1,4 +1,6 @@
+import { resolveProductImage } from "@/lib/product-images";
 import { isAnnouncementDestination } from "@/lib/marquee";
+import { Eye } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { ImageSticker } from "@/components/storefront/ImageSticker";
 import type { HomeArticleSection as Section } from "@/lib/homepage-editorial";
@@ -23,14 +25,17 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
   const list = section.layout === "horizontal" || section.layout === "ranked";
   return (
     <section
-      className="space-y-5 rounded-xl px-4 py-6 sm:px-7 sm:py-8"
+      className="magazine-articles space-y-5 px-4 py-6 sm:px-7 sm:py-8"
       data-editorial-section={section.id}
       aria-label={section.heading}
       style={{ backgroundColor: section.background, color: section.foreground }}
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-current/20 pb-3">
+      <div className="relative isolate flex flex-wrap items-end justify-between gap-3 border-b border-current/20 pb-3">
+        <span className="magazine-title-echo -z-10" aria-hidden="true">
+          {section.heading}
+        </span>
         <h2
-          className="wrap-anywhere font-display text-[clamp(2.2rem,6vw,5.2rem)] leading-none uppercase"
+          className="wrap-anywhere font-display text-[clamp(2.2rem,6vw,5.2rem)] leading-[.92] tracking-[-.055em] uppercase"
           style={{ color: section.headingColor }}
         >
           {section.heading}
@@ -71,7 +76,7 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                   >
                     <img
                       loading="lazy"
-                      src={article.image_url}
+                      src={resolveProductImage(article.image_url)}
                       alt={article.image_alt}
                       className={`w-full object-cover ${overlay ? "aspect-[4/3] sm:aspect-[2.5]" : "aspect-[4/3]"}`}
                     />
@@ -79,6 +84,7 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                       <ImageSticker
                         kind={article.appearance.sticker}
                         side={article.appearance.stickerSide ?? "right"}
+                        size={article.appearance.stickerSize}
                       />
                     )}
                   </div>
@@ -87,12 +93,12 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                   className={`min-w-0 space-y-1.5 ${overlay ? "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-4 pt-12 text-white sm:p-7 sm:pt-20" : ""}`}
                 >
                   {section.badges && article.topic && (
-                    <span className="inline-block rounded-sm bg-brand-yellow px-2 py-1 text-[0.65rem] font-bold text-ink uppercase">
+                    <span className="inline-block -rotate-3 border-2 border-ink bg-brand-yellow px-2 py-1 font-display text-[0.65rem] text-ink uppercase">
                       {article.topic}
                     </span>
                   )}
                   <h3
-                    className={`wrap-anywhere font-bold leading-tight group-hover:underline ${lead ? "text-2xl sm:text-4xl" : section.layout === "compact" ? "text-sm sm:text-base" : "text-base sm:text-xl"}`}
+                    className={`wrap-anywhere font-display leading-tight group-hover:underline ${lead ? "text-2xl sm:text-4xl" : section.layout === "compact" ? "text-sm sm:text-base" : "text-base sm:text-xl"}`}
                   >
                     {article.title}
                   </h3>
@@ -105,11 +111,16 @@ export function HomeArticleSection({ section, articles }: { section: Section; ar
                     </time>
                   )}
                   {lead && <p className="text-sm font-medium">{article.author_name}</p>}
-                  {section.source === "popular" && (
-                    <p className="text-xs">
-                      {article.view_count} {article.view_count === 1 ? "view" : "views"}
-                    </p>
-                  )}
+                  <p className="flex items-center gap-1.5 text-xs">
+                    <Eye
+                      size={15}
+                      fill="currentColor"
+                      strokeWidth={1.7}
+                      className="magazine-eye"
+                      aria-hidden
+                    />
+                    {article.view_count} {article.view_count === 1 ? "view" : "views"}
+                  </p>
                 </div>
               </Link>
             </li>

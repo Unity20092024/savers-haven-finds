@@ -79,14 +79,14 @@ export type MarqueeSettings = z.infer<typeof marqueeSchema>;
 
 export const defaultMarquee: MarqueeSettings = {
   enabled: true,
-  background: "ink",
-  foreground: "yellow",
+  background: "yellow",
+  foreground: "ink",
   speed: 60,
   direction: "left",
   announcements: [
     {
       id: "daily",
-      text: "Savers Haven — Daily Steals & Affiliate Drops",
+      text: "Odd finds, great gifts",
       kind: "Promotion",
       href: "",
       enabled: true,
@@ -95,16 +95,16 @@ export const defaultMarquee: MarqueeSettings = {
     },
     {
       id: "vote",
-      text: "Vote now",
+      text: "Today’s deals →",
       kind: "Community update",
-      href: "/#deals-wall",
+      href: "/today",
       enabled: true,
       startsAt: null,
       endsAt: null,
     },
     {
       id: "photos",
-      text: "Click any card for extra photos",
+      text: "Good people, weird stuff",
       kind: "Community update",
       href: "",
       enabled: true,
