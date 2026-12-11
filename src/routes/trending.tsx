@@ -4,7 +4,7 @@ import { discoveryRoute } from "@/lib/discovery-route";
 
 export const Route = createFileRoute("/trending")({
   ...discoveryRoute,
-  head: () => ({ meta: [{ title: "Hot Finds — Savers Haven" }] }),
+  head: () => ({ meta: [{ title: "Trending Finds — Savers Haven" }] }),
   component: Page,
 });
 
@@ -14,7 +14,7 @@ function Page() {
       catalog={Route.useLoaderData()}
       search={Route.useSearch()}
       path="/trending"
-      title="Hot Finds"
+      title="Trending Finds"
       word="TRENDING"
       collection="trending"
     />

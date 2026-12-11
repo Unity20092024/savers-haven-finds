@@ -37,3 +37,37 @@ Retain the Newsy-inspired editorial direction and dimensional reaction stickers 
 - [ ] Phase 4 — Editorial Articles CMS & Technical SEO (Sitemap, JSON-LD, AdSense controls)
 - [ ] Phase 5 — Community Discussions, Polls, Quizzes, Challenges, Gamification & Email Notifications
 - [ ] Phase 6 — Expanded Admin Control Center & Real Analytics
+
+## Updated master prompt delivery order
+
+- [x] A — Repair guest voting across staged schema versions, keep genuine vote totals, reuse product discussions in card popouts, add genuine ranking rules, and configure retailer CTA labels.
+- [x] B — Add live HOT and Trending layouts, circle thumbnails, image-corner stickers, topic badges, and responsive engagement controls to the existing editorial system.
+- [x] C — Add native articles, drafts and scheduled publication, editorial cards, the dedicated information strip, accessible contents, and both quote designs. Verify the live editor and public pages against the isolated database.
+- [x] D — Add audited engagement corrections and product-level appearance settings. Enhance the article and product editors with visual palettes, sticker thumbnails, and live previews.
+- [ ] E — Resume the remaining roadmap once the updated master requirements are verified.
+
+## Hosted follow-up
+
+- [x] Verify independent project identity, rehearse an encrypted application restore and apply the five compatible additive migrations.
+- [x] Add product/category sticker and badge overrides, private saved articles, append-only historical engagement records, public sitemap and Facebook share controls.
+- [ ] Finish hosted administrator browser verification with an authorized session and apply the retailer notes restriction after a compatible Worker rollout.
+- [x] Add downloadable branded graphics, polls, scored quizzes, moderated challenges and discussion prompts, and opt-in community rankings. Verify the new community migration in the isolated stack.
+- [ ] Verify the community migration on hosted infrastructure with approval and a fresh migration preflight.
+- [ ] Continue share attribution, fuller SEO, article discussions, threaded community replies, persistent badges, notifications, and analytics.
+
+## December 8 admin, editorial and storefront assignment
+
+The [December 8 checklist](docs/admin-master-checklist.md) records the starting audit, current work, and remaining requirements.
+
+- [ ] A — Finish role, dashboard, inline engagement and audit acceptance checks.
+- [ ] B — Complete the remaining article, media and crawler-preview workflows.
+- [ ] C — Complete and verify all twelve viral formats.
+- [ ] D — Verify saved color settings and the preserved hero on staging.
+- [ ] E — Capture evidence and complete owner review. Production authorization remains separate.
+
+## December 11 SEO Studio and administrative scalability
+
+- Replaced the SEO overview with an indexed content catalog and record-specific metadata editors.
+- Added bounded management queries for products, articles, categories, community activities, audit records and affiliate administration.
+- Rehearsed the additive SEO migration and volume tests in isolation. Hosted enablement and crawler checks depend on a verified recovery point and approval for the shared database migration.
+- See the [development and verification record](docs/seo-studio-verification.md).

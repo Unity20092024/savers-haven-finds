@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { StorefrontPage } from "@/components/storefront/Discovery";
@@ -23,6 +23,7 @@ function Account() {
   const { user } = Route.useRouteContext();
   const memberId = useMemberId();
   const navigate = useNavigate();
+  const cache = useQueryClient();
   const data = useQuery({
     queryKey: ["member-account", memberId],
     enabled: memberId === user.id,
@@ -55,8 +56,22 @@ function Account() {
           .eq("member_id", user.id)
           .order("created_at", { ascending: false })
           .limit(25),
+        supabase
+          .from("member_saved_articles")
+          .select("article_id,articles(title,slug)")
+          .eq("member_id", user.id)
+          .order("created_at", { ascending: false }),
       ]);
-      const [profiles, collections, saved, submissions, comments, votesResult, reactions] = results;
+      const [
+        profiles,
+        collections,
+        saved,
+        submissions,
+        comments,
+        votesResult,
+        reactions,
+        savedArticles,
+      ] = results;
       const votes = readRows(votesResult);
       const products = votes.length
         ? readRows(
@@ -73,6 +88,7 @@ function Account() {
         profile: readRows(profiles)[0],
         collections: readRows(collections),
         saved: readRows(saved),
+        savedArticles: savedArticles.error?.code === "PGRST205" ? [] : readRows(savedArticles),
         submissions: readRows(submissions),
         comments: readRows(comments),
         reactions: readRows(reactions),
@@ -89,7 +105,7 @@ function Account() {
   return (
     <StorefrontPage title="My Account">
       <div className="flex flex-wrap gap-2">
-        {["Profile", "Saved finds", "Submit a deal", "Activity"].map((label) => (
+        {["Profile", "Saved finds", "Saved articles", "Submit a deal", "Activity"].map((label) => (
           <a
             key={label}
             href={`#${label.toLowerCase().replaceAll(" ", "-")}`}
@@ -261,6 +277,58 @@ function Account() {
                 ))}
               </ul>
             )}
+          </section>
+          <section id="saved-articles" className={panel}>
+            <h2 className={heading}>Saved articles</h2>
+            {!details.savedArticles.length && (
+              <p>
+                No articles saved yet.{" "}
+                <Link to="/articles" search={{ page: 1 }} className="font-bold underline">
+                  Browse articles
+                </Link>
+              </p>
+            )}
+            <ul className="space-y-2">
+              {details.savedArticles.map((item) => (
+                <li key={item.article_id} className="flex flex-wrap justify-between gap-2">
+                  {item.articles ? (
+                    <Link
+                      to="/articles/$slug"
+                      params={{ slug: item.articles.slug }}
+                      className="font-bold underline"
+                    >
+                      {item.articles.title}
+                    </Link>
+                  ) : (
+                    "Unavailable article"
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.articles?.title ?? "unavailable article"} from saved articles`}
+                    className="text-sm underline"
+                    onClick={() =>
+                      void saveCommunityChange(
+                        supabase
+                          .from("member_saved_articles")
+                          .delete()
+                          .eq("member_id", user.id)
+                          .eq("article_id", item.article_id),
+                        async () => {
+                          await Promise.all([
+                            refresh(),
+                            cache.invalidateQueries({
+                              queryKey: ["article-saved", user.id, item.article_id],
+                            }),
+                          ]);
+                        },
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
           <section id="activity" className={panel}>
             <h2 className={heading}>Activity</h2>

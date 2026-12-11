@@ -15,6 +15,7 @@ import {
 interface CategoryPanelProps {
   categories: CategoryItem[];
   isSaving: boolean;
+  sortStart?: number;
   onSave: (input: CategoryInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -26,12 +27,18 @@ const STYLE_LABELS: Record<CardStyle, string> = {
   "signal-poster": "Signal Poster (Signal Orange + Lime)",
 };
 
-export function CategoryPanel({ categories, isSaving, onSave, onDelete }: CategoryPanelProps) {
+export function CategoryPanel({
+  categories,
+  isSaving,
+  onSave,
+  onDelete,
+  sortStart = categories.length + 1,
+}: CategoryPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
   const [cardStyle, setCardStyle] = useState<CardStyle>("cyber-grid");
-  const [sortOrder, setSortOrder] = useState(String(categories.length + 1));
+  const [sortOrder, setSortOrder] = useState(String(sortStart));
   const [error, setError] = useState<string | null>(null);
 
   function startEdit(cat: CategoryItem) {
@@ -48,7 +55,7 @@ export function CategoryPanel({ categories, isSaving, onSave, onDelete }: Catego
     setName("");
     setTagline("");
     setCardStyle("cyber-grid");
-    setSortOrder(String(categories.length + 1));
+    setSortOrder(String(sortStart));
     setError(null);
   }
 

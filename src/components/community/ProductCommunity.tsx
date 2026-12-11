@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,17 @@ type Comment = NonNullable<Awaited<ReturnType<typeof commentsFor>>["data"]>[numb
 const inline = "text-sm font-bold underline underline-offset-4";
 const textarea = "block w-full rounded border border-ink/40 bg-paper px-3 py-2";
 
-export function ProductCommunity({ productId }: { productId: string }) {
+export function ProductCommunity({
+  productId,
+  discussionOnly = false,
+  returnTo,
+  onCountChange,
+}: {
+  productId: string;
+  discussionOnly?: boolean;
+  returnTo?: string;
+  onCountChange?: (total: number) => void;
+}) {
   const memberId = useMemberId();
   const [limit, setLimit] = useState(pageSize);
   const [helpful, setHelpful] = useState(false);
@@ -46,6 +56,11 @@ export function ProductCommunity({ productId }: { productId: string }) {
       };
     },
   });
+  const count = feed.data?.total;
+  useEffect(() => {
+    if (count !== undefined) onCountChange?.(count);
+  }, [count, onCountChange]);
+
   const member = useQuery({
     queryKey: ["community-product-self", productId, memberId, limit],
     enabled: !!memberId && !!feed.data,
@@ -181,21 +196,23 @@ export function ProductCommunity({ productId }: { productId: string }) {
   return (
     <section
       className="space-y-5 rounded-lg bg-brand-cyan/15 p-3 sm:p-6"
-      aria-labelledby="product-community-title"
+      aria-label="Product community"
     >
-      <div>
-        <h2 id="product-community-title" className="font-display text-2xl sm:text-3xl">
-          Community
-        </h2>
-        <p className="text-sm">Save this find or tell the community what you think.</p>
-      </div>
-      <ReactionBar
-        options={productReactions}
-        value={self?.productReaction}
-        counts={counts.get(null) ?? {}}
-        onChange={self ? (reaction) => void reactToProduct(reaction) : undefined}
-      />
-      {self && (
+      {!discussionOnly && (
+        <div>
+          <h2 className="font-display text-2xl sm:text-3xl">Community</h2>
+          <p className="text-sm">Save this find or tell the community what you think.</p>
+        </div>
+      )}
+      {!discussionOnly && (
+        <ReactionBar
+          options={productReactions}
+          value={self?.productReaction}
+          counts={counts.get(null) ?? {}}
+          onChange={self ? (reaction) => void reactToProduct(reaction) : undefined}
+        />
+      )}
+      {self && !discussionOnly && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-sm font-bold">
             Save to
@@ -260,7 +277,7 @@ export function ProductCommunity({ productId }: { productId: string }) {
       </div>
       {!memberId && (
         <p>
-          <Link className={inline} to="/auth">
+          <Link className={inline} to="/auth" search={returnTo ? { next: returnTo } : {}}>
             Sign in or join free
           </Link>{" "}
           to save finds, react and join the conversation.
