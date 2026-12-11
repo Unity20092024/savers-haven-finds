@@ -11,10 +11,39 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AffiliateDisclosureRouteImport } from './routes/affiliate-disclosure'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CommunityRouteImport } from './routes/community'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FeaturedRouteImport } from './routes/featured'
+import { Route as HotRouteImport } from './routes/hot'
+import { Route as PhotoPrivacyRouteImport } from './routes/photo-privacy'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as ShowYoStuffRouteImport } from './routes/show-yo-stuff'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TodayRouteImport } from './routes/today'
+import { Route as TrendingRouteImport } from './routes/trending'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedArticlePreviewRouteImport } from './routes/_authenticated/article-preview'
+import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
+import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
+import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
+import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedStudioAdminRouteImport } from './routes/_authenticated/studio-admin'
+import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
+import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
+import { Route as CategoriesIndexRouteImport } from './routes/categories.index'
+import { Route as CategoriesSlugRouteImport } from './routes/categories.$slug'
+import { Route as DealsIndexRouteImport } from './routes/deals.index'
+import { Route as DealsSlugRouteImport } from './routes/deals.$slug'
 import { Route as GoSlugRouteImport } from './routes/go.$slug'
+import { Route as MembersUsernameRouteImport } from './routes/members/$username'
+import { Route as ApiCommunityPhotoIdRouteImport } from './routes/api/community-photo.$id'
 import { Route as ApiPublicMediaSplatRouteImport } from './routes/api/public/media/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -26,9 +55,49 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AffiliateDisclosureRoute = AffiliateDisclosureRouteImport.update({
+  id: '/affiliate-disclosure',
+  path: '/affiliate-disclosure',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeaturedRoute = FeaturedRouteImport.update({
+  id: '/featured',
+  path: '/featured',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HotRoute = HotRouteImport.update({
+  id: '/hot',
+  path: '/hot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PhotoPrivacyRoute = PhotoPrivacyRouteImport.update({
+  id: '/photo-privacy',
+  path: '/photo-privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -36,14 +105,124 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShowYoStuffRoute = ShowYoStuffRouteImport.update({
+  id: '/show-yo-stuff',
+  path: '/show-yo-stuff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodayRoute = TodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrendingRoute = TrendingRouteImport.update({
+  id: '/trending',
+  path: '/trending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedArticlePreviewRoute =
+  AuthenticatedArticlePreviewRouteImport.update({
+    id: '/article-preview',
+    path: '/article-preview',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedArticlesAdminRoute =
+  AuthenticatedArticlesAdminRouteImport.update({
+    id: '/articles-admin',
+    path: '/articles-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCommunityAdminRoute =
+  AuthenticatedCommunityAdminRouteImport.update({
+    id: '/community-admin',
+    path: '/community-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEngagementAdminRoute =
+  AuthenticatedEngagementAdminRouteImport.update({
+    id: '/engagement-admin',
+    path: '/engagement-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStudioAdminRoute =
+  AuthenticatedStudioAdminRouteImport.update({
+    id: '/studio-admin',
+    path: '/studio-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
+  id: '/articles/',
+  path: '/articles/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/articles/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriesIndexRoute = CategoriesIndexRouteImport.update({
+  id: '/categories/',
+  path: '/categories/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriesSlugRoute = CategoriesSlugRouteImport.update({
+  id: '/categories/$slug',
+  path: '/categories/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DealsIndexRoute = DealsIndexRouteImport.update({
+  id: '/deals/',
+  path: '/deals/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DealsSlugRoute = DealsSlugRouteImport.update({
+  id: '/deals/$slug',
+  path: '/deals/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GoSlugRoute = GoSlugRouteImport.update({
   id: '/go/$slug',
   path: '/go/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembersUsernameRoute = MembersUsernameRouteImport.update({
+  id: '/members/$username',
+  path: '/members/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCommunityPhotoIdRoute = ApiCommunityPhotoIdRouteImport.update({
+  id: '/api/community-photo/$id',
+  path: '/api/community-photo/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
@@ -54,64 +233,260 @@ const ApiPublicMediaSplatRoute = ApiPublicMediaSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
+  '/contact': typeof ContactRoute
+  '/featured': typeof FeaturedRoute
+  '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/today': typeof TodayRoute
+  '/trending': typeof TrendingRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
+  '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
+  '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
+  '/articles/': typeof ArticlesIndexRoute
+  '/categories/': typeof CategoriesIndexRoute
+  '/deals/': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
+  '/contact': typeof ContactRoute
+  '/featured': typeof FeaturedRoute
+  '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/today': typeof TodayRoute
+  '/trending': typeof TrendingRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/article-preview': typeof AuthenticatedArticlePreviewRoute
+  '/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
+  '/moderation': typeof AuthenticatedModerationRoute
+  '/studio-admin': typeof AuthenticatedStudioAdminRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
+  '/articles': typeof ArticlesIndexRoute
+  '/categories': typeof CategoriesIndexRoute
+  '/deals': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
+  '/affiliate-disclosure': typeof AffiliateDisclosureRoute
   '/auth': typeof AuthRoute
+  '/community': typeof CommunityRoute
+  '/contact': typeof ContactRoute
+  '/featured': typeof FeaturedRoute
+  '/hot': typeof HotRoute
+  '/photo-privacy': typeof PhotoPrivacyRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
+  '/show-yo-stuff': typeof ShowYoStuffRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/today': typeof TodayRoute
+  '/trending': typeof TrendingRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/article-preview': typeof AuthenticatedArticlePreviewRoute
+  '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
+  '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
+  '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/studio-admin': typeof AuthenticatedStudioAdminRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
+  '/categories/$slug': typeof CategoriesSlugRoute
+  '/deals/$slug': typeof DealsSlugRoute
   '/go/$slug': typeof GoSlugRoute
+  '/members/$username': typeof MembersUsernameRoute
+  '/articles/': typeof ArticlesIndexRoute
+  '/categories/': typeof CategoriesIndexRoute
+  '/deals/': typeof DealsIndexRoute
+  '/api/community-photo/$id': typeof ApiCommunityPhotoIdRoute
   '/api/public/media/$': typeof ApiPublicMediaSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
+    | '/contact'
+    | '/featured'
+    | '/hot'
+    | '/photo-privacy'
+    | '/privacy'
     | '/reset-password'
+    | '/search'
+    | '/show-yo-stuff'
+    | '/sitemap.xml'
+    | '/terms'
+    | '/today'
+    | '/trending'
+    | '/account'
     | '/admin'
+    | '/article-preview'
+    | '/articles-admin'
+    | '/community-admin'
+    | '/engagement-admin'
+    | '/moderation'
+    | '/studio-admin'
+    | '/articles/$slug'
+    | '/categories/$slug'
+    | '/deals/$slug'
     | '/go/$slug'
+    | '/members/$username'
+    | '/articles/'
+    | '/categories/'
+    | '/deals/'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
+    | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
+    | '/contact'
+    | '/featured'
+    | '/hot'
+    | '/photo-privacy'
+    | '/privacy'
     | '/reset-password'
+    | '/search'
+    | '/show-yo-stuff'
+    | '/sitemap.xml'
+    | '/terms'
+    | '/today'
+    | '/trending'
+    | '/account'
     | '/admin'
+    | '/article-preview'
+    | '/articles-admin'
+    | '/community-admin'
+    | '/engagement-admin'
+    | '/moderation'
+    | '/studio-admin'
+    | '/articles/$slug'
+    | '/categories/$slug'
+    | '/deals/$slug'
     | '/go/$slug'
+    | '/members/$username'
+    | '/articles'
+    | '/categories'
+    | '/deals'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
+    | '/affiliate-disclosure'
     | '/auth'
+    | '/community'
+    | '/contact'
+    | '/featured'
+    | '/hot'
+    | '/photo-privacy'
+    | '/privacy'
     | '/reset-password'
+    | '/search'
+    | '/show-yo-stuff'
+    | '/sitemap.xml'
+    | '/terms'
+    | '/today'
+    | '/trending'
+    | '/_authenticated/account'
     | '/_authenticated/admin'
+    | '/_authenticated/article-preview'
+    | '/_authenticated/articles-admin'
+    | '/_authenticated/community-admin'
+    | '/_authenticated/engagement-admin'
+    | '/_authenticated/moderation'
+    | '/_authenticated/studio-admin'
+    | '/articles/$slug'
+    | '/categories/$slug'
+    | '/deals/$slug'
     | '/go/$slug'
+    | '/members/$username'
+    | '/articles/'
+    | '/categories/'
+    | '/deals/'
+    | '/api/community-photo/$id'
     | '/api/public/media/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  AffiliateDisclosureRoute: typeof AffiliateDisclosureRoute
   AuthRoute: typeof AuthRoute
+  CommunityRoute: typeof CommunityRoute
+  ContactRoute: typeof ContactRoute
+  FeaturedRoute: typeof FeaturedRoute
+  HotRoute: typeof HotRoute
+  PhotoPrivacyRoute: typeof PhotoPrivacyRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SearchRoute: typeof SearchRoute
+  ShowYoStuffRoute: typeof ShowYoStuffRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
+  TodayRoute: typeof TodayRoute
+  TrendingRoute: typeof TrendingRoute
+  ArticlesSlugRoute: typeof ArticlesSlugRoute
+  CategoriesSlugRoute: typeof CategoriesSlugRoute
+  DealsSlugRoute: typeof DealsSlugRoute
   GoSlugRoute: typeof GoSlugRoute
+  MembersUsernameRoute: typeof MembersUsernameRoute
+  ArticlesIndexRoute: typeof ArticlesIndexRoute
+  CategoriesIndexRoute: typeof CategoriesIndexRoute
+  DealsIndexRoute: typeof DealsIndexRoute
+  ApiCommunityPhotoIdRoute: typeof ApiCommunityPhotoIdRoute
   ApiPublicMediaSplatRoute: typeof ApiPublicMediaSplatRoute
 }
 
@@ -131,11 +506,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/affiliate-disclosure': {
+      id: '/affiliate-disclosure'
+      path: '/affiliate-disclosure'
+      fullPath: '/affiliate-disclosure'
+      preLoaderRoute: typeof AffiliateDisclosureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/featured': {
+      id: '/featured'
+      path: '/featured'
+      fullPath: '/featured'
+      preLoaderRoute: typeof FeaturedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hot': {
+      id: '/hot'
+      path: '/hot'
+      fullPath: '/hot'
+      preLoaderRoute: typeof HotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/photo-privacy': {
+      id: '/photo-privacy'
+      path: '/photo-privacy'
+      fullPath: '/photo-privacy'
+      preLoaderRoute: typeof PhotoPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -145,6 +576,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/show-yo-stuff': {
+      id: '/show-yo-stuff'
+      path: '/show-yo-stuff'
+      fullPath: '/show-yo-stuff'
+      preLoaderRoute: typeof ShowYoStuffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/today': {
+      id: '/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof TodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trending': {
+      id: '/trending'
+      path: '/trending'
+      fullPath: '/trending'
+      preLoaderRoute: typeof TrendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -152,11 +632,109 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/article-preview': {
+      id: '/_authenticated/article-preview'
+      path: '/article-preview'
+      fullPath: '/article-preview'
+      preLoaderRoute: typeof AuthenticatedArticlePreviewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/articles-admin': {
+      id: '/_authenticated/articles-admin'
+      path: '/articles-admin'
+      fullPath: '/articles-admin'
+      preLoaderRoute: typeof AuthenticatedArticlesAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/community-admin': {
+      id: '/_authenticated/community-admin'
+      path: '/community-admin'
+      fullPath: '/community-admin'
+      preLoaderRoute: typeof AuthenticatedCommunityAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/engagement-admin': {
+      id: '/_authenticated/engagement-admin'
+      path: '/engagement-admin'
+      fullPath: '/engagement-admin'
+      preLoaderRoute: typeof AuthenticatedEngagementAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/moderation': {
+      id: '/_authenticated/moderation'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof AuthenticatedModerationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/studio-admin': {
+      id: '/_authenticated/studio-admin'
+      path: '/studio-admin'
+      fullPath: '/studio-admin'
+      preLoaderRoute: typeof AuthenticatedStudioAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/articles/': {
+      id: '/articles/'
+      path: '/articles'
+      fullPath: '/articles/'
+      preLoaderRoute: typeof ArticlesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles/$slug': {
+      id: '/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/articles/$slug'
+      preLoaderRoute: typeof ArticlesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categories/': {
+      id: '/categories/'
+      path: '/categories'
+      fullPath: '/categories/'
+      preLoaderRoute: typeof CategoriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categories/$slug': {
+      id: '/categories/$slug'
+      path: '/categories/$slug'
+      fullPath: '/categories/$slug'
+      preLoaderRoute: typeof CategoriesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deals/': {
+      id: '/deals/'
+      path: '/deals'
+      fullPath: '/deals/'
+      preLoaderRoute: typeof DealsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deals/$slug': {
+      id: '/deals/$slug'
+      path: '/deals/$slug'
+      fullPath: '/deals/$slug'
+      preLoaderRoute: typeof DealsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/go/$slug': {
       id: '/go/$slug'
       path: '/go/$slug'
       fullPath: '/go/$slug'
       preLoaderRoute: typeof GoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/members/$username': {
+      id: '/members/$username'
+      path: '/members/$username'
+      fullPath: '/members/$username'
+      preLoaderRoute: typeof MembersUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/community-photo/$id': {
+      id: '/api/community-photo/$id'
+      path: '/api/community-photo/$id'
+      fullPath: '/api/community-photo/$id'
+      preLoaderRoute: typeof ApiCommunityPhotoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/media/$': {
@@ -170,11 +748,25 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedArticlePreviewRoute: typeof AuthenticatedArticlePreviewRoute
+  AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
+  AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
+  AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
+  AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedStudioAdminRoute: typeof AuthenticatedStudioAdminRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedArticlePreviewRoute: AuthenticatedArticlePreviewRoute,
+  AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
+  AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
+  AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
+  AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedStudioAdminRoute: AuthenticatedStudioAdminRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -183,9 +775,31 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
+  AffiliateDisclosureRoute: AffiliateDisclosureRoute,
   AuthRoute: AuthRoute,
+  CommunityRoute: CommunityRoute,
+  ContactRoute: ContactRoute,
+  FeaturedRoute: FeaturedRoute,
+  HotRoute: HotRoute,
+  PhotoPrivacyRoute: PhotoPrivacyRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SearchRoute: SearchRoute,
+  ShowYoStuffRoute: ShowYoStuffRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
+  TodayRoute: TodayRoute,
+  TrendingRoute: TrendingRoute,
+  ArticlesSlugRoute: ArticlesSlugRoute,
+  CategoriesSlugRoute: CategoriesSlugRoute,
+  DealsSlugRoute: DealsSlugRoute,
   GoSlugRoute: GoSlugRoute,
+  MembersUsernameRoute: MembersUsernameRoute,
+  ArticlesIndexRoute: ArticlesIndexRoute,
+  CategoriesIndexRoute: CategoriesIndexRoute,
+  DealsIndexRoute: DealsIndexRoute,
+  ApiCommunityPhotoIdRoute: ApiCommunityPhotoIdRoute,
   ApiPublicMediaSplatRoute: ApiPublicMediaSplatRoute,
 }
 export const routeTree = rootRouteImport

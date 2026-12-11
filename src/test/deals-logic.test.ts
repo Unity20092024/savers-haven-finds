@@ -7,8 +7,10 @@ import {
   isValidAffiliateUrl,
   productInputSchema,
   type CategoryItem,
+  type HomepageSectionItem,
   type ProductItem,
 } from "@/lib/deals-logic";
+import { planHomepage, sectionDefaults } from "@/lib/editorial";
 
 function makeProduct(id: number, categoryId: string): ProductItem {
   return {
@@ -42,6 +44,36 @@ function makeProduct(id: number, categoryId: string): ProductItem {
 }
 
 describe("Savers Haven storefront rules", () => {
+  it("reserves manual picks while keeping automatically curated sections distinct", () => {
+    const featured: HomepageSectionItem = {
+      id: "featured",
+      section_key: "featured",
+      title: "Featured",
+      subtitle: "",
+      sort_order: 0,
+      is_visible: true,
+    };
+    const trending: HomepageSectionItem = { ...featured, id: "trending", section_key: "trending" };
+    const products = Array.from({ length: 6 }, (_, index) => makeProduct(index + 1, "category"));
+    const manual = products.slice(0, 2).map(({ id }) => id);
+    const sections = planHomepage(
+      [featured, trending],
+      {
+        sections: {
+          trending: { ...sectionDefaults(trending), ordering: "manual", featured: manual },
+        },
+        contactEmail: "",
+        categories: {},
+      },
+      products,
+    );
+
+    expect(sections.map(({ items }) => items.map(({ slug }) => slug))).toEqual([
+      ["deal-3", "deal-4", "deal-5"],
+      ["deal-1", "deal-2"],
+    ]);
+  });
+
   it("uses 4 cards per row and switches block style every 8 cards", () => {
     expect(CARDS_PER_ROW).toBe(4);
     expect(CARDS_PER_BLOCK).toBe(8);

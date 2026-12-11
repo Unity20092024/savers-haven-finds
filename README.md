@@ -42,4 +42,6 @@ For a future hosted database change, verify the new project reference, link with
 
 The December 1 export contains no uploaded product images. Repository assets provide the hero and catalog photos. The new bucket is private, and the public media endpoint serves only images referenced by published products.
 
-The [Phase 0 verification report](docs/phase-0-verification.md) records the restored catalog, staging tests, and outstanding credential rotation.
+The [Phase 0 verification report](docs/phase-0-verification.md) records the restored catalog, staging tests, and credential rotation.
+
+The [Phase 1 development and verification log](docs/phase-1-verification.md) covers storefront controls, CSV import, and deployment order for the retailer permissions migration.

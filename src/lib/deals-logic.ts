@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { RecentEngagement } from "./engagement";
 
 export const CARD_STYLES = ["acid-block", "zine-cutout", "cyber-grid", "signal-poster"] as const;
 
@@ -57,10 +58,13 @@ export interface PriceHistoryEntry {
 }
 
 export interface ProductItem {
+  comment_count?: number;
+  recent_engagement?: RecentEngagement;
   id: string;
   slug: string;
   category_id: string;
   retailer_id: string | null;
+  affiliate_program_id?: string | null;
   title: string;
   short_description: string;
   full_description: string;
@@ -221,7 +225,7 @@ export function filterAndSortProducts(
     }
     if (q) {
       const haystack =
-        `${p.title} ${p.short_description} ${p.full_description} ${p.merchant_name} ${p.badge_text ?? ""}`.toLowerCase();
+        `${p.title} ${p.short_description} ${p.full_description} ${p.merchant_name}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     const numericPrice = parsePriceValue(p.price_display);
@@ -290,39 +294,23 @@ export function selectCuratedProducts(
 ): ProductItem[] {
   const published = products.filter((p) => p.is_published);
   if (kind === "featured") {
-    const flagged = published.filter((p) => p.is_featured);
-    return flagged.length > 0
-      ? flagged
-      : [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 4);
+    return [...published].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   }
   if (kind === "trending") {
-    return [...published]
-      .sort((a, b) => Number(b.is_trending) - Number(a.is_trending) || b.thumbs_up - a.thumbs_up)
-      .slice(0, 8);
+    return [...published].sort(
+      (a, b) => Number(b.is_trending) - Number(a.is_trending) || b.thumbs_up - a.thumbs_up,
+    );
   }
   if (kind === "todays_deals") {
-    const activePromos = published.filter((p) => hasScheduledPromo(p, now));
-    if (activePromos.length > 0) return activePromos;
-    return [...published]
-      .sort((a, b) => {
-        const da = computeDiscountPercent(a.price_display, a.original_price_display) ?? 0;
-        const db = computeDiscountPercent(b.price_display, b.original_price_display) ?? 0;
-        return db - da || Date.parse(b.created_at) - Date.parse(a.created_at);
-      })
-      .slice(0, 8);
+    return published.filter((product) => hasScheduledPromo(product, now));
   }
   if (kind === "most_popular") {
-    return [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 8);
+    return [...published].sort((a, b) => b.thumbs_up - a.thumbs_up);
   }
   if (kind === "recently_added") {
-    return [...published]
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-      .slice(0, 8);
+    return [...published].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   }
-  const picks = published.filter((p) => p.is_editors_pick);
-  return picks.length > 0
-    ? picks
-    : [...published].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 4);
+  return [...published].sort((a, b) => Number(b.is_editors_pick) - Number(a.is_editors_pick));
 }
 
 export function buildCategoryBlocks(
@@ -377,51 +365,60 @@ export const voteInputSchema = z.object({
   voteType: z.enum(["up", "down"]),
 });
 
-export const productInputSchema = z.object({
-  id: z.string().uuid().optional(),
-  slug: z
-    .string()
-    .trim()
-    .max(140)
-    .regex(/^[a-z0-9-]*$/, "Slug can only contain lowercase letters, numbers, and hyphens")
-    .optional(),
-  category_id: z.string().uuid("Pick a category"),
-  retailer_id: z.string().uuid().nullable().optional(),
-  title: z.string().trim().min(2, "Title is required").max(120, "Title is too long"),
-  short_description: z
-    .string()
-    .trim()
-    .min(5, "Short description is required")
-    .max(220, "Keep card description under 220 characters"),
-  full_description: z
-    .string()
-    .trim()
-    .min(10, "Detailed description is required")
-    .max(2000, "Description is too long"),
-  price_display: z.string().trim().min(1, "Sale price is required").max(24),
-  original_price_display: z.string().trim().max(24).nullable().optional(),
-  badge_text: z.string().trim().max(32).nullable().optional(),
-  merchant_name: z.string().trim().min(1, "Store name is required").max(60),
-  affiliate_url: z
-    .string()
-    .trim()
-    .refine(isValidAffiliateUrl, "Enter a valid http:// or https:// affiliate link"),
-  primary_image_url: z
-    .string()
-    .trim()
-    .refine(isValidImageRef, "Upload a primary image or enter a valid image URL"),
-  gallery_images: z
-    .array(z.string().trim().refine(isValidImageRef, "Invalid gallery image"))
-    .max(8)
-    .default([]),
-  sort_order: z.number().int().min(0).max(9999).default(0),
-  is_published: z.boolean().default(true),
-  is_featured: z.boolean().default(false),
-  is_trending: z.boolean().default(false),
-  is_editors_pick: z.boolean().default(false),
-  promo_starts_at: z.string().trim().nullable().optional(),
-  promo_ends_at: z.string().trim().nullable().optional(),
-});
+export const productInputSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    slug: z
+      .string()
+      .trim()
+      .max(140)
+      .regex(/^[a-z0-9-]*$/, "Slug can only contain lowercase letters, numbers, and hyphens")
+      .optional(),
+    category_id: z.string().uuid("Pick a category"),
+    retailer_id: z.string().uuid().nullable().optional(),
+    affiliate_program_id: z.uuid().nullable().optional(),
+    title: z.string().trim().min(2, "Title is required").max(120, "Title is too long"),
+    short_description: z
+      .string()
+      .trim()
+      .min(5, "Short description is required")
+      .max(220, "Keep card description under 220 characters"),
+    full_description: z
+      .string()
+      .trim()
+      .min(10, "Detailed description is required")
+      .max(2000, "Description is too long"),
+    price_display: z.string().trim().min(1, "Sale price is required").max(24),
+    original_price_display: z.string().trim().max(24).nullable().optional(),
+    badge_text: z.string().trim().max(32).nullable().optional(),
+    merchant_name: z.string().trim().min(1, "Store name is required").max(60),
+    affiliate_url: z
+      .string()
+      .trim()
+      .refine(isValidAffiliateUrl, "Enter a valid http:// or https:// affiliate link"),
+    primary_image_url: z
+      .string()
+      .trim()
+      .refine(isValidImageRef, "Upload a primary image or enter a valid image URL"),
+    gallery_images: z
+      .array(z.string().trim().refine(isValidImageRef, "Invalid gallery image"))
+      .max(8)
+      .default([]),
+    sort_order: z.number().int().min(0).max(9999).default(0),
+    is_published: z.boolean().default(true),
+    is_featured: z.boolean().default(false),
+    is_trending: z.boolean().default(false),
+    is_editors_pick: z.boolean().default(false),
+    promo_starts_at: z.iso.datetime().nullable().optional(),
+    promo_ends_at: z.iso.datetime().nullable().optional(),
+  })
+  .refine(
+    (product) =>
+      !product.promo_starts_at ||
+      !product.promo_ends_at ||
+      Date.parse(product.promo_starts_at) < Date.parse(product.promo_ends_at),
+    { message: "Promotion expiration must follow its start.", path: ["promo_ends_at"] },
+  );
 
 export type ProductInput = z.infer<typeof productInputSchema>;
 

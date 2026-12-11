@@ -1,6 +1,12 @@
+import { ManagementFilters } from "@/components/admin/ManagementFilters";
+import { ManagementPagination } from "@/components/admin/ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
+import { AffiliatePartnersPanel } from "@/components/admin/AffiliatePartnersPanel";
+import { AffiliateOffersPanel } from "@/components/admin/AffiliateOffersPanel";
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowUpRight,
@@ -18,11 +24,15 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { HomepageDesignPanel } from "@/components/admin/HomepageDesignPanel";
+import { RetailerPanel } from "@/components/admin/RetailerPanel";
+import { MarqueePanel } from "@/components/admin/MarqueePanel";
 import { CategoryPanel } from "@/components/admin/CategoryPanel";
 import {
   deleteCategoryFn,
   deleteProductFn,
   getAdminDashboardData,
+  getAdminCategoriesPage,
   upsertCategoryFn,
   upsertProductFn,
 } from "@/lib/deals.functions";
@@ -31,9 +41,20 @@ import { AdminProductImage } from "@/components/admin/AdminProductImage";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "affiliate" | "design" | "settings" | "products" } =>
+    search["tab"] === "affiliate" ||
+    search["tab"] === "design" ||
+    search["tab"] === "settings" ||
+    search["tab"] === "products"
+      ? { tab: search["tab"] }
+      : {},
+
   head: () => ({
     meta: [
       { title: "Admin Dashboard — SAVERS HAVEN" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Upload and manage Savers Haven affiliate products." },
       { property: "og:title", content: "Admin Dashboard — SAVERS HAVEN" },
       { property: "og:description", content: "Manage Savers Haven affiliate catalog." },
@@ -54,12 +75,33 @@ function AdminDashboard() {
   const saveCategory = useServerFn(upsertCategoryFn);
   const removeCategory = useServerFn(deleteCategoryFn);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-dashboard"],
-    queryFn: () => fetchDashboard(),
+  const { user } = Route.useRouteContext();
+  const [productPage, setProductPage] = useState(initialAdminPage);
+  const { data, isLoading, error, isFetching, isPlaceholderData } = useQuery({
+    queryKey: ["admin-dashboard", user.id, productPage],
+    queryFn: () => fetchDashboard({ data: productPage }),
+    placeholderData: keepPreviousData,
   });
 
-  const [activeTab, setActiveTab] = useState<"products" | "categories">("products");
+  const { tab } = Route.useSearch();
+  const [activeTab, setActiveTab] = useState<
+    "products" | "categories" | "site-settings" | "homepage" | "retailers"
+  >(
+    tab === "affiliate"
+      ? "retailers"
+      : tab === "design"
+        ? "homepage"
+        : tab === "settings"
+          ? "site-settings"
+          : "products",
+  );
+  const [categoryPage, setCategoryPage] = useState(initialAdminPage);
+  const categoryResults = useQuery({
+    queryKey: ["admin-dashboard", user.id, "categories", categoryPage],
+    enabled: data?.isAdmin === true && activeTab === "categories",
+    queryFn: () => getAdminCategoriesPage({ data: categoryPage }),
+    placeholderData: keepPreviousData,
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -78,12 +120,16 @@ function AdminDashboard() {
   async function handleSaveProduct(input: ProductInput) {
     setIsSaving(true);
     try {
-      await saveProduct({ data: input });
+      const saved = await saveProduct({ data: input });
       await queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       await queryClient.invalidateQueries({ queryKey: ["storefront-catalog"] });
       toast.success(input.id ? "Product updated!" : "Product published!");
-      setModalOpen(false);
-      setEditingProduct(null);
+      if (input.id) {
+        setModalOpen(false);
+        setEditingProduct(null);
+      } else {
+        setEditingProduct(saved);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save product.");
     } finally {
@@ -187,7 +233,7 @@ function AdminDashboard() {
       <header className="border-b-4 border-ink bg-ink text-paper">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="bg-brand-yellow px-3 py-1 font-display text-xl uppercase text-ink brutal-border">
+            <span className="bg-brand-yellow px-3 py-1 font-display text-[clamp(.95rem,4.5vw,1.25rem)] uppercase text-ink brutal-border">
               SAVERS HAVEN // ADMIN
             </span>
             <span className="hidden font-mono text-xs text-brand-lime sm:inline">{data.email}</span>
@@ -219,17 +265,66 @@ function AdminDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-8 sm:px-6">
+      <main className="admin-dashboard mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-3 py-8 sm:px-6">
+        <AdminNavigation
+          current={
+            activeTab === "retailers"
+              ? "Affiliate Management"
+              : activeTab === "homepage"
+                ? "Appearance & Design"
+                : activeTab === "site-settings"
+                  ? "Site Settings"
+                  : tab === "products"
+                    ? "Products"
+                    : "Dashboard"
+          }
+        />
+        {!tab && activeTab === "products" && (
+          <section
+            aria-label="Current product page overview"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          >
+            {[
+              [
+                "Published on this page",
+                data.products.filter((product) => product.is_published).length,
+              ],
+              [
+                "Views on this page",
+                data.products.reduce((sum, product) => sum + product.view_count, 0),
+              ],
+              [
+                "Clicks on this page",
+                data.products.reduce((sum, product) => sum + product.click_count, 0),
+              ],
+              [
+                "Votes on this page",
+                data.products.reduce(
+                  (sum, product) => sum + product.thumbs_up + product.thumbs_down,
+                  0,
+                ),
+              ],
+            ].map(([label, count]) => (
+              <div key={label} className="border-2 border-ink bg-brand-yellow p-3">
+                <strong className="block font-display text-2xl">{count}</strong>
+                <span className="text-sm font-bold">{label}</span>
+              </div>
+            ))}
+          </section>
+        )}
         {/* Tab Strip + Summary */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-2">
+          <nav
+            aria-label="Admin tools"
+            className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+          >
             <Button
               type="button"
               variant={activeTab === "products" ? "brutalYellow" : "outline"}
               onClick={() => setActiveTab("products")}
             >
               <Package className="h-4 w-4" />
-              Products ({data.products.length})
+              Products ({data.productTotal})
             </Button>
             <Button
               type="button"
@@ -239,19 +334,96 @@ function AdminDashboard() {
               <Layers className="h-4 w-4" />
               Categories ({data.categories.length})
             </Button>
-          </div>
+            <Button
+              type="button"
+              variant={activeTab === "site-settings" ? "brutalCyan" : "outline"}
+              onClick={() => setActiveTab("site-settings")}
+            >
+              Site Settings
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "homepage" ? "brutalPink" : "outline"}
+              onClick={() => setActiveTab("homepage")}
+            >
+              Homepage Design
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "retailers" ? "brutalCyan" : "outline"}
+              onClick={() => setActiveTab("retailers")}
+            >
+              Affiliate Management
+            </Button>
+          </nav>
           <p className="font-mono text-xs font-bold uppercase text-muted-foreground">
-            Every 8 cards in a category triggers the next card style block
+            Manage the storefront catalog and design
           </p>
         </div>
 
-        {activeTab === "categories" ? (
-          <CategoryPanel
+        {["products", "homepage", "retailers"].includes(activeTab) && (
+          <section className="space-y-2" aria-label="Find catalog products">
+            <ManagementFilters
+              label="Search product title"
+              value={productPage}
+              onChange={setProductPage}
+            />
+            {isFetching && <p role="status">Loading catalog results…</p>}
+            {data.productTotal === 0 && !isFetching && <p>No products match this search.</p>}
+            {!isPlaceholderData && (
+              <ManagementPagination
+                page={productPage.page}
+                size={productPage.size}
+                total={data.productTotal}
+                onPage={(page) => setProductPage({ ...productPage, page })}
+              />
+            )}
+          </section>
+        )}
+        {activeTab === "retailers" ? (
+          <>
+            <AffiliatePartnersPanel retailers={data.retailers} products={data.products} />
+            <RetailerPanel retailers={data.retailers} />
+            <AffiliateOffersPanel retailers={data.retailers} products={data.products} />
+          </>
+        ) : activeTab === "homepage" ? (
+          <HomepageDesignPanel
+            initial={data.design}
+            sections={data.homepageSections}
+            products={data.products}
             categories={data.categories}
-            isSaving={isSaving}
-            onSave={handleSaveCategory}
-            onDelete={handleDeleteCategory}
           />
+        ) : activeTab === "site-settings" ? (
+          <MarqueePanel initial={data.marquee} />
+        ) : activeTab === "categories" ? (
+          <section className="space-y-3">
+            <ManagementFilters
+              label="Search category name"
+              value={categoryPage}
+              onChange={setCategoryPage}
+            />
+            {categoryResults.isFetching && <p role="status">Loading categories…</p>}
+            {categoryResults.isError && <p role="alert">{categoryResults.error.message}</p>}
+            {categoryResults.data && (
+              <>
+                {!categoryResults.isPlaceholderData && (
+                  <ManagementPagination
+                    page={categoryPage.page}
+                    size={categoryPage.size}
+                    total={categoryResults.data.total}
+                    onPage={(page) => setCategoryPage({ ...categoryPage, page })}
+                  />
+                )}
+                <CategoryPanel
+                  categories={categoryResults.data.categories}
+                  sortStart={data.categories.length + 1}
+                  isSaving={isSaving}
+                  onSave={handleSaveCategory}
+                  onDelete={handleDeleteCategory}
+                />
+              </>
+            )}
+          </section>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.products.map((product) => (
@@ -298,6 +470,8 @@ function AdminDashboard() {
                         <ThumbsDown className="h-3.5 w-3.5" />
                         {product.thumbs_down}
                       </span>
+                      <span>{product.view_count} views</span>
+                      <span>{product.click_count} clicks</span>
                       <a
                         href={product.affiliate_url}
                         target="_blank"
@@ -342,7 +516,11 @@ function AdminDashboard() {
       <ProductFormModal
         open={modalOpen}
         product={editingProduct}
+        initialAppearance={
+          editingProduct ? data.design.productAppearance?.[editingProduct.id] : undefined
+        }
         categories={data.categories}
+        retailers={data.retailers}
         isSaving={isSaving}
         onClose={() => {
           setModalOpen(false);
