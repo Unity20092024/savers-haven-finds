@@ -1,3 +1,13 @@
+import { optimizeCatalogImage } from "@/lib/community-photo-image";
+import { ProductAppearanceFields } from "./ProductAppearanceFields";
+import { SocialMetadataFields } from "./SocialMetadataFields";
+import { ProductImageDecorations } from "@/components/storefront/ProductImageDecorations";
+import { saveProductAppearanceFn } from "@/lib/deals.functions";
+import { resolveProductImage } from "@/lib/product-images";
+import type { CardAppearance } from "@/lib/card-appearance";
+import { RecordEngagementPanel } from "./RecordEngagementPanel";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +33,7 @@ interface ProductFormModalProps {
   categories: CategoryItem[];
   retailers: RetailerItem[];
   isSaving: boolean;
+  initialAppearance?: CardAppearance | undefined;
   onClose: () => void;
   onSave: (input: ProductInput) => Promise<void>;
 }
@@ -39,21 +50,31 @@ export function ProductFormModal({
   categories,
   retailers,
   isSaving,
+  initialAppearance,
   onClose,
   onSave,
 }: ProductFormModalProps) {
+  const queryClient = useQueryClient();
+  const [appearance, setAppearance] = useState<CardAppearance>({});
+  const [savingAppearance, setSavingAppearance] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [title, setTitle] = useState("");
   const [priceDisplay, setPriceDisplay] = useState("");
   const [originalPriceDisplay, setOriginalPriceDisplay] = useState("");
   const [badgeText, setBadgeText] = useState("");
-  const [merchantName, setMerchantName] = useState("Amazon Deal");
+  const [merchantName, setMerchantName] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [fullDescription, setFullDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isPublished, setIsPublished] = useState(true);
   const [retailerId, setRetailerId] = useState("");
+  const [programId, setProgramId] = useState("");
+  const [networkFilter, setNetworkFilter] = useState<string | null>(null);
+  const partners = useQuery({ ...affiliatePartnersQuery(retailerId), enabled: open }).data;
+  const activeNetwork =
+    networkFilter ?? partners?.programs.find((item) => item.id === programId)?.network_id ?? "";
+
   const [flags, setFlags] = useState({
     is_featured: false,
     is_trending: false,
@@ -67,10 +88,16 @@ export function ProductFormModal({
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (open) setAppearance(initialAppearance ?? {});
+  }, [open, initialAppearance, product?.id]);
+
+  useEffect(() => {
     if (!open) return;
     setFormError(null);
     setUrlInput("");
     setRetailerId(product?.retailer_id ?? "");
+    setProgramId(product?.affiliate_program_id ?? "");
+    setNetworkFilter(null);
     setFlags({
       is_featured: product?.is_featured ?? false,
       is_trending: product?.is_trending ?? false,
@@ -100,7 +127,7 @@ export function ProductFormModal({
       setPriceDisplay("");
       setOriginalPriceDisplay("");
       setBadgeText("");
-      setMerchantName("Amazon Deal");
+      setMerchantName("");
       setAffiliateUrl("");
       setShortDescription("");
       setFullDescription("");
@@ -128,7 +155,10 @@ export function ProductFormModal({
         const path = `products/${crypto.randomUUID()}.${ext || "jpg"}`;
         const { error } = await supabase.storage
           .from("product-images")
-          .upload(path, file, { contentType: file.type, upsert: false });
+          .upload(path, await optimizeCatalogImage(file), {
+            contentType: file.type,
+            upsert: false,
+          });
         if (error) {
           throw new Error(`Upload failed for ${file.name}: ${error.message}`);
         }
@@ -176,6 +206,7 @@ export function ProductFormModal({
     const candidate = {
       ...(product ? { id: product.id } : {}),
       retailer_id: retailerId || null,
+      ...(partners?.available ? { affiliate_program_id: programId || null } : {}),
       ...flags,
       promo_starts_at: starts ? new Date(starts).toISOString() : null,
       promo_ends_at: ends ? new Date(ends).toISOString() : null,
@@ -222,6 +253,64 @@ export function ProductFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="max-h-[82vh] space-y-4 overflow-y-auto p-5">
+          <details>
+            <summary className="cursor-pointer py-2 font-bold">Engagement Settings</summary>
+            <RecordEngagementPanel key={product?.id ?? "new"} kind="product" id={product?.id} />
+          </details>
+          <details className="space-y-3 border-2 border-ink p-3">
+            <summary className="cursor-pointer py-2 font-bold">Product Appearance and SEO</summary>
+            {product ? (
+              <>
+                <ProductAppearanceFields value={appearance} onChange={setAppearance} />
+                {!!images[0] && (
+                  <div className="relative max-w-56">
+                    <AdminProductImage
+                      reference={images[0]}
+                      alt="Product appearance preview"
+                      className="block aspect-square w-full object-cover"
+                    />
+                    <ProductImageDecorations
+                      appearance={appearance}
+                      topic={categories.find((entry) => entry.id === categoryId)?.name}
+                    />
+                  </div>
+                )}
+                <SocialMetadataFields
+                  value={appearance.social}
+                  title={title}
+                  description={shortDescription}
+                  image={resolveProductImage(images[0] ?? "")}
+                  onChange={(social) => setAppearance((old) => ({ ...old, social }))}
+                />
+                <Button
+                  type="button"
+                  variant="brutalYellow"
+                  disabled={savingAppearance}
+                  onClick={async () => {
+                    setSavingAppearance(true);
+                    try {
+                      await saveProductAppearanceFn({ data: { id: product.id, appearance } });
+                      await queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+                      await queryClient.invalidateQueries({ queryKey: ["public-site-settings"] });
+                      toast.success("Product appearance saved.");
+                    } catch (error) {
+                      toast.error(
+                        error instanceof Error ? error.message : "Could not save appearance.",
+                      );
+                    } finally {
+                      setSavingAppearance(false);
+                    }
+                  }}
+                >
+                  Save product appearance
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm">
+                Save the product to enable appearance and metadata controls.
+              </p>
+            )}
+          </details>
           {formError ? (
             <div className="bg-brand-pink p-3 font-mono text-xs font-bold text-paper brutal-border">
               {formError}
@@ -236,18 +325,79 @@ export function ProductFormModal({
                 value={retailerId}
                 onChange={(e) => {
                   setRetailerId(e.target.value);
+                  setProgramId("");
                   const selected = retailers.find((retailer) => retailer.id === e.target.value);
                   if (selected) setMerchantName(selected.name);
                 }}
               >
                 <option value="">No retailer association</option>
-                {retailers.map((retailer) => (
-                  <option value={retailer.id} key={retailer.id}>
-                    {retailer.name}
-                  </option>
-                ))}
+                {retailers
+                  .filter((retailer) => retailer.is_active || retailer.id === retailerId)
+                  .map((retailer) => (
+                    <option value={retailer.id} key={retailer.id}>
+                      {retailer.name}
+                    </option>
+                  ))}
               </select>
             </label>
+            {partners?.available && (
+              <>
+                <label>
+                  Affiliate Network
+                  <select
+                    className="block w-full bg-paper p-2 brutal-border"
+                    value={activeNetwork}
+                    onChange={(event) => {
+                      setNetworkFilter(event.target.value);
+                      setProgramId("");
+                    }}
+                  >
+                    <option value="">Direct or unassigned</option>
+                    {partners.networkOptions
+                      .filter((item) => item.is_active || item.id === activeNetwork)
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Advertiser program
+                  <select
+                    className="block w-full bg-paper p-2 brutal-border"
+                    value={programId}
+                    disabled={!retailerId}
+                    onChange={(event) => setProgramId(event.target.value)}
+                  >
+                    <option value="">No program association</option>
+                    {partners.programs
+                      .filter(
+                        (item) =>
+                          item.retailer_id === retailerId &&
+                          (item.network_id || "") === activeNetwork &&
+                          (item.is_active || item.id === programId),
+                      )
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name} ({item.approval})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <p className="text-sm sm:col-span-2">
+                  Choose a program to attribute clicks to its network.
+                </p>
+              </>
+            )}
+            <a
+              href="/admin?tab=affiliate"
+              target="_blank"
+              rel="noopener"
+              className="text-sm font-bold underline sm:col-span-2"
+            >
+              Add a retailer or affiliate partner in a new tab
+            </a>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               {(
                 [
@@ -321,13 +471,13 @@ export function ProductFormModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="prod-merchant" className="font-mono text-xs font-bold uppercase">
-                Affiliate Store Name *
+                Retailer display name *
               </Label>
               <Input
                 id="prod-merchant"
                 value={merchantName}
                 onChange={(e) => setMerchantName(e.target.value)}
-                placeholder="Amazon Deal"
+                placeholder="Retailer name"
                 className="brutal-border bg-paper"
                 required
               />
@@ -389,7 +539,7 @@ export function ProductFormModal({
 
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="prod-url" className="font-mono text-xs font-bold uppercase">
-                Direct Affiliate URL ("BUY HERE" Link) *
+                Affiliate Link *
               </Label>
               <Input
                 id="prod-url"

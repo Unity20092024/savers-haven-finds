@@ -1,7 +1,10 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { cardAppearanceSchema } from "./card-appearance";
 import { homepageDesignSchema, readDesign } from "./editorial";
+import { defaultRanking } from "./engagement";
 import { defaultMarquee, marqueeSchema, readMarquee } from "./marquee";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -69,10 +72,54 @@ const PUBLIC_RETAILER_FIELDS =
 type RecordedVotes =
   Database["public"]["Functions"]["get_recorded_product_vote_counts"]["Returns"][number];
 
-async function recordedVotes() {
+async function recordedVotes(productId?: string, productIds?: string[]) {
+  if (productIds?.length === 0) return new Map<string, RecordedVotes>();
   const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await getSupabaseAdmin().rpc("get_recorded_product_vote_counts", {});
-  // Preserve catalog availability if a preview builds before the additive RPC migration.
+  const admin = getSupabaseAdmin();
+  const aggregates = admin.rpc(
+    "get_recorded_product_vote_counts",
+    productId ? { p_product_id: productId } : {},
+  );
+  const { data, error } = await (productIds ? aggregates.in("product_id", productIds) : aggregates);
+  if (!error) return new Map(data.map((row) => [row.product_id, row]));
+  if (error.code !== "PGRST202") throw new Error(error.message);
+
+  // Staging can still be on Phase 0. Count individual rows instead of using imported counters.
+  const totals = new Map<string, RecordedVotes>();
+  let cursor: string | undefined;
+  for (;;) {
+    let query = admin
+      .from("product_votes")
+      .select("id,product_id,vote_type")
+      .order("id")
+      .limit(500);
+    if (productId) query = query.eq("product_id", productId);
+    if (productIds) query = query.in("product_id", productIds);
+    if (cursor) query = query.gt("id", cursor);
+    const result = await query;
+    if (result.error) throw new Error(result.error.message);
+    for (const row of result.data) {
+      const count = totals.get(row.product_id) ?? {
+        product_id: row.product_id,
+        thumbs_up: 0,
+        thumbs_down: 0,
+      };
+      if (row.vote_type === "up") count.thumbs_up++;
+      if (row.vote_type === "down") count.thumbs_down++;
+      totals.set(row.product_id, count);
+    }
+    if (result.data.length < 500) return totals;
+    cursor = result.data.at(-1)?.id;
+  }
+}
+
+async function recentEngagement(design: ReturnType<typeof readDesign>, ids?: string[]) {
+  if (ids?.length === 0) return new Map();
+  const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const aggregates = getSupabaseAdmin().rpc("get_recent_product_engagement", {
+    p_days: (design.ranking ?? defaultRanking).days,
+  });
+  const { data, error } = await (ids ? aggregates.in("product_id", ids) : aggregates);
   if (error && error.code !== "PGRST202") throw new Error(error.message);
   return new Map((data ?? []).map((row) => [row.product_id, row]));
 }
@@ -121,7 +168,7 @@ function mapSection(
 export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(async () => {
   const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
   const supabase = createPublicServerSupabase();
-  const [catRes, prodRes, retRes, secRes, votes] = await Promise.all([
+  const [catRes, prodRes, retRes, secRes, votes, designResult] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
     supabase
       .from("products")
@@ -136,6 +183,12 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
       .order("name", { ascending: true }),
     supabase.from("homepage_sections").select("*").order("sort_order", { ascending: true }),
     recordedVotes(),
+    supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "homepage_design")
+      .eq("is_public", true)
+      .maybeSingle(),
   ]);
 
   if (catRes.error) throw new Error(catRes.error.message);
@@ -143,9 +196,37 @@ export const getStorefrontCatalog = createServerFn({ method: "GET" }).handler(as
   if (retRes.error) throw new Error(retRes.error.message);
   if (secRes.error) throw new Error(secRes.error.message);
 
+  if (designResult.error) throw new Error(designResult.error.message);
+  const design = readDesign(designResult.data?.value);
+  const products = prodRes.data ?? [];
+  const batches = Array.from({ length: Math.ceil(products.length / 100) }, (_, index) =>
+    products.slice(index * 100, (index + 1) * 100).map((row) => row.id),
+  );
+  const [comments, recent] = await Promise.all([
+    Promise.all(
+      batches.map((ids) => supabase.rpc("community_comment_counts", { p_product_ids: ids })),
+    ),
+    recentEngagement(design),
+  ]);
+  for (const result of comments) {
+    if (result.error && result.error.code !== "PGRST202") throw new Error(result.error.message);
+  }
+  const commentCounts = new Map(
+    comments.flatMap((result) =>
+      (result.data ?? []).map((row) => [row.product_id, row.total] as const),
+    ),
+  );
+
   return {
+    design,
     categories: (catRes.data ?? []).map(mapCategory),
-    products: (prodRes.data ?? []).map((row) => publicProduct(row, votes.get(row.id))),
+    products: products.map((row): ProductItem => ({
+      ...publicProduct(row, votes.get(row.id)),
+      ...(recent.has(row.id) ? { recent_engagement: recent.get(row.id)! } : {}),
+      ...(comments.some(({ error }) => error?.code === "PGRST202")
+        ? {}
+        : { comment_count: commentCounts.get(row.id) ?? 0 }),
+    })),
     retailers: (retRes.data ?? []).map(mapRetailer),
     homepageSections: (secRes.data ?? []).map(mapSection),
   };
@@ -166,7 +247,7 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
     if (prodErr) throw new Error(prodErr.message);
     if (!prodRow) return null;
 
-    const [catRes, retRes, relatedRes, historyRes, votes] = await Promise.all([
+    const [catRes, retRes, relatedRes, historyRes, votes, designResult] = await Promise.all([
       supabase.from("categories").select("*").eq("id", prodRow.category_id).maybeSingle(),
       prodRow.retailer_id
         ? supabase
@@ -189,6 +270,12 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
         .eq("product_id", prodRow.id)
         .order("recorded_at", { ascending: true }),
       recordedVotes(),
+      supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "homepage_design")
+        .eq("is_public", true)
+        .maybeSingle(),
     ]);
 
     if (catRes.error) throw new Error(catRes.error.message);
@@ -203,8 +290,27 @@ export const getProductBySlugFn = createServerFn({ method: "GET" })
       recorded_at: h.recorded_at,
     }));
 
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: offers, error: offerError } = await getSupabaseAdmin()
+      .from("product_retailer_offers")
+      .select("id,price_display,retailers!inner(name,is_active)")
+      .eq("product_id", prodRow.id)
+      .eq("is_active", true)
+      .eq("retailers.is_active", true)
+      .order("created_at")
+      .limit(20);
+    if (offerError && offerError.code !== "PGRST205" && offerError.code !== "42P01")
+      throw new Error("Could not load retailer offers.");
+    const { getRequest } = await import("@tanstack/react-start/server");
     return {
+      origin: new URL(getRequest().url).origin,
+      offers: (offers ?? []).map(({ id, price_display, retailers }) => ({
+        id,
+        price: price_display,
+        retailer: retailers.name,
+      })),
       product: publicProduct(prodRow, votes.get(prodRow.id)),
+      design: readDesign(designResult.data?.value),
       category: catRes.data ? mapCategory(catRes.data) : null,
       retailer: retRes.data ? mapRetailer(retRes.data) : null,
       relatedProducts: (relatedRes.data ?? []).map((row) => publicProduct(row, votes.get(row.id))),
@@ -270,6 +376,44 @@ export const saveMarqueeFn = createServerFn({ method: "POST" })
     return data;
   });
 
+export const saveProductAppearanceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ id: z.uuid(), appearance: cardAppearanceSchema }).parse(input))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const permission = await db.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (permission.error || !permission.data) throw new Error("Administrator access required.");
+    const exists = await db.from("products").select("id").eq("id", data.id).maybeSingle();
+    if (exists.error || !exists.data) throw new Error("Save the product first.");
+    const loaded = await db
+      .from("site_settings")
+      .select("value")
+      .eq("key", "homepage_design")
+      .maybeSingle();
+    if (loaded.error) throw new Error(loaded.error.message);
+    const design = readDesign(loaded.data?.value);
+    const value = {
+      ...design,
+      productAppearance: { ...design.productAppearance, [data.id]: data.appearance },
+    };
+    const result = loaded.data
+      ? await db
+          .from("site_settings")
+          .update({ value })
+          .eq("key", "homepage_design")
+          .eq("value", JSON.stringify(loaded.data.value))
+          .select("key")
+          .maybeSingle()
+      : await db
+          .from("site_settings")
+          .insert({ key: "homepage_design", value, is_public: true })
+          .select("key")
+          .single();
+    if (result.error || !result.data)
+      throw new Error("Homepage settings changed. Reload and retry the appearance save.");
+    return data.appearance;
+  });
+
 export const saveHomepageDesignFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input) => homepageDesignSchema.parse(input))
@@ -289,14 +433,23 @@ export const saveHomepageDesignFn = createServerFn({ method: "POST" })
     return data;
   });
 
+async function memberVoteClient() {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const token = /^Bearer ([^\s,]+)$/.exec(getRequest().headers.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const { createPublicServerSupabase } = await import("@/integrations/supabase/client.server");
+  return createPublicServerSupabase(token);
+}
+
 export const getVoterVotesFn = createServerFn({ method: "POST" })
   .validator((input) => z.object({ voterKey: z.string().trim().min(8).max(128) }).parse(input))
   .handler(async ({ data }) => {
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const supabase = getSupabaseAdmin();
-    const { data: rows, error } = await supabase.rpc("get_voter_votes", {
-      p_voter_key: data.voterKey,
-    });
+    if (data.voterKey.toLowerCase().startsWith("member:")) throw new Error("Invalid voter key");
+    const member = await memberVoteClient();
+    const { data: rows, error } = member
+      ? await member.rpc("member_vote_history")
+      : await getSupabaseAdmin().rpc("get_voter_votes", { p_voter_key: data.voterKey });
     if (error) throw new Error(error.message);
     const voteMap: Record<string, "up" | "down"> = {};
     for (const row of rows ?? []) {
@@ -307,18 +460,49 @@ export const getVoterVotesFn = createServerFn({ method: "POST" })
     return voteMap;
   });
 
+async function guestNetworkKey() {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const request = getRequest() as Request & { cf?: { colo?: string } };
+  const address = request.cf?.colo && request.headers.get("cf-connecting-ip");
+  if (!address || !/^[a-f0-9:.]{3,45}$/i.test(address)) return undefined;
+  const { visitorHash } = await import("./visitor-hash.server");
+  return visitorHash("guest-vote:" + address);
+}
+
 export const castVoteFn = createServerFn({ method: "POST" })
   .validator((input) => voteInputSchema.parse(input))
   .handler(async ({ data }) => {
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const supabase = getSupabaseAdmin();
-    const { data: rows, error } = await supabase.rpc("cast_recorded_product_vote", {
-      p_product_id: data.productId,
-      p_voter_key: data.voterKey,
-      p_vote_type: data.voteType,
-    });
-    if (error) throw new Error(error.message);
-    const result = rows?.[0];
+    if (data.voterKey.toLowerCase().startsWith("member:")) throw new Error("Invalid voter key");
+    const member = await memberVoteClient();
+    const args = { p_product_id: data.productId, p_vote_type: data.voteType };
+    const admin = getSupabaseAdmin();
+    const guestArgs = { ...args, p_voter_key: data.voterKey };
+    const network = member ? undefined : await guestNetworkKey();
+    let response = member
+      ? await member.rpc("cast_member_product_vote", args)
+      : await admin.rpc("cast_guest_storefront_vote", {
+          ...guestArgs,
+          ...(network ? { p_network_key: network } : {}),
+        });
+    if (!member && response.error?.code === "PGRST202")
+      response = await admin.rpc("cast_recorded_product_vote", guestArgs);
+    if (!member && response.error?.code === "PGRST202") {
+      const legacy = await admin.rpc("cast_product_vote", guestArgs);
+      if (legacy.error) throw new Error(legacy.error.message);
+      const counts = (await recordedVotes(data.productId)).get(data.productId);
+      const userVote = legacy.data[0]?.user_vote;
+      return {
+        productId: data.productId,
+        thumbsUp: counts?.thumbs_up ?? 0,
+        thumbsDown: counts?.thumbs_down ?? 0,
+        userVote: userVote === "up" || userVote === "down" ? userVote : null,
+      };
+    }
+    if (response.error?.code === "PGRST202")
+      throw new Error("Member voting is awaiting the database upgrade.");
+    if (response.error) throw new Error(response.error.message);
+    const result = response.data?.[0];
     if (!result) throw new Error("Vote could not be recorded");
     return {
       productId: data.productId,
@@ -328,9 +512,47 @@ export const castVoteFn = createServerFn({ method: "POST" })
     };
   });
 
+export const previewRankingFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ days: z.number().int().min(1).max(90) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: admin, error } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (error || !admin) throw new Error("Administrator access required.");
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await getSupabaseAdmin().rpc("get_recent_product_engagement", {
+      p_days: data.days,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return { days: data.days, rows: result.data };
+  });
+
+export const getAdminCategoriesPage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => adminPage.parse(input))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const permission = await db.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (permission.error || !permission.data) throw new Error("Administrator access required.");
+    let query = db.from("categories").select("*", { count: "exact" });
+    if (data.q) query = query.ilike("name", likeContains(data.q));
+    const ordering =
+      data.sort === "title" ? "name" : data.sort === "oldest" ? "created_at" : "sort_order";
+    const start = (data.page - 1) * data.size;
+    const result = await query
+      .order(ordering)
+      .order("id")
+      .range(start, start + data.size - 1);
+    if (result.error) throw new Error("Could not load categories.");
+    return { categories: result.data.map(mapCategory), total: result.count ?? 0 };
+  });
+
 export const getAdminDashboardData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => adminPage.parse(input ?? {}))
+  .handler(async ({ context, data }) => {
     const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
@@ -344,6 +566,7 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
         email,
         categories: [] as CategoryItem[],
         products: [] as ProductItem[],
+        productTotal: 0,
         retailers: [] as RetailerItem[],
         homepageSections: [] as HomepageSectionItem[],
         marquee: defaultMarquee,
@@ -352,13 +575,16 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
     }
 
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let products = context.supabase.from("products").select("*", { count: "exact" });
+    if (data.q) products = products.ilike("title", likeContains(data.q));
+    if (data.sort === "default")
+      products = products.order("sort_order").order("created_at", { ascending: false });
+    if (data.sort === "title") products = products.order("title");
+    if (data.sort === "oldest") products = products.order("created_at");
+    const start = (data.page - 1) * data.size;
     const [catRes, prodRes, retRes, secRes, editorRes] = await Promise.all([
       context.supabase.from("categories").select("*").order("sort_order", { ascending: true }),
-      context.supabase
-        .from("products")
-        .select("*")
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false }),
+      products.order("id").range(start, start + data.size - 1),
       getSupabaseAdmin().from("retailers").select("*").order("name", { ascending: true }),
       context.supabase
         .from("homepage_sections")
@@ -376,17 +602,33 @@ export const getAdminDashboardData = createServerFn({ method: "GET" })
     if (retRes.error) throw new Error(retRes.error.message);
     if (secRes.error) throw new Error(secRes.error.message);
 
+    const homepageDesign = readDesign(
+      editorRes.data?.find(({ key }) => key === "homepage_design")?.value,
+    );
+    const pageIds = (prodRes.data ?? []).map((product) => product.id);
+    const [recent, recorded] = await Promise.all([
+      recentEngagement(homepageDesign, pageIds),
+      recordedVotes(undefined, pageIds),
+    ]);
+
     return {
       isAdmin: true,
       email,
+      productTotal: prodRes.count ?? 0,
       categories: (catRes.data ?? []).map(mapCategory),
-      products: (prodRes.data ?? []).map(mapProduct),
+      products: (prodRes.data ?? []).map((row): ProductItem => ({
+        ...mapProduct(row),
+        affiliate_program_id: row.affiliate_program_id ?? null,
+        thumbs_up: recorded.get(row.id)?.thumbs_up ?? 0,
+        thumbs_down: recorded.get(row.id)?.thumbs_down ?? 0,
+        ...(recent.has(row.id) ? { recent_engagement: recent.get(row.id)! } : {}),
+      })),
       retailers: (retRes.data ?? []).map(mapRetailer),
       homepageSections: (secRes.data ?? []).map(mapSection),
       marquee: readMarquee(
         editorRes.data?.find(({ key }) => key === "announcement_marquee")?.value,
       ),
-      design: readDesign(editorRes.data?.find(({ key }) => key === "homepage_design")?.value),
+      design: homepageDesign,
     };
   });
 
@@ -408,6 +650,9 @@ export const upsertProductFn = createServerFn({ method: "POST" })
     const payload = {
       category_id: data.category_id,
       retailer_id: data.retailer_id || null,
+      ...(data.affiliate_program_id !== undefined
+        ? { affiliate_program_id: data.affiliate_program_id }
+        : {}),
       title: data.title,
       short_description: data.short_description,
       full_description: data.full_description,

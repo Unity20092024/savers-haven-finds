@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, X } from "lucide-react";
+import type { CardAppearance } from "@/lib/card-appearance";
+import { ProductImageDecorations } from "./ProductImageDecorations";
 import { ProductGallery } from "./ProductGallery";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,8 @@ import { getProductGallery } from "@/lib/product-images";
 interface ProductDetailModalProps {
   product: ProductItem | null;
   categoryName: string;
+  buyLabel: string;
+  appearance?: CardAppearance | undefined;
   userVote: "up" | "down" | null;
   isVoting: boolean;
   onClose: () => void;
@@ -19,6 +23,8 @@ interface ProductDetailModalProps {
 export function ProductDetailModal({
   product,
   categoryName,
+  buyLabel,
+  appearance,
   userVote,
   isVoting,
   onClose,
@@ -50,7 +56,10 @@ export function ProductDetailModal({
         <div className="grid max-h-[82vh] grid-cols-1 overflow-y-auto md:grid-cols-12">
           {/* Left Gallery Column */}
           <div className="border-b-4 border-ink bg-muted p-4 md:col-span-6 md:border-b-0 md:border-r-4">
-            <ProductGallery key={product.id} title={product.title} images={gallery} />
+            <div className="relative">
+              <ProductGallery key={product.id} title={product.title} images={gallery} />
+              <ProductImageDecorations appearance={appearance} topic={categoryName} />
+            </div>
           </div>
 
           {/* Right Details Column */}
@@ -98,13 +107,14 @@ export function ProductDetailModal({
               >
                 View full product page
               </Link>
+              <p className="text-sm">We may earn a commission if you buy through this link.</p>
               <Button asChild variant="brutalPink" size="lg" className="w-full text-base">
                 <a
                   href={"/go/" + encodeURIComponent(product.slug)}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                 >
-                  Visit retailer
+                  {buyLabel}
                   <ArrowUpRight className="h-5 w-5 stroke-[3]" />
                 </a>
               </Button>

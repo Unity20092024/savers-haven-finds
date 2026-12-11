@@ -23,7 +23,7 @@ export function VoteStrip({
 
   return (
     <div
-      className="grid grid-cols-2 gap-2"
+      className={cn("grid grid-cols-2 gap-2", compact && "w-fit max-w-full")}
       onClick={(e) => e.stopPropagation()}
       role="group"
       aria-label="Product rating votes"
@@ -39,8 +39,8 @@ export function VoteStrip({
           onVote("up");
         }}
         className={cn(
-          "flex flex-col items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
-          compact ? "py-1.5 px-2" : "py-2 px-3",
+          "flex items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
+          compact ? "min-h-11 min-w-11 gap-1 px-1.5 py-1" : "flex-col py-2 px-3",
           winner === "up"
             ? "bg-brand-lime text-ink brutal-shadow-sm"
             : "bg-paper text-ink hover:bg-brand-lime/50",
@@ -48,9 +48,21 @@ export function VoteStrip({
         )}
       >
         <span className="sr-only">Thumbs up, </span>
-        <span className="font-mono text-base font-bold leading-none tabular-nums">{thumbsUp}</span>
+        <span
+          className={cn(
+            "font-mono font-bold leading-none tabular-nums",
+            compact ? "text-sm" : "text-base",
+          )}
+        >
+          {thumbsUp}
+        </span>
         <span className="sr-only"> votes</span>
-        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide",
+            compact ? "order-first" : "mt-1",
+          )}
+        >
           <ThumbsUp aria-hidden className={cn("h-4 w-4", userVote === "up" && "fill-current")} />
         </span>
       </button>
@@ -66,8 +78,8 @@ export function VoteStrip({
           onVote("down");
         }}
         className={cn(
-          "flex flex-col items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
-          compact ? "py-1.5 px-2" : "py-2 px-3",
+          "flex items-center justify-center brutal-border cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60",
+          compact ? "min-h-11 min-w-11 gap-1 px-1.5 py-1" : "flex-col py-2 px-3",
           winner === "down"
             ? "bg-brand-pink text-ink brutal-shadow-sm"
             : "bg-paper text-ink hover:bg-brand-pink/35",
@@ -75,11 +87,21 @@ export function VoteStrip({
         )}
       >
         <span className="sr-only">Thumbs down, </span>
-        <span className="font-mono text-base font-bold leading-none tabular-nums">
+        <span
+          className={cn(
+            "font-mono font-bold leading-none tabular-nums",
+            compact ? "text-sm" : "text-base",
+          )}
+        >
           {thumbsDown}
         </span>
         <span className="sr-only"> votes</span>
-        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide",
+            compact ? "order-first" : "mt-1",
+          )}
+        >
           <ThumbsDown
             aria-hidden
             className={cn("h-4 w-4", userVote === "down" && "fill-current")}

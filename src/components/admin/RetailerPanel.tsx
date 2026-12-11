@@ -9,6 +9,8 @@ import { retailerInputSchema, slugifyCategory, type RetailerItem } from "@/lib/d
 const field = "mt-1 w-full bg-paper p-2 brutal-border";
 
 export function RetailerPanel({ retailers }: { retailers: RetailerItem[] }) {
+  const [search, setSearch] = useState("");
+  const [activeOnly, setActiveOnly] = useState(false);
   const [selected, setSelected] = useState<RetailerItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -78,6 +80,23 @@ export function RetailerPanel({ retailers }: { retailers: RetailerItem[] }) {
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="min-w-0 space-y-3 bg-paper p-4 brutal-border">
         <h2 className="font-display text-xl uppercase">Retailers</h2>
+        <label className="block">
+          Search retailers
+          <input
+            className={field}
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={activeOnly}
+            onChange={(event) => setActiveOnly(event.target.checked)}
+          />{" "}
+          Active retailers only
+        </label>
         <label>
           Choose retailer
           <select
@@ -88,11 +107,20 @@ export function RetailerPanel({ retailers }: { retailers: RetailerItem[] }) {
             }
           >
             <option value="">New retailer</option>
-            {retailers.map((retailer) => (
-              <option key={retailer.id} value={retailer.id}>
-                {retailer.name} ({retailer.slug})
-              </option>
-            ))}
+            {retailers
+              .filter(
+                (retailer) =>
+                  retailer.id === selected?.id ||
+                  ((!activeOnly || retailer.is_active) &&
+                    `${retailer.name} ${retailer.slug}`
+                      .toLowerCase()
+                      .includes(search.trim().toLowerCase())),
+              )
+              .map((retailer) => (
+                <option key={retailer.id} value={retailer.id}>
+                  {retailer.name} ({retailer.slug})
+                </option>
+              ))}
           </select>
         </label>
         <form key={selected?.id ?? "new"} onSubmit={save}>
@@ -117,7 +145,7 @@ export function RetailerPanel({ retailers }: { retailers: RetailerItem[] }) {
               />
             </label>
             <label>
-              Affiliate program
+              Existing program label
               <input
                 className={field}
                 name="affiliate"

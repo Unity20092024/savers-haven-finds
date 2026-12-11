@@ -8,6 +8,21 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { next?: string } => {
+    const next = search["next"];
+    return typeof next === "string" &&
+      (next === "/community" ||
+        /^\/community\?activity=[0-9a-f-]{36}$/.test(next) ||
+        next === "/admin" ||
+        next === "/account#submit-a-deal" ||
+        next === "/account#saved-finds" ||
+        next === "/show-yo-stuff?post=true" ||
+        /^\/show-yo-stuff\?photo=[0-9a-f-]{36}$/.test(next) ||
+        /^\/deals\/[a-z0-9-]{1,160}#discussion$/.test(next) ||
+        /^\/articles\/[a-z0-9][a-z0-9-]{0,139}$/.test(next))
+      ? { next }
+      : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign In — SAVERS HAVEN" },
@@ -21,15 +36,12 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type AuthMode = "signin" | "forgot";
-
-async function signedInDestination(userId: string) {
-  const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  return data === true ? "/admin" : "/";
-}
+type AuthMode = "signin" | "forgot" | "join";
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
+  const returnUrl = next ? `/auth?next=${encodeURIComponent(next)}` : "/auth";
   const [mode, setMode] = useState<AuthMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,13 +53,16 @@ function AuthPage() {
     let mounted = true;
     void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
-      const to = await signedInDestination(data.user.id);
-      if (mounted) void navigate({ to });
+      const to = "/account";
+      if (mounted) {
+        if (next) window.location.assign(next);
+        else void navigate({ to });
+      }
     });
     return () => {
       mounted = false;
     };
-  }, [navigate]);
+  }, [navigate, next]);
 
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
@@ -61,13 +76,27 @@ function AuthPage() {
         if (error) throw error;
         setResetSent(true);
         toast.success("Password reset link sent.");
+      } else if (mode === "join") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: window.location.origin + returnUrl },
+        });
+        if (error) throw error;
+        if (data.session) {
+          if (next) window.location.assign(next);
+          else void navigate({ to: "/account" });
+        } else toast.success("Check your inbox for a confirmation link.");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) throw error;
-        if (data.user) void navigate({ to: await signedInDestination(data.user.id) });
+        if (data.user) {
+          if (next) window.location.assign(next);
+          else void navigate({ to: "/account" });
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Authentication failed";
@@ -81,7 +110,7 @@ function AuthPage() {
     setErrorMsg(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/auth" },
+      options: { redirectTo: window.location.origin + returnUrl },
     });
     if (error) setErrorMsg(error.message);
   }
@@ -173,6 +202,32 @@ function AuthPage() {
                 </div>
               ) : null}
 
+              {mode !== "forgot" && (
+                <div className="flex justify-center gap-5 text-sm">
+                  <button
+                    type="button"
+                    aria-pressed={mode === "signin"}
+                    onClick={() => {
+                      setMode("signin");
+                      setErrorMsg(null);
+                    }}
+                    className="font-bold underline underline-offset-4"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "join"}
+                    onClick={() => {
+                      setMode("join");
+                      setErrorMsg(null);
+                    }}
+                    className="font-bold underline underline-offset-4"
+                  >
+                    Join Free
+                  </button>
+                </div>
+              )}
               <form onSubmit={handleEmailSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="auth-email" className="font-mono text-xs font-bold uppercase">
@@ -201,11 +256,11 @@ function AuthPage() {
                     <Input
                       id="auth-password"
                       type="password"
-                      autoComplete="current-password"
-                      minLength={6}
+                      autoComplete={mode === "join" ? "new-password" : "current-password"}
+                      minLength={mode === "join" ? 8 : 6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
+                      placeholder={mode === "join" ? "Minimum 8 characters" : undefined}
                       className="brutal-border bg-paper"
                       required
                     />
@@ -223,7 +278,9 @@ function AuthPage() {
                     ? "Please wait..."
                     : mode === "forgot"
                       ? "Send Reset Link"
-                      : "Sign In"}
+                      : mode === "join"
+                        ? "Create Account"
+                        : "Sign In"}
                 </Button>
               </form>
 
