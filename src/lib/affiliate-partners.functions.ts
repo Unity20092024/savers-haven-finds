@@ -1,3 +1,4 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
@@ -6,20 +7,71 @@ import { clickRange, networkInput, programInput, reportRow } from "./affiliate-p
 
 export const getAffiliatePartners = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data: allowed } = await context.supabase.rpc("has_role", {
+  .validator((input) =>
+    adminPage
+      .extend({
+        networkPage: z.number().int().min(1).max(1000000).default(1),
+        activeOnly: z.boolean().default(false),
+        picker: z.boolean().default(false),
+        retailerId: z.uuid().or(z.literal("")).optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { data: allowed } = await db.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     });
     if (!allowed) throw new Error("Administrator access required.");
-    const [networks, programs] = await Promise.all([
-      context.supabase.from("affiliate_networks").select("*").order("name").range(0, 999),
-      context.supabase.from("affiliate_programs").select("*").order("name").range(0, 999),
+    let networkQuery = db.from("affiliate_networks").select("*", { count: "exact" });
+    let programQuery = db
+      .from("affiliate_programs")
+      .select("*,affiliate_networks(name),retailers(name)", { count: "exact" });
+    if (data.activeOnly) {
+      networkQuery = networkQuery.eq("is_active", true);
+      programQuery = programQuery.eq("is_active", true);
+    }
+    if (data.q) {
+      networkQuery = networkQuery.ilike("name", likeContains(data.q));
+      programQuery = programQuery.ilike("name", likeContains(data.q));
+    }
+    if (data.retailerId) programQuery = programQuery.eq("retailer_id", data.retailerId);
+    const column = data.sort === "oldest" ? "created_at" : "name";
+    const start = (data.page - 1) * data.size;
+    const networkStart = (data.networkPage - 1) * data.size;
+    const [networks, programs, networkOptions] = await Promise.all([
+      networkQuery
+        .order(column)
+        .order("id")
+        .range(networkStart, networkStart + data.size - 1),
+      data.picker && !data.retailerId
+        ? { data: [], error: null, count: 0 }
+        : programQuery
+            .order(column)
+            .order("id")
+            .range(start, start + data.size - 1),
+      db.from("affiliate_networks").select("*").order("name").limit(100),
     ]);
     if (networks.error?.code === "PGRST205")
-      return { available: false as const, networks: [], programs: [] };
-    if (networks.error || programs.error) throw new Error("Could not load affiliate partners.");
-    return { available: true as const, networks: networks.data, programs: programs.data };
+      return {
+        available: false as const,
+        networks: [],
+        programs: [],
+        networkOptions: [],
+        programTotal: 0,
+        networkTotal: 0,
+      };
+    if (networks.error || programs.error || networkOptions.error)
+      throw new Error("Could not load affiliate partners.");
+    return {
+      available: true as const,
+      networks: networks.data,
+      programs: programs.data ?? [],
+      networkOptions: networkOptions.data,
+      networkTotal: networks.count ?? 0,
+      programTotal: programs.count ?? 0,
+    };
   });
 
 export const saveAffiliateNetwork = createServerFn({ method: "POST" })

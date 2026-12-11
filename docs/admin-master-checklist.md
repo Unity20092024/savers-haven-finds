@@ -51,3 +51,7 @@ See [the resource usage and recovery report](resource-usage-and-recovery.md) for
 - The current encrypted recovery checkpoint and isolated restore are documented in [the December 8 recovery record](recovery-checkpoint-20261208.md). This checkpoint meets the application and Storage rehearsal requirement. The shared deployment still needs an explicitly sequenced migration and recovery window. Both pending community migrations and the retailer-notes restriction remain unapplied on the hosted database.
 - Writable hosted staging remains blocked on owner approval for a separate Free project and independently scoped Cloudflare credentials. The current shared preview can be used for read-only smoke checks.
 - Independent editorial work remains open for full WYSIWYG editing, server draft recovery, device iframes, author profiles, gift guides, richer activity scheduling and moderation, share/referral analytics, external SEO link and schema diagnostics and published image crop export. The detailed matrix tracks the remaining product, community, acceptance and deployment requirements. No completion status has been assigned to the master checklist.
+
+## December 11 SEO Studio and catalog scale
+
+The [SEO Studio verification and admin audit](seo-studio-verification.md) tracks the indexed catalog, record editors, social previews, URL permanence, crawler output and pagination work. Shared Supabase migration and hosted authenticated verification remain pending.

@@ -4,7 +4,7 @@ import { triviaQuestions } from "@/lib/community-trivia";
 import { ActivityEntry, MatchupChoices } from "@/components/community/ActivityParticipation";
 import { activityLabels, activityStatusLabels } from "@/lib/community-matchups";
 import { SharingActions } from "@/components/storefront/SharingActions";
-import { socialHead } from "@/lib/social-metadata";
+import { searchCopy, socialCopy, socialHead, socialMetadataSchema } from "@/lib/social-metadata";
 import { PageAdvertising } from "@/components/storefront/AdPlacement";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,27 +16,51 @@ import { readRows, useMemberId } from "@/lib/community";
 import { loadCommunityActivities } from "@/lib/community-activities.functions";
 
 export const Route = createFileRoute("/community")({
-  validateSearch: z.object({ activity: z.uuid().optional().catch(undefined) }),
+  validateSearch: z.object({
+    activity: z.uuid().optional().catch(undefined),
+    story: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{0,139}$/)
+      .optional()
+      .catch(undefined),
+  }),
   staleTime: 15_000,
-  loaderDeps: ({ search }) => ({ activity: search.activity }),
+  loaderDeps: ({ search }) => ({ activity: search.activity, story: search.story }),
   loader: async ({ deps }) => {
     const data = await loadCommunityActivities({ data: deps });
-    if (deps.activity && !data.activities.length) throw notFound();
+    if ((deps.activity || deps.story) && !data.activities.length) throw notFound();
     return data;
   },
   head: ({ loaderData, match }) => {
-    const activity = match.loaderDeps?.activity ? loaderData?.activities[0] : undefined;
+    const activity =
+      match.loaderDeps?.activity || match.loaderDeps?.story ? loaderData?.activities[0] : undefined;
     if (activity && loaderData?.available) {
+      const settings = socialMetadataSchema.safeParse(activity.social_metadata).data;
+      const social = socialCopy(
+        activity.title,
+        activity.prompt,
+        activity.option_images?.find(Boolean) ?? "",
+        settings,
+      );
+      const search = searchCopy(activity.title + " — Savers Haven", activity.prompt, settings);
       const meta = socialHead({
-        title: activity.title,
-        description: activity.prompt,
-        image: activity.option_images?.find(Boolean) ?? "",
+        ...social,
+        settings,
         origin: loaderData.origin,
-        path: `/community?activity=${activity.id}`,
+        path: activity.seo_slug
+          ? `/community?story=${activity.seo_slug}`
+          : `/community?activity=${activity.id}`,
         type: "website",
         imageAlt: activity.title,
       });
-      return { ...meta, meta: [{ title: `${activity.title} — Savers Haven` }, ...meta.meta] };
+      return {
+        ...meta,
+        meta: [
+          { title: search.title },
+          { name: "description", content: search.description },
+          ...meta.meta,
+        ],
+      };
     }
     return {
       meta: [
@@ -56,7 +80,8 @@ const badge = (points: number) =>
 
 function CommunityPage() {
   const data = Route.useLoaderData();
-  const selected = Route.useSearch().activity;
+  const { activity, story } = Route.useSearch();
+  const selected = activity ?? (story ? data.activities[0]?.id : undefined);
   const [now] = useState(Date.now);
   const member = useMemberId();
   const router = useRouter();

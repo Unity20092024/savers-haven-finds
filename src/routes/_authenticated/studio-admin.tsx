@@ -1,4 +1,5 @@
-import { ArticleDiagnostics } from "@/components/admin/ArticleDiagnostics";
+import { SeoStudio } from "@/components/admin/SeoStudio";
+import { seoListSearch } from "@/lib/seo-studio";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,13 +20,13 @@ import {
 import { z } from "zod";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { StorefrontPage } from "@/components/storefront/Discovery";
-import { articleEditorDataFn } from "@/lib/articles.functions";
 import { articleFormatLabels, type articleFormats } from "@/lib/articles";
-import { getAdminDashboardData } from "@/lib/deals.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/studio-admin")({
-  validateSearch: z.object({
+  validateSearch: seoListSearch.extend({
+    edit: z.uuid().optional().catch(undefined),
+    preview: z.boolean().optional().catch(undefined),
     area: z.enum(["viral", "seo", "media"]).catch("viral").default("viral"),
   }),
   head: () => ({
@@ -51,7 +52,9 @@ const editorial = [
 
 function StudioAdmin() {
   const { user } = Route.useRouteContext();
-  const { area } = Route.useSearch();
+  const search = Route.useSearch();
+  const { area } = search;
+  const navigate = Route.useNavigate();
   const role = useQuery({
     queryKey: ["studio-role", user.id],
     queryFn: async () => {
@@ -74,7 +77,11 @@ function StudioAdmin() {
           {area === "viral" ? (
             <ViralLauncher />
           ) : area === "seo" ? (
-            <SeoOverview actor={user.id} />
+            <SeoStudio
+              actor={user.id}
+              search={search}
+              navigate={(changes) => void navigate({ search: { ...search, ...changes } })}
+            />
           ) : (
             <MediaLibrary actor={user.id} />
           )}
@@ -143,55 +150,6 @@ function ViralLauncher() {
         </li>
       ))}
     </ul>
-  );
-}
-function SeoOverview({ actor }: { actor: string }) {
-  const data = useQuery({
-    queryKey: ["seo-studio", actor],
-    queryFn: async () => Promise.all([articleEditorDataFn(), getAdminDashboardData()]),
-  });
-  if (data.isPending) return <p role="status">Loading metadata…</p>;
-  if (data.isError) return <p role="alert">Metadata could not be loaded.</p>;
-  const [editor, catalog] = data.data;
-  if (!editor.authorized || !catalog.isAdmin)
-    return <p role="alert">Administrator access required.</p>;
-  return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <section className="min-w-0 space-y-2 border-2 border-ink bg-paper p-4">
-        <h2 className="font-display">Article diagnostics</h2>
-        {!editor.articles.length && <p>No article drafts or posts.</p>}
-        {editor.articles.map((a) => (
-          <div key={a.id} className="border-t border-ink/25 pt-2">
-            <a
-              href={`/articles-admin?article=${a.id}`}
-              className="min-h-11 break-words font-bold underline"
-            >
-              {a.title}
-            </a>
-            <ArticleDiagnostics article={a} compact />
-          </div>
-        ))}
-      </section>
-      <section className="min-w-0 space-y-2 border-2 border-ink bg-paper p-4">
-        <h2 className="font-display">Product diagnostics</h2>
-        <a
-          href="/admin?tab=design"
-          className="inline-flex min-h-11 items-center font-bold underline"
-        >
-          Open product appearance and metadata
-        </a>
-        {catalog.products.map((p) => (
-          <div key={p.id} className="border-t border-ink/25 pt-2">
-            <p className="break-words font-bold">{p.title}</p>
-            <p className="text-sm">
-              {catalog.design.productAppearance?.[p.id]?.social?.noindex ? "Noindex · " : ""}
-              {p.short_description ? "Description available" : "Add a description"}
-              {!p.primary_image_url ? " · No primary image" : ""}
-            </p>
-          </div>
-        ))}
-      </section>
-    </div>
   );
 }
 function MediaLibrary({ actor }: { actor: string }) {

@@ -596,6 +596,9 @@ export type Database = {
           options: string[]
           prompt: string
           published: boolean
+          seo_slug: string | null
+          seo_slug_locked: boolean
+          social_metadata: NonNullable<Json>
           title: string
           trivia_questions: Json | null
         }
@@ -610,6 +613,9 @@ export type Database = {
           options?: string[]
           prompt: string
           published?: boolean
+          seo_slug?: string | null
+          seo_slug_locked?: boolean
+          social_metadata?: NonNullable<Json>
           title: string
           trivia_questions?: Json | null
         }
@@ -623,6 +629,9 @@ export type Database = {
           options?: string[]
           prompt?: string
           published?: boolean
+          seo_slug?: string | null
+          seo_slug_locked?: boolean
+          social_metadata?: NonNullable<Json>
           title?: string
           trivia_questions?: Json | null
         }
@@ -1316,6 +1325,7 @@ export type Database = {
           promo_ends_at: string | null;
           promo_starts_at: string | null;
           retailer_id: string | null;
+          seo_slug_locked: boolean;
           short_description: string;
           slug: string;
           sort_order: number;
@@ -1347,6 +1357,7 @@ export type Database = {
           promo_ends_at?: string | null;
           promo_starts_at?: string | null;
           retailer_id?: string | null;
+          seo_slug_locked?: boolean;
           short_description: string;
           slug: string;
           sort_order?: number;
@@ -1377,6 +1388,7 @@ export type Database = {
           promo_ends_at?: string | null;
           promo_starts_at?: string | null;
           retailer_id?: string | null;
+          seo_slug_locked?: boolean;
           short_description?: string;
           slug?: string;
           sort_order?: number;
@@ -1493,6 +1505,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_seo_catalog: {
+        Args: {
+          p_category: string; p_kind: string; p_page: number; p_quality: string;
+          p_search: string; p_size: number; p_sort: string; p_status: string;
+        };
+        Returns: Json;
+      };
+      admin_save_product_seo: {
+        Args: {
+          p_expected_slug: string; p_expected_social: Json; p_id: string;
+          p_slug: string; p_social: Json;
+        };
+        Returns: undefined;
+      };
       import_affiliate_conversions: {
         Args: {
           p_admin: string;

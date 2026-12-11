@@ -1,3 +1,4 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { homeArticleSectionSchema } from "./homepage-editorial";
@@ -174,27 +175,40 @@ export const recordArticleViewFn = createServerFn({ method: "POST" })
 
 export const articleEditorDataFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => adminPage.extend({ id: z.uuid().optional() }).parse(input ?? {}))
+  .handler(async ({ context, data }) => {
     const { data: admin, error } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     });
     if (error || !admin) return { authorized: false as const };
-    const [result, defaults] = await Promise.all([
-      context.supabase
-        .from("articles")
-        .select("*")
-        .order("updated_at", { ascending: false })
-        .limit(100),
+    const table = context.supabase.from("articles");
+    let options = table.select("id,title", { count: "exact" });
+    if (data.q) options = options.ilike("title", likeContains(data.q));
+    const sort = data.sort === "title" ? "title" : "updated_at";
+    const start = (data.page - 1) * data.size;
+    const [result, selected, defaults] = await Promise.all([
+      options
+        .order(sort, { ascending: data.sort !== "default" })
+        .order("id")
+        .range(start, start + data.size - 1),
+      data.id ? table.select("*").eq("id", data.id).maybeSingle() : { data: null, error: null },
       articleGlobals(),
     ]);
-    if (result.error)
+    const failure = selected.error ?? result.error;
+    if (failure)
       throw new Error(
-        result.error.code === "PGRST205"
+        failure.code === "PGRST205"
           ? "The article migration has not been applied to this environment."
-          : result.error.message,
+          : failure.message,
       );
-    return { authorized: true as const, articles: result.data.map(articleFromRow), defaults };
+    return {
+      authorized: true as const,
+      articles: result.data ?? [],
+      total: result.count ?? 0,
+      selected: selected.data ? articleFromRow(selected.data) : null,
+      defaults,
+    };
   });
 
 export const saveArticleFn = createServerFn({ method: "POST" })

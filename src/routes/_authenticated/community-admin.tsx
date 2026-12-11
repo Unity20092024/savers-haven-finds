@@ -1,3 +1,6 @@
+import { ManagementFilters } from "@/components/admin/ManagementFilters";
+import { ManagementPagination } from "@/components/admin/ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
 import { z } from "zod";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -38,10 +41,12 @@ const field = "mt-1 block w-full rounded border border-ink bg-paper p-2";
 function CommunityAdmin() {
   const { user } = Route.useRouteContext();
   const member = useMemberId();
+  const [page, setPage] = useState(initialAdminPage);
   const query = useQuery({
-    queryKey: ["community-staff", user.id],
+    queryKey: ["community-staff", user.id, page],
+    placeholderData: (previous) => previous,
     enabled: member === user.id,
-    queryFn: () => loadCommunityStaff(),
+    queryFn: () => loadCommunityStaff({ data: page }),
   });
   const data = member === user.id ? query.data : undefined;
   const search = Route.useSearch();
@@ -282,7 +287,20 @@ function CommunityAdmin() {
           )}
           <section className="space-y-3">
             <h2 className="font-display text-lg">Activities</h2>
-            {!data.activities.length && <p>No activity drafts yet.</p>}
+            {!editingId && (
+              <>
+                <ManagementFilters label="Search activity title" value={page} onChange={setPage} />
+                {!query.isPlaceholderData && (
+                  <ManagementPagination
+                    page={page.page}
+                    size={page.size}
+                    total={data.activityTotal}
+                    onPage={(next) => setPage({ ...page, page: next })}
+                  />
+                )}
+              </>
+            )}
+            {!data.activities.length && <p>No activities match this search.</p>}
             <ul className="space-y-2">
               {data.activities.map((activity) => (
                 <li

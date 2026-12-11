@@ -45,8 +45,46 @@ export const Route = createFileRoute("/api/public/media/$")({
               (filter) => `blocks.cs.${JSON.stringify(JSON.stringify(filter))}`,
             ),
           ];
-          const proof = await records().or(filters.join(","));
-          if (proof.error || !proof.data.length) return new Response("Not found", { status: 404 });
+          const [proof, activity, setting] = await Promise.all([
+            records().or(filters.join(",")),
+            supabaseAdmin
+              .from("community_activities")
+              .select("id")
+              .eq("published", true)
+              .or(
+                `social_metadata->>image.eq.${reference},social_metadata->x->>image.eq.${reference}`,
+              )
+              .limit(1),
+            supabaseAdmin
+              .from("site_settings")
+              .select("value")
+              .eq("key", "homepage_design")
+              .eq("is_public", true)
+              .maybeSingle(),
+          ]);
+          const productIds = Object.entries(readDesign(setting.data?.value).productAppearance ?? {})
+            .filter(
+              ([, appearance]) =>
+                appearance.social?.image === reference || appearance.social?.x?.image === reference,
+            )
+            .map(([id]) => id);
+          let publishedProduct = false;
+          if (!proof.data?.length && !activity.data?.length) {
+            for (let start = 0; start < productIds.length; start += 100) {
+              const product = await supabaseAdmin
+                .from("products")
+                .select("id")
+                .eq("is_published", true)
+                .in("id", productIds.slice(start, start + 100))
+                .limit(1);
+              if (product.data?.length) {
+                publishedProduct = true;
+                break;
+              }
+            }
+          }
+          if (!proof.data?.length && !activity.data?.length && !publishedProduct)
+            return new Response("Not found", { status: 404 });
         } else if (rawPath.startsWith("products/editorial/")) {
           const { data: setting } = await supabaseAdmin
             .from("site_settings")

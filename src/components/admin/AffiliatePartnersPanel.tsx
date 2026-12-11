@@ -1,4 +1,7 @@
-import { affiliatePartnersQuery } from "@/lib/affiliate-partners-query";
+import { ManagementPagination } from "./ManagementPagination";
+import { ManagementFilters } from "./ManagementFilters";
+import { initialAdminPage } from "@/lib/admin-pagination";
+import { getAffiliatePartners } from "@/lib/affiliate-partners.functions";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,17 +36,18 @@ export function AffiliatePartnersPanel({
   products: ProductItem[];
   retailers: RetailerItem[];
 }) {
-  const partners = useQuery(affiliatePartnersQuery);
-  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(initialAdminPage);
+  const [networkPage, setNetworkPage] = useState(1);
   const [activeOnly, setActiveOnly] = useState(false);
+  const partners = useQuery({
+    queryKey: ["affiliate-partners", "management", page, networkPage, activeOnly],
+    queryFn: () =>
+      getAffiliatePartners({ data: { ...page, networkPage, activeOnly, picker: false } }),
+    placeholderData: (previous) => previous,
+  });
   const [network, setNetwork] = useState<Network | "new">();
   const [program, setProgram] = useState<Program | "new">();
   const data = partners.data;
-  const networkName = (id: string | null) =>
-    data?.networks.find((item) => item.id === id)?.name || "Direct program";
-  const retailerName = (id: string) => retailers.find((item) => item.id === id)?.name || "Retailer";
-  const includes = (name: string, active: boolean) =>
-    (!activeOnly || active) && name.toLowerCase().includes(search.trim().toLowerCase());
   async function refresh() {
     await partners.refetch();
   }
@@ -56,21 +60,24 @@ export function AffiliatePartnersPanel({
       {data?.available === false && <p>Affiliate partners await the hosted database migration.</p>}
       {data?.available && (
         <>
+          <ManagementFilters
+            label="Search affiliate partner name"
+            value={page}
+            onChange={(next) => {
+              setPage(next);
+              setNetworkPage(1);
+            }}
+          />
           <div className={group}>
-            <label>
-              Search affiliate partners
-              <input
-                className={field}
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={activeOnly}
-                onChange={(event) => setActiveOnly(event.target.checked)}
+                onChange={(event) => {
+                  setActiveOnly(event.target.checked);
+                  setNetworkPage(1);
+                  setPage({ ...page, page: 1 });
+                }}
               />
               Active partners only
             </label>
@@ -92,41 +99,47 @@ export function AffiliatePartnersPanel({
               />
             )}
             <ul className="divide-y divide-ink/20">
-              {data.networks
-                .filter((item) => includes(item.name, item.is_active))
-                .map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
+              {data.networks.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <span className="min-w-0 wrap-anywhere">
+                    <strong>{item.name}</strong> · {item.approval} ·{" "}
+                    {item.is_active ? "Active" : "Inactive"}
+                    {item.approval_source && (
+                      <small className="block">{item.approval_source}</small>
+                    )}
+                    {item.website_url && (
+                      <a
+                        href={item.website_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-sm underline"
+                      >
+                        Official website
+                      </a>
+                    )}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
+                    onClick={() => setNetwork(item)}
                   >
-                    <span className="min-w-0 wrap-anywhere">
-                      <strong>{item.name}</strong> · {item.approval} ·{" "}
-                      {item.is_active ? "Active" : "Inactive"}
-                      {item.approval_source && (
-                        <small className="block">{item.approval_source}</small>
-                      )}
-                      {item.website_url && (
-                        <a
-                          href={item.website_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block text-sm underline"
-                        >
-                          Official website
-                        </a>
-                      )}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
-                      onClick={() => setNetwork(item)}
-                    >
-                      Edit {item.name}
-                    </Button>
-                  </li>
-                ))}
+                    Edit {item.name}
+                  </Button>
+                </li>
+              ))}
             </ul>
+            {!partners.isPlaceholderData && (
+              <ManagementPagination
+                page={networkPage}
+                size={page.size}
+                total={data.networkTotal}
+                onPage={setNetworkPage}
+              />
+            )}
           </section>
           <section className="space-y-2">
             <h3 className="font-display text-lg">Advertiser and direct programs</h3>
@@ -138,7 +151,7 @@ export function AffiliatePartnersPanel({
                 key={program === "new" ? "new" : program.id}
                 original={program === "new" ? undefined : program}
                 retailers={retailers}
-                networks={data.networks}
+                networks={data.networkOptions}
                 done={async () => {
                   setProgram(undefined);
                   await refresh();
@@ -147,41 +160,40 @@ export function AffiliatePartnersPanel({
               />
             )}
             <ul className="divide-y divide-ink/20">
-              {data.programs
-                .filter((item) =>
-                  includes(
-                    [item.name, retailerName(item.retailer_id), networkName(item.network_id)].join(
-                      " ",
-                    ),
-                    item.is_active,
-                  ),
-                )
-                .map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
+              {data.programs.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <span className="min-w-0 wrap-anywhere">
+                    <strong>{item.name}</strong> · {item.retailers?.name ?? "Retailer"} ·{" "}
+                    {item.affiliate_networks?.name ?? "Direct program"} · {item.approval} ·{" "}
+                    {item.is_active ? "Active" : "Inactive"}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
+                    onClick={() => setProgram(item)}
                   >
-                    <span className="min-w-0 wrap-anywhere">
-                      <strong>{item.name}</strong> · {retailerName(item.retailer_id)} ·{" "}
-                      {networkName(item.network_id)} · {item.approval} ·{" "}
-                      {item.is_active ? "Active" : "Inactive"}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-auto min-h-10 max-w-full whitespace-normal text-left wrap-anywhere"
-                      onClick={() => setProgram(item)}
-                    >
-                      Edit {item.name}
-                    </Button>
-                  </li>
-                ))}
+                    Edit {item.name}
+                  </Button>
+                </li>
+              ))}
             </ul>
+            {!partners.isPlaceholderData && (
+              <ManagementPagination
+                page={page.page}
+                size={page.size}
+                total={data.programTotal}
+                onPage={(next) => setPage({ ...page, page: next })}
+              />
+            )}
           </section>
           <AffiliateAnalytics
             products={products}
             retailers={retailers}
-            networks={data.networks}
+            networks={data.networkOptions}
             programs={data.programs}
           />
         </>

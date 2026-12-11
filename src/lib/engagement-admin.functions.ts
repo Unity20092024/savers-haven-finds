@@ -1,3 +1,4 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -17,24 +18,62 @@ const actionSchema = z.object({
 
 export const engagementAdminData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data: admin, error } = await context.supabase.rpc("has_role", {
+  .validator((input) =>
+    adminPage.extend({ historyPage: z.number().int().min(1).max(1000000) }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { data: admin, error } = await db.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     });
     if (error || !admin) return { authorized: false as const };
     const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [products, articles, totals, history] = await Promise.all([
-      context.supabase.from("products").select("id,title").order("title"),
-      context.supabase.from("articles").select("id,title,view_count").order("title"),
-      getSupabaseAdmin().rpc("get_recorded_product_engagement"),
-      context.supabase
+    let productQuery = db.from("products").select("id,title", { count: "exact" });
+    let articleQuery = db.from("articles").select("id,title,view_count", { count: "exact" });
+    if (data.q) {
+      productQuery = productQuery.ilike("title", likeContains(data.q));
+      articleQuery = articleQuery.ilike("title", likeContains(data.q));
+    }
+    const start = (data.page - 1) * data.size;
+    const historyStart = (data.historyPage - 1) * 25;
+    const column = data.sort === "oldest" ? "created_at" : "title";
+    const [products, articles, history] = await Promise.all([
+      productQuery
+        .order(column)
+        .order("id")
+        .range(start, start + data.size - 1),
+      articleQuery
+        .order(column)
+        .order("id")
+        .range(start, start + data.size - 1),
+      db
         .from("historical_engagement_entries")
-        .select("*")
+        .select("*", { count: "exact" })
         .order("created_at", { ascending: false })
-        .limit(100),
+        .order("id")
+        .range(historyStart, historyStart + 24),
     ]);
-    const failure = [products.error, articles.error, totals.error, history.error].find(Boolean);
+    const productIds = products.data?.map(({ id }) => id) ?? [];
+    const historyIds = history.data?.map(({ id }) => id) ?? [];
+    const [totals, corrections] = await Promise.all([
+      productIds.length
+        ? getSupabaseAdmin().rpc("get_recorded_product_engagement").in("product_id", productIds)
+        : { data: [], error: null },
+      historyIds.length
+        ? db
+            .from("historical_engagement_entries")
+            .select("supersedes_id")
+            .in("supersedes_id", historyIds)
+        : { data: [], error: null },
+    ]);
+    const failure = [
+      products.error,
+      articles.error,
+      totals.error,
+      history.error,
+      corrections.error,
+    ].find(Boolean);
     if (failure) throw new Error(failure.message);
     return {
       authorized: true as const,
@@ -42,6 +81,9 @@ export const engagementAdminData = createServerFn({ method: "GET" })
       articles: articles.data ?? [],
       totals: totals.data ?? [],
       history: history.data ?? [],
+      historyTotal: history.count ?? 0,
+      superseded: corrections.data?.map((row) => row.supersedes_id) ?? [],
+      subjectTotal: Math.max(products.count ?? 0, articles.count ?? 0),
     };
   });
 

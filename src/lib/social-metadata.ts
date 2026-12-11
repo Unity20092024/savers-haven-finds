@@ -41,10 +41,16 @@ export const socialMetadataSchema = previewContent.extend({
   seoDescription: z.string().trim().max(320).optional(),
   canonical: publicUrl.optional(),
   noindex: z.boolean().optional(),
+  secondaryKeywords: z.string().trim().max(300).optional(),
   focusKeyword: z.string().trim().max(80).optional(),
   imageAlt: z.string().trim().max(180).optional(),
   caption: z.string().trim().max(400).optional(),
-  x: previewContent.extend({ imageAlt: z.string().trim().max(180).optional() }).optional(),
+  x: previewContent
+    .extend({
+      imageAlt: z.string().trim().max(180).optional(),
+      card: z.enum(["summary", "summary_large_image"]).optional(),
+    })
+    .optional(),
 });
 export type SocialMetadata = z.infer<typeof socialMetadataSchema>;
 
@@ -97,7 +103,7 @@ export function socialHead({
     links: [{ rel: "canonical", href: url }],
     meta: [
       ...(settings?.noindex ? [{ name: "robots", content: "noindex, follow" }] : []),
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: settings?.x?.card ?? "summary_large_image" },
       { name: "twitter:title", content: settings?.x?.title || title },
       { name: "twitter:description", content: settings?.x?.description || description },
       ...(xPicture &&

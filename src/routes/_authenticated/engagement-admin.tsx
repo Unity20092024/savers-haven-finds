@@ -1,3 +1,6 @@
+import { ManagementFilters } from "@/components/admin/ManagementFilters";
+import { ManagementPagination } from "@/components/admin/ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -34,10 +37,13 @@ const field = "mt-1 block w-full min-w-0 rounded border border-ink/40 bg-paper p
 function EngagementAdmin() {
   const { user } = Route.useRouteContext();
   const member = useMemberId();
+  const [page, setPage] = useState(initialAdminPage);
+  const [historyPage, setHistoryPage] = useState(1);
   const query = useQuery({
-    queryKey: ["engagement-admin", user.id],
+    queryKey: ["engagement-admin", user.id, page, historyPage],
+    placeholderData: (previous) => previous,
     enabled: member === user.id,
-    queryFn: () => engagementAdminData(),
+    queryFn: () => engagementAdminData({ data: { ...page, historyPage } }),
   });
   const [entry, setEntry] = useState<HistoricalEngagementInput>(empty);
   const [busy, setBusy] = useState(false);
@@ -47,6 +53,10 @@ function EngagementAdmin() {
     value: HistoricalEngagementInput[K],
   ) => setEntry((old) => ({ ...old, [key]: value }));
   const correction = !!entry.supersedes_id;
+  const subjects =
+    entry.subject_kind === "product"
+      ? data?.authorized && data.products
+      : data?.authorized && data.articles;
   return (
     <StorefrontPage title="Engagement records">
       <Link to="/admin" className="font-bold underline">
@@ -57,6 +67,20 @@ function EngagementAdmin() {
       {data?.authorized === false && <p role="alert">Administrator access required.</p>}
       {data?.authorized && (
         <>
+          <ManagementFilters
+            label="Search product or article title"
+            value={page}
+            onChange={setPage}
+          />
+          {!query.isPlaceholderData && (
+            <ManagementPagination
+              page={page.page}
+              size={page.size}
+              total={data.subjectTotal}
+              onPage={(next) => setPage({ ...page, page: next })}
+            />
+          )}
+
           <AdminNavigation current="Engagement & Audit" />
           <section className="space-y-3 rounded-lg border border-ink/25 bg-paper p-4">
             <h2 className="font-display text-xl">Recorded activity</h2>
@@ -161,13 +185,18 @@ function EngagementAdmin() {
                     onChange={(event) => patch("subject_id", event.target.value)}
                   >
                     <option value="">Select an item</option>
-                    {(entry.subject_kind === "product" ? data.products : data.articles).map(
-                      (item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.title}
+                    {entry.subject_id &&
+                      subjects &&
+                      !subjects.some((item) => item.id === entry.subject_id) && (
+                        <option value={entry.subject_id}>
+                          Selected content · {entry.subject_id.slice(0, 8)}
                         </option>
-                      ),
-                    )}
+                      )}
+                    {(subjects || []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label>
@@ -256,10 +285,18 @@ function EngagementAdmin() {
           </section>
           <section className="space-y-3">
             <h2 className="font-display text-xl">Audit history</h2>
+            {!query.isPlaceholderData && (
+              <ManagementPagination
+                page={historyPage}
+                size={25}
+                total={data.historyTotal}
+                onPage={setHistoryPage}
+              />
+            )}
             {!data.history.length && <p>No historical entries yet.</p>}
             <ol className="space-y-3">
               {data.history.map((row) => {
-                const superseded = data.history.some((entry) => entry.supersedes_id === row.id);
+                const superseded = data.superseded.includes(row.id);
                 return (
                   <li key={row.id} className="space-y-1 rounded border border-ink/20 bg-paper p-3">
                     <p className="font-bold">

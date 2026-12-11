@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ArticleContent } from "@/components/articles/ArticleContent";
 import { StorefrontPage } from "@/components/storefront/Discovery";
 import { articleEditorDataFn } from "@/lib/articles.functions";
+import { initialAdminPage } from "@/lib/admin-pagination";
 import { articleSchema } from "@/lib/articles";
 import { useMemberId } from "@/lib/community";
 
@@ -19,12 +20,12 @@ function PrivateArticlePreview() {
   const member = useMemberId();
   const { id } = Route.useSearch();
   const query = useQuery({
-    queryKey: ["article-private-preview", user.id],
+    queryKey: ["article-private-preview", user.id, id],
     enabled: member === user.id,
-    queryFn: () => articleEditorDataFn(),
+    queryFn: () => articleEditorDataFn({ data: { ...initialAdminPage, id } }),
   });
   const authorized = query.data?.authorized ? query.data : undefined;
-  const saved = authorized ? authorized.articles.find((row) => row.id === id) : undefined;
+  const saved = authorized?.selected;
   let draft;
   if (authorized && saved && typeof window !== "undefined") {
     try {

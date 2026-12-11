@@ -71,7 +71,7 @@ export function ProductFormModal({
   const [retailerId, setRetailerId] = useState("");
   const [programId, setProgramId] = useState("");
   const [networkFilter, setNetworkFilter] = useState<string | null>(null);
-  const partners = useQuery({ ...affiliatePartnersQuery, enabled: open }).data;
+  const partners = useQuery({ ...affiliatePartnersQuery(retailerId), enabled: open }).data;
   const activeNetwork =
     networkFilter ?? partners?.programs.find((item) => item.id === programId)?.network_id ?? "";
 
@@ -353,7 +353,7 @@ export function ProductFormModal({
                     }}
                   >
                     <option value="">Direct or unassigned</option>
-                    {partners.networks
+                    {partners.networkOptions
                       .filter((item) => item.is_active || item.id === activeNetwork)
                       .map((item) => (
                         <option key={item.id} value={item.id}>

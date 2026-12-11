@@ -1,3 +1,6 @@
+import { ManagementFilters } from "@/components/admin/ManagementFilters";
+import { ManagementPagination } from "@/components/admin/ManagementPagination";
+import { initialAdminPage } from "@/lib/admin-pagination";
 import { ArticleDiagnostics } from "@/components/admin/ArticleDiagnostics";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import { AdminNavigation } from "@/components/admin/AdminNavigation";
@@ -58,12 +61,14 @@ function ArticleAdmin() {
   const { user } = Route.useRouteContext();
   const { format, article } = Route.useSearch();
   const member = useMemberId();
-  const query = useQuery({
-    queryKey: ["article-editor", user.id],
-    enabled: member === user.id,
-    queryFn: () => articleEditorDataFn(),
-  });
   const [selected, setSelected] = useState(article ?? "");
+  const [page, setPage] = useState(initialAdminPage);
+  const query = useQuery({
+    queryKey: ["article-editor", user.id, page, selected],
+    placeholderData: (previous) => previous,
+    enabled: member === user.id,
+    queryFn: () => articleEditorDataFn({ data: { ...page, id: selected || undefined } }),
+  });
   const data = member === user.id ? query.data : undefined;
   return (
     <StorefrontPage title="Article editor">
@@ -73,6 +78,16 @@ function ArticleAdmin() {
       {data?.authorized && (
         <>
           <AdminNavigation current="Editorial Studio" />
+          <ManagementFilters label="Search article title" value={page} onChange={setPage} />
+          {!query.isPlaceholderData && (
+            <ManagementPagination
+              page={page.page}
+              size={page.size}
+              total={data.total}
+              onPage={(next) => setPage({ ...page, page: next })}
+            />
+          )}
+          {!data.articles.length && !query.isFetching && <p>No articles match this search.</p>}
           <div className="flex flex-wrap items-end gap-4">
             <label className="min-w-48">
               Choose an article
@@ -82,6 +97,10 @@ function ArticleAdmin() {
                 className={field}
               >
                 <option value="">New article</option>
+                {data.selected &&
+                  !data.articles.some((article) => article.id === data.selected?.id) && (
+                    <option value={data.selected.id}>{data.selected.title}</option>
+                  )}
                 {data.articles.map((article) => (
                   <option key={article.id} value={article.id}>
                     {article.title}
@@ -93,17 +112,25 @@ function ArticleAdmin() {
               Back to admin
             </Link>
           </div>
-          <Editor
-            key={`${selected}:${format ?? "article"}`}
-            format={format}
-            actor={user.id}
-            record={data.articles.find((item) => item.id === selected)}
-            initialDefaults={data.defaults}
-            onSaved={async (id) => {
-              await query.refetch();
-              setSelected(id);
-            }}
-          />
+          {selected && query.isPlaceholderData && data.selected?.id !== selected && (
+            <p role="status">Loading selected article…</p>
+          )}
+          {selected && !query.isFetching && !data.selected && (
+            <p role="alert">Article could not be found.</p>
+          )}
+          {(!selected || data.selected?.id === selected) && (
+            <Editor
+              key={`${selected}:${format ?? "article"}`}
+              format={format}
+              actor={user.id}
+              record={selected ? (data.selected ?? undefined) : undefined}
+              initialDefaults={data.defaults}
+              onSaved={async (id) => {
+                if (selected === id) await query.refetch();
+                else setSelected(id);
+              }}
+            />
+          )}
         </>
       )}
     </StorefrontPage>

@@ -1,3 +1,4 @@
+import { adminPage, likeContains } from "./admin-pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -27,15 +28,30 @@ const getAdmin = async () =>
   (await import("@/integrations/supabase/client.server")).getSupabaseAdmin();
 
 export const loadCommunityActivities = createServerFn({ method: "GET" })
-  .validator((input) => z.object({ activity: z.uuid().optional() }).parse(input ?? {}))
+  .validator((input) =>
+    z
+      .object({
+        activity: z.uuid().optional(),
+        story: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{0,139}$/)
+          .optional(),
+      })
+      .parse(input ?? {}),
+  )
   .handler(async ({ data }) => {
     const db = await getAdmin();
     const query = db.from("community_activities").select("*").eq("published", true);
     if (data.activity) query.eq("id", data.activity);
+    else if (data.story) query.eq("seo_slug", data.story);
     const { data: activities, error } = await query
       .order("created_at", { ascending: false })
       .limit(24);
-    if (error?.code === "PGRST205" || error?.code === "42P01")
+    if (
+      error?.code === "PGRST205" ||
+      error?.code === "42P01" ||
+      (data.story && error?.code === "42703")
+    )
       return { available: false as const, activities: [], rollup: [], leaderboard: [] };
     if (error) throw new Error("Could not load community activities.");
     const [rollup, leaderboard] = await Promise.all([
@@ -48,7 +64,7 @@ export const loadCommunityActivities = createServerFn({ method: "GET" })
             )
             .limit(240)
         : { data: [], error: null },
-      data.activity ? { data: [], error: null } : db.rpc("community_leaderboard"),
+      data.activity || data.story ? { data: [], error: null } : db.rpc("community_leaderboard"),
     ]);
     if (rollup.error || leaderboard.error)
       throw new Error("Could not load community activity results.");
@@ -81,19 +97,23 @@ export const enterCommunityActivity = createServerFn({ method: "POST" })
 
 export const loadCommunityStaff = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .validator((input) => adminPage.parse(input ?? {}))
+  .handler(async ({ context, data }) => {
     const [staff, admin] = await Promise.all([
       context.supabase.rpc("can_moderate_community"),
       context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     ]);
     if (!staff.data && !admin.data) return { authorized: false as const };
     const db = await getAdmin();
+    let activityPage = db.from("community_activities").select("*", { count: "exact" });
+    if (data.q) activityPage = activityPage.ilike("title", likeContains(data.q));
+    const column = data.sort === "title" ? "title" : "created_at";
+    const start = (data.page - 1) * data.size;
     const [activities, pending, matchups, trivia] = await Promise.all([
-      db
-        .from("community_activities")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50),
+      activityPage
+        .order(column, { ascending: data.sort !== "default" })
+        .order("id")
+        .range(start, start + data.size - 1),
       db
         .from("community_entries")
         .select("id,activity_id,response,created_at")
@@ -110,6 +130,7 @@ export const loadCommunityStaff = createServerFn({ method: "GET" })
       matchups: !matchups.error,
       trivia: !trivia.error,
       activities: activities.data,
+      activityTotal: activities.count ?? 0,
       pending: pending.data,
     };
   });
