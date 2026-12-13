@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getPublicSiteSettingsFn, getStorefrontCatalog } from "./deals.functions";
+import { getPublishedArticlesFn } from "./articles.functions";
 import { planHomepage, readDesign } from "./editorial";
 
 export const loadDesignPlayground = createServerFn({ method: "GET" })
@@ -17,9 +18,10 @@ export const loadDesignPlayground = createServerFn({ method: "GET" })
       _role: "admin",
     });
     if (role.error || role.data !== true) return null;
-    const [catalog, settings] = await Promise.all([
+    const [catalog, settings, editorial] = await Promise.all([
       getStorefrontCatalog(),
       getPublicSiteSettingsFn(),
+      getPublishedArticlesFn({ data: { limit: 3 } }),
     ]);
     const design = readDesign(settings["homepage_design"]);
     return {
@@ -30,6 +32,7 @@ export const loadDesignPlayground = createServerFn({ method: "GET" })
       products: catalog.products.slice(0, 12),
       categories: catalog.categories,
       design,
+      editorial,
       isIsolated,
     };
   });

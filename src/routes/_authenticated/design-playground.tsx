@@ -1,3 +1,8 @@
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArticleCard } from "@/components/articles/ArticleContent";
+import { MatchupBoard, matchupCaption, matchupTile } from "@/components/community/MatchupBoard";
+import { resolveProductImage } from "@/lib/product-images";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -56,6 +61,7 @@ function Concepts({ catalog }: { catalog: Catalog }) {
   const [votes, setVotes] = useState<Record<string, Votes>>({});
   const [selected, setSelected] = useState<ProductItem | null>(null);
   const [comparison, setComparison] = useState(false);
+  const [separator, setSeparator] = useState<"VS" | "OR">("OR");
   useEffect(() => {
     if (!isIsolated) return;
     const key = getOrCreateVoterKey();
@@ -130,17 +136,13 @@ function Concepts({ catalog }: { catalog: Catalog }) {
         refinement={variant}
         headingLevel={3}
         lead={variant === "signature"}
-        appearance={
-          variant === "mini"
-            ? undefined
-            : {
-                badgeVisible: true,
-                ...settings,
-                ...(variant === "photo" || variant === "signature"
-                  ? { sticker: settings.sticker ?? stickers[index % stickers.length] }
-                  : {}),
-              }
-        }
+        appearance={{
+          badgeVisible: true,
+          ...settings,
+          ...(variant === "photo" || variant === "signature"
+            ? { sticker: settings.sticker ?? stickers[index % stickers.length] }
+            : {}),
+        }}
         topic={topic(product)}
         buyLabel={productBuyLabel(design, product.id)}
         {...(variant === "signature" ? { onOpenDetail: setSelected } : {})}
@@ -220,6 +222,19 @@ function Concepts({ catalog }: { catalog: Catalog }) {
           </div>
         </section>
       )}
+      <section className="sample-section sample-mini" aria-labelledby="sample-mini-heading">
+        <div className="sample-grid-intro">
+          <h2 id="sample-mini-heading">
+            Small finds. <em>Big personality.</em>
+          </h2>
+          <Link to="/deals" className="sample-browse">
+            Browse all finds <ArrowUpRight size={17} aria-hidden />
+          </Link>
+        </div>
+        <div className="sample-mini-grid">
+          {products.slice(0, 6).map((product, index) => draw(product, "mini", index))}
+        </div>
+      </section>
       <div className="sample-overview">
         <section
           className="sample-section sample-signature"
@@ -227,12 +242,6 @@ function Concepts({ catalog }: { catalog: Catalog }) {
         >
           <h2 id="sample-signature-heading">Featured discovery</h2>
           {draw(first, "signature")}
-        </section>
-        <section className="sample-section sample-mini" aria-labelledby="sample-mini-heading">
-          <h2 id="sample-mini-heading">Mini discoveries</h2>
-          <div className="sample-mini-grid">
-            {products.slice(1, 7).map((product, index) => draw(product, "mini", index))}
-          </div>
         </section>
         <section className="sample-section sample-photo" aria-labelledby="sample-photo-heading">
           <h2 id="sample-photo-heading">Editor’s photo picks</h2>
@@ -250,6 +259,46 @@ function Concepts({ catalog }: { catalog: Catalog }) {
           </div>
         </section>
       </div>
+      <section className="sample-section sample-articles" aria-labelledby="sample-articles-heading">
+        <h2 id="sample-articles-heading">From the editorial desk</h2>
+        {catalog.editorial.articles.length ? (
+          <div className="sample-article-grid">
+            {catalog.editorial.articles.map((article) => (
+              <ArticleCard
+                key={article.slug}
+                article={article}
+                globals={catalog.editorial.defaults}
+                refinement
+              />
+            ))}
+          </div>
+        ) : (
+          <p>No articles are published in this environment.</p>
+        )}
+      </section>
+      {products[1] && (
+        <section className="sample-section sample-matchup" aria-labelledby="sample-matchup-heading">
+          <div className="sample-matchup-heading">
+            <h2 id="sample-matchup-heading">Pick your side</h2>
+            <div className="sample-matchup-switch" aria-label="Matchup artwork">
+              {(["OR", "VS"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={mode === separator}
+                  onClick={() => setSeparator(mode)}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+          <MatchupBoard separator={separator}>
+            <MatchupPreviewChoice product={first} />
+            <MatchupPreviewChoice product={products[1]} />
+          </MatchupBoard>
+        </section>
+      )}
       {longest && (
         <section className="sample-section sample-signature" aria-labelledby="sample-long-heading">
           <h2 id="sample-long-heading">Title wrapping</h2>
@@ -269,5 +318,23 @@ function Concepts({ catalog }: { catalog: Catalog }) {
         }}
       />
     </div>
+  );
+}
+
+function MatchupPreviewChoice({ product }: { product: ProductItem }) {
+  return (
+    <Link className={matchupTile + " block"} to="/deals/$slug" params={{ slug: product.slug }}>
+      {product.primary_image_url && (
+        <img
+          src={resolveProductImage(product.primary_image_url)}
+          alt=""
+          loading="lazy"
+          className="aspect-square w-full rounded-lg object-contain"
+          width={320}
+          height={320}
+        />
+      )}
+      <span className={matchupCaption}>{product.title}</span>
+    </Link>
   );
 }

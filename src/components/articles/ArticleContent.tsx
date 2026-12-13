@@ -103,10 +103,12 @@ export function ArticleCard({
   article,
   globals,
   lead = false,
+  refinement = false,
 }: {
   article: CardArticle;
   globals: ArticleGlobal;
   lead?: boolean;
+  refinement?: boolean;
 }) {
   const appearance = applyAppearance(
     {
@@ -116,15 +118,16 @@ export function ArticleCard({
     globals,
   );
   const date = article.published_at ? dateParts(article.published_at) : null;
-  const overlay = appearance.cardLayout === "overlay" && article.image_url;
+  const overlay = !refinement && appearance.cardLayout === "overlay" && article.image_url;
   return (
     <article
+      data-article-refinement={refinement || undefined}
       className={`min-w-0 rounded-lg border border-ink/20 bg-paper ${lead ? "sm:col-span-2" : ""}`}
     >
       <Link
         to="/articles/$slug"
         params={{ slug: article.slug }}
-        className={`grid h-full gap-2 p-3 focus-visible:outline-offset-4 ${appearance.cardLayout === "horizontal" ? "grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center" : ""}`}
+        className={`grid h-full gap-2 p-3 focus-visible:outline-offset-4 ${!refinement && appearance.cardLayout === "horizontal" ? "grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center" : ""}`}
       >
         <ArticlePhoto article={article} appearance={appearance} />
         <div
@@ -135,7 +138,9 @@ export function ArticleCard({
           >
             {article.title}
           </h2>
-          {lead && article.excerpt && <p className="mt-2 line-clamp-2">{article.excerpt}</p>}
+          {(lead || refinement) && article.excerpt && (
+            <p className="mt-2 line-clamp-2">{article.excerpt}</p>
+          )}
           <p className="mt-2 text-xs font-bold">
             {article.author_name}
             {date && (

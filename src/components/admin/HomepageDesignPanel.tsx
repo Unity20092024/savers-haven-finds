@@ -1,3 +1,4 @@
+import "@/routes/_authenticated/design-playground.css";
 import { optimizeCatalogImage } from "@/lib/community-photo-image";
 import { EditorialPlacementFields } from "./EditorialPlacementFields";
 import { SocialMetadataFields } from "./SocialMetadataFields";
@@ -128,6 +129,10 @@ export function HomepageDesignPanel({
         ranking,
       )
     : [];
+  const previewUsesSamples = Boolean(preview?.cardRefinement && !matches.length);
+  const previewProducts = previewUsesSamples
+    ? products.filter((product) => product.is_published).slice(0, 3)
+    : matches;
 
   function patch<K extends keyof SectionDesign>(name: K, next: SectionDesign[K]) {
     if (!key || !design) return;
@@ -444,6 +449,27 @@ export function HomepageDesignPanel({
               {choose("ratio", "Image aspect ratio", imageRatios)}
               {choose("cardSize", "Card size", ["auto", "small", "medium", "large"])}
               <label>
+                Product card style
+                <select
+                  className={field}
+                  value={design.cardRefinement ?? ""}
+                  onChange={(event) => {
+                    const card = event.target.value;
+                    patch(
+                      "cardRefinement",
+                      card === "mini" || card === "signature" ? card : undefined,
+                    );
+                  }}
+                >
+                  <option value="">Current section style</option>
+                  <option value="mini">Colorful tilted cards</option>
+                  <option value="signature">Black and pink feature cards</option>
+                </select>
+                <span className="block text-sm">
+                  Saved as a design choice for review before homepage integration.
+                </span>
+              </label>
+              <label>
                 Desktop columns
                 <select
                   className={field}
@@ -673,24 +699,36 @@ export function HomepageDesignPanel({
                   headingLevel={3}
                 />
               ) : (
-                <EditorialLayout design={preview} painted>
-                  {matches.map((product, index) => (
-                    <DiscoveryCard
-                      key={product.id}
-                      product={product}
-                      design={preview}
-                      lead={preview.layout === "mosaic" && index === 0}
-                      rank={preview.layout === "ranked" ? index + 1 : undefined}
-                      pinned={preview.featured.includes(product.id)}
-                      appearance={{
-                        ...value.categoryAppearance?.[product.category_id],
-                        ...value.productAppearance?.[product.id],
-                      }}
-                      topic={categories.find(({ id }) => id === product.category_id)?.name}
-                      buyLabel={productBuyLabel(value, product.id)}
-                    />
-                  ))}
-                </EditorialLayout>
+                <div className={preview.cardRefinement ? "design-playground" : undefined}>
+                  {previewUsesSamples && previewProducts.length > 0 && (
+                    <p className="mb-3 text-sm">
+                      Sample products for this style. The section currently has no matching
+                      products.
+                    </p>
+                  )}
+                  {previewProducts.length === 0 && (
+                    <p>No products are available for this preview.</p>
+                  )}
+                  <EditorialLayout design={preview} painted>
+                    {previewProducts.map((product, index) => (
+                      <DiscoveryCard
+                        key={product.id}
+                        product={product}
+                        {...(preview.cardRefinement ? { refinement: preview.cardRefinement } : {})}
+                        design={preview}
+                        lead={preview.layout === "mosaic" && index === 0}
+                        rank={preview.layout === "ranked" ? index + 1 : undefined}
+                        pinned={preview.featured.includes(product.id)}
+                        appearance={{
+                          ...value.categoryAppearance?.[product.category_id],
+                          ...value.productAppearance?.[product.id],
+                        }}
+                        topic={categories.find(({ id }) => id === product.category_id)?.name}
+                        buyLabel={productBuyLabel(value, product.id)}
+                      />
+                    ))}
+                  </EditorialLayout>
+                </div>
               )}
             </div>
           </>

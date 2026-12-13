@@ -108,11 +108,12 @@ export function DiscoveryCard({
   const image = resolveProductImage(product.primary_image_url);
   const commentCount = actualCount ?? product.comment_count;
   const horizontal =
-    refinement === "spotlight" || design?.layout === "horizontal" || design?.layout === "ranked";
+    refinement === "spotlight" ||
+    (!refinement && (design?.layout === "horizontal" || design?.layout === "ranked"));
   const detailOnly = refinement === "mini" || refinement === "photo";
-  const spotlight = design?.layout === "featured";
+  const spotlight = !refinement && design?.layout === "featured";
   const fullCard = refinement === "signature" || lead || spotlight || design?.cardSize === "large";
-  const shape = design?.shape ?? "rectangle";
+  const shape = refinement ? "rectangle" : (design?.shape ?? "rectangle");
   const ratio =
     shape === "square" || shape === "circle" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
   const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -124,7 +125,7 @@ export function DiscoveryCard({
       data-border={refinement ? "none" : (design?.border ?? "fine")}
       data-card-size={design?.cardSize ?? "auto"}
       style={
-        palette && design
+        !refinement && palette && design
           ? ({
               ...(shape === "circle" && design.background === "red" && !design.paint?.card
                 ? {}
@@ -184,7 +185,11 @@ export function DiscoveryCard({
               />
             )}
           </div>
-          <ProductImageDecorations appearance={appearance} section={design} topic={topic} />
+          <ProductImageDecorations
+            appearance={refinement === "mini" ? { ...appearance, badgeVisible: false } : appearance}
+            section={design}
+            topic={topic}
+          />
         </div>
         <div
           className={cn(
@@ -200,6 +205,11 @@ export function DiscoveryCard({
           {rank !== undefined && (
             <span className="text-xs font-mono font-bold">{String(rank).padStart(2, "0")}</span>
           )}
+          {refinement === "mini" &&
+            (appearance?.badgeVisible ?? design?.topicBadges ?? true) &&
+            (appearance?.badgeText || topic) && (
+              <span className="refinement-category">{appearance?.badgeText || topic}</span>
+            )}
           <Heading
             className={cn(
               "font-display text-[0.98rem] leading-[1.12] wrap-anywhere group-hover:underline sm:text-lg",
@@ -208,7 +218,11 @@ export function DiscoveryCard({
           >
             {product.title}
           </Heading>
-          {(lead || spotlight || horizontal || refinement === "signature") &&
+          {(lead ||
+            spotlight ||
+            horizontal ||
+            refinement === "signature" ||
+            refinement === "mini") &&
             (!refinement || product.short_description) && (
               <p
                 className={cn(
@@ -294,30 +308,37 @@ export function DiscoveryCard({
           {(fullCard || shape === "circle" || refinement === "spotlight") && (
             <div className={refinement ? "refinement-checkout" : "ml-auto"}>
               <p className="text-xs">Paid link</p>
-              <a
-                href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                className={
-                  refinement
-                    ? "refinement-buy"
-                    : "ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
-                }
-              >
-                {refinement ? (
-                  <>
-                    <span>{buyLabel}</span>
-                    <span>
-                      <ArrowUpRight size={18} aria-hidden />
-                    </span>
-                  </>
-                ) : (
-                  <>
+              {refinement ? (
+                <div className="refinement-buy-group">
+                  <a
+                    className="refinement-buy"
+                    href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                  >
                     {buyLabel}
-                    <ArrowUpRight size={14} aria-hidden />
-                  </>
-                )}
-              </a>
+                  </a>
+                  <a
+                    className="refinement-buy refinement-buy-arrow"
+                    href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+                    aria-label={`Open retailer offer for ${product.title}`}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                  >
+                    <ArrowUpRight size={20} aria-hidden />
+                  </a>
+                </div>
+              ) : (
+                <a
+                  href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+                >
+                  {buyLabel}
+                  <ArrowUpRight size={14} aria-hidden />
+                </a>
+              )}
             </div>
           )}
         </div>

@@ -25,3 +25,11 @@ The Markdown contained composition notes for nine Okapi examples. The available 
 - Local build, lint, type check and 29 application tests passed. The isolated SQL suite passed 231 assertions, including five checks for the new visual matchup format and private image references.
 - Chromium covered the playground at 320, 360, 390, 430, 768, 1024 and 1440 pixels. It verified guest and member exclusion, image decoding, vote select/change/remove, favorites, comment posting, gallery, clipboard sharing, the affiliate redirect and the scoped axe accessibility scan.
 - At 320 pixels, the dashboard tabs remained usable. The OR builder saved and edited an uploaded image, returned 404 from the public asset endpoint before publication, served the JPEG after publication and recorded a vote with real results.
+
+## Official reference pack revision
+
+Reviewed DESIGN-SPEC.md and all nine original PNGs supplied by the owner. Reference 01 leads the full-color grid. Reference 07 guides the rounded stone-black feature card, including its two separate pink retailer links. References 03 through 06 and 08 inform the photo, editorial and decorative treatments. Reference 09 was reviewed for secondary color guidance. Bakery branding, imagery and copy do not appear in the app.
+
+Appearance & Design now saves a per-section card choice using the existing homepage design setting. Both options are available in the live admin preview. The public homepage continues to use its approved layout while the proposed treatments await review. Preview photography comes from the catalog and published articles, and an isolated article fixture fills the editorial section in the review captures. The shared VS/OR artwork uses the existing controls and publication model.
+
+No database migration is needed for the card-style selection. The hosted SEO, poll-format and matchup-media migrations remain separate pending work.

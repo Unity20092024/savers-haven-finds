@@ -110,6 +110,7 @@ export type SectionPaint = z.infer<typeof sectionPaintSchema>;
 
 const sectionSchema = z.object({
   paint: sectionPaintSchema.optional(),
+  cardRefinement: z.enum(["mini", "signature"]).optional(),
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(160),
   word: z.string().trim().max(24),

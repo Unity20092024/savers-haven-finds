@@ -1,0 +1,138 @@
+.matchup-board {
+  --burst-shape: polygon(
+    50% 0%,
+    59% 14%,
+    75% 4%,
+    76% 24%,
+    96% 18%,
+    89% 38%,
+    100% 49%,
+    89% 60%,
+    96% 80%,
+    76% 76%,
+    74% 96%,
+    59% 86%,
+    49% 100%,
+    40% 86%,
+    23% 96%,
+    22% 76%,
+    3% 81%,
+    10% 61%,
+    0% 50%,
+    10% 39%,
+    4% 19%,
+    24% 24%,
+    25% 4%,
+    41% 14%
+  );
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: clamp(0.6rem, 3vw, 1.4rem);
+  padding: 0.5rem 0.15rem 0.7rem;
+}
+.matchup-tile {
+  position: relative;
+  min-width: 0;
+  border: 2px solid #ff43ab;
+  border-radius: clamp(0.9rem, 3vw, 1.55rem);
+  background: radial-gradient(ellipse at 45% 0%, #523a78, #221a37 56%, #171221);
+  color: #fff;
+  padding: clamp(0.38rem, 1.9vw, 0.9rem);
+  box-shadow:
+    inset 0 1px 0 #ffb8e4,
+    inset 0 -3px 0 #6d246b,
+    0 4px 0 #87336d,
+    0 10px 21px #200d3a3d;
+}
+.matchup-tile:nth-child(2) {
+  border-color: #5bf1f4;
+  background: radial-gradient(ellipse at 60% 0%, #285363, #18323f 56%, #131522);
+  box-shadow:
+    inset 0 1px 0 #cafcff,
+    inset 0 -3px 0 #28546b,
+    0 4px 0 #267085,
+    0 10px 21px #200d3a3d;
+}
+.matchup-tile :is(img, [aria-hidden="true"].aspect-square) {
+  box-shadow:
+    inset 0 0 0 1px #ffffff26,
+    0 3px 10px #0005;
+  background: #131522;
+}
+.matchup-caption {
+  margin-top: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  background: #ff75c4;
+  padding: 0.35rem 0.5rem;
+  color: #21132c;
+  font-family: var(--font-display);
+  font-size: clamp(0.75rem, 2.5vw, 1.03rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  box-shadow:
+    inset 0 1px 0 #fff8,
+    0 2px 0 #9d327f;
+}
+.matchup-tile:nth-child(2) .matchup-caption {
+  background: #78f1ec;
+  box-shadow:
+    inset 0 1px 0 #fffe,
+    0 2px 0 #33889c;
+}
+.matchup-tile:has(:checked) .matchup-caption {
+  background: #ddff73;
+}
+.matchup-emblem {
+  pointer-events: none;
+  position: absolute;
+  inset: 36% auto auto 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: clamp(3.65rem, 17vw, 7rem);
+  aspect-ratio: 1.05;
+  transform: translate(-50%, -50%) rotate(-11deg);
+  filter: drop-shadow(0 4px 0 #21112e) drop-shadow(0 9px 9px #21112e73);
+}
+.matchup-emblem::before,
+.matchup-emblem::after,
+.matchup-emblem-gloss {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--burst-shape);
+  background: #fff4e6;
+}
+.matchup-emblem::after {
+  inset: 4%;
+  background: #2c1344;
+}
+.matchup-emblem-gloss {
+  z-index: 1;
+  inset: 8%;
+  background: linear-gradient(155deg, #ffdaf2 4%, #ff7bc9 28%, #ff299b 50%, #d71081 75%, #852088);
+}
+.matchup-emblem-label {
+  z-index: 2;
+  color: white;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 6vw, 2.75rem);
+  letter-spacing: -0.07em;
+  line-height: 1;
+  text-shadow:
+    -1px -1px #241134,
+    1px -1px #241134,
+    -1px 1px #241134,
+    2px 2px #241134,
+    2px 4px #581456;
+}
+.matchup-emblem[data-separator="VS"] .matchup-emblem-gloss {
+  background: linear-gradient(155deg, #fff0a6 2%, #ffaf42 42%, #ff496d 64%, #a11d67);
+}
