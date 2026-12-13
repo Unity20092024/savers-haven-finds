@@ -1,3 +1,4 @@
+import { MatchupPhoto } from "./MatchupPhoto";
 import { resolveProductImage } from "@/lib/product-images";
 import { MatchupBoard, matchupCaption, matchupTile } from "./MatchupBoard";
 import { useState, type ReactNode } from "react";
@@ -97,10 +98,14 @@ export function MatchupChoices({
   activity,
   votes,
   interactive = false,
+  open = false,
+  separator,
 }: {
   activity: Tables<"community_activities">;
   votes: number[];
   interactive?: boolean;
+  open?: boolean;
+  separator?: "VS" | "OR";
 }) {
   const total = votes.reduce((sum, count) => sum + count, 0);
   const Tag = interactive ? "label" : "div";
@@ -111,16 +116,23 @@ export function MatchupChoices({
       <Tag
         className={`${matchupTile} flex flex-col ${interactive ? "cursor-pointer has-checked:border-[#c6ff00] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink" : ""}`}
       >
-        {image && (
-          <img
-            alt=""
-            src={resolveProductImage(image)}
-            referrerPolicy="no-referrer"
-            className="aspect-square w-full min-w-0 rounded-md object-contain"
-            loading="lazy"
-            width={256}
-            height={256}
+        {open ? (
+          <MatchupPhoto
+            image={image}
+            appearance={index === 0 ? { sticker: "trending", stickerSide: "left" } : undefined}
           />
+        ) : (
+          image && (
+            <img
+              alt=""
+              src={resolveProductImage(image)}
+              referrerPolicy="no-referrer"
+              className="aspect-square w-full min-w-0 rounded-md object-contain"
+              loading="lazy"
+              width={256}
+              height={256}
+            />
+          )
         )}
         <span className={matchupCaption + " mt-auto"}>
           {interactive && (
@@ -138,7 +150,10 @@ export function MatchupChoices({
   return (
     <fieldset className="min-w-0 space-y-2">
       <legend className="font-bold">{interactive ? "Choose one" : "Vote results"}</legend>
-      <MatchupBoard separator={activity.poll_format === "versus" ? "VS" : "OR"}>
+      <MatchupBoard
+        open={open}
+        separator={separator ?? (activity.poll_format === "versus" ? "VS" : "OR")}
+      >
         {choice(0)}
         {choice(1)}
       </MatchupBoard>

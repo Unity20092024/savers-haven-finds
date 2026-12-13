@@ -1,3 +1,4 @@
+import { cardStickers, stickerOptions } from "@/lib/card-appearance";
 import { ArticleActivityPicker } from "./ArticleActivityPicker";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import type { ArticleListEntry } from "@/lib/articles";
@@ -87,6 +88,53 @@ export function StructuredArticleFields({
           Assign points to one or more outcomes for each answer. The highest score wins. Ties use
           the first matching outcome in this list.
         </p>
+        <fieldset className="min-w-0 space-y-2 border border-ink/25 p-2">
+          <legend>Quiz introduction</legend>
+          <TextField
+            label="Quiz headline"
+            value={block.title ?? ""}
+            change={(title) => change({ ...block, title })}
+          />
+          <TextField
+            label="Introductory description"
+            value={block.intro ?? ""}
+            change={(intro) => change({ ...block, intro })}
+            multiline
+          />
+          <TextField
+            label="Quiz cover image URL"
+            value={block.coverImage ?? ""}
+            change={(coverImage) => change({ ...block, coverImage })}
+          />
+          <StudioImageUpload
+            label="Upload quiz cover"
+            onUpload={(coverImage) => change({ ...block, coverImage })}
+          />
+          <TextField
+            label="Quiz cover alternative text"
+            value={block.coverAlt ?? ""}
+            change={(coverAlt) => change({ ...block, coverAlt })}
+          />
+          <label className="block">
+            Quiz reaction sticker
+            <select
+              className={field}
+              value={block.sticker ?? ""}
+              onChange={(event) =>
+                change({
+                  ...block,
+                  sticker: cardStickers.find((kind) => kind === event.target.value),
+                })
+              }
+            >
+              {cardStickers.map((kind) => (
+                <option key={kind} value={kind}>
+                  {kind ? stickerOptions[kind] : "None"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           {outcomes.map((outcome, index) => {
             const patch = (fields: Partial<typeof outcome>) =>
@@ -191,6 +239,25 @@ export function StructuredArticleFields({
                       label="Answer text"
                       value={option.title}
                       change={(title) => patchOption({ ...option, title })}
+                    />
+                    <TextField
+                      label="Answer emoji"
+                      value={option.emoji ?? ""}
+                      change={(emoji) => patchOption({ ...option, emoji })}
+                    />
+                    <TextField
+                      label="Answer image URL"
+                      value={option.image ?? ""}
+                      change={(image) => patchOption({ ...option, image })}
+                    />
+                    <StudioImageUpload
+                      label={`Upload answer ${optionIndex + 1} image`}
+                      onUpload={(image) => patchOption({ ...option, image })}
+                    />
+                    <TextField
+                      label="Answer image alternative text"
+                      value={option.alt ?? ""}
+                      change={(alt) => patchOption({ ...option, alt })}
                     />
                     <div className="grid gap-2 sm:grid-cols-2">
                       {outcomes.map((outcome, outcomeIndex) => (

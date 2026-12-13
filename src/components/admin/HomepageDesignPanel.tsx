@@ -1,3 +1,4 @@
+import { OpenMatchupPreview } from "@/components/community/OpenMatchupPreview";
 import "@/routes/_authenticated/design-playground.css";
 import { optimizeCatalogImage } from "@/lib/community-photo-image";
 import { EditorialPlacementFields } from "./EditorialPlacementFields";
@@ -131,10 +132,44 @@ export function HomepageDesignPanel({
         ranking,
       )
     : [];
-  const previewUsesSamples = Boolean(preview?.cardRefinement && !matches.length);
+  const openPhotos = preview?.presentation === "open-photos";
+  const openComparison = preview?.presentation === "open-comparison";
+  const previewRefinement = openPhotos ? "open-photo" : preview?.cardRefinement;
+  const darkPreview = Boolean(previewRefinement || openComparison || preview?.editorialSurface);
+  const previewUsesSamples = darkPreview && matches.length < (openComparison ? 2 : 1);
   const previewProducts = previewUsesSamples
     ? products.filter((product) => product.is_published).slice(0, 3)
     : matches;
+  const comparisonChoice = (product: ProductItem, side: "left" | "right") => ({
+    label: product.title,
+    image: product.primary_image_url,
+    appearance: {
+      sticker: preview?.cornerSticker,
+      stickerSide: side,
+      stickerSize: preview?.cornerSize,
+      ...value.categoryAppearance?.[product.category_id],
+      ...value.productAppearance?.[product.id],
+    },
+  });
+  const previewCards = preview
+    ? previewProducts.map((product, index) => (
+        <DiscoveryCard
+          key={product.id}
+          product={product}
+          {...(previewRefinement ? { refinement: previewRefinement } : {})}
+          design={preview}
+          lead={!openPhotos && preview.layout === "mosaic" && index === 0}
+          rank={!openPhotos && preview.layout === "ranked" ? index + 1 : undefined}
+          pinned={!openPhotos && preview.featured.includes(product.id)}
+          appearance={{
+            ...value.categoryAppearance?.[product.category_id],
+            ...value.productAppearance?.[product.id],
+          }}
+          topic={categories.find(({ id }) => id === product.category_id)?.name}
+          buyLabel={productBuyLabel(value, product.id)}
+        />
+      ))
+    : [];
 
   function patch<K extends keyof SectionDesign>(name: K, next: SectionDesign[K]) {
     if (!key || !design) return;
@@ -447,6 +482,24 @@ export function HomepageDesignPanel({
               {choose("border", "Border intensity", borderIntensities)}
               {choose("spacing", "Layout spacing", sectionSpacings)}
               {choose("layout", "Card layout", editorialLayouts)}
+              <label className="col-span-2">
+                Editorial presentation
+                <select
+                  className={field}
+                  value={design.presentation ?? "enclosed"}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    patch(
+                      "presentation",
+                      next === "open-photos" || next === "open-comparison" ? next : "enclosed",
+                    );
+                  }}
+                >
+                  <option value="enclosed">Enclosed cards</option>
+                  <option value="open-photos">Open editorial photo collection</option>
+                  <option value="open-comparison">Open VS/OR comparison</option>
+                </select>
+              </label>
               {choose("shape", "Thumbnail shape", imageShapes)}
               {choose("ratio", "Image aspect ratio", imageRatios)}
               {choose("cardSize", "Card size", ["auto", "small", "medium", "large"])}
@@ -704,20 +757,17 @@ export function HomepageDesignPanel({
               style={{
                 background: preview.editorialSurface
                   ? editorialSurfaces[preview.editorialSurface]
-                  : preview.cardRefinement
+                  : darkPreview
                     ? editorialSurfaces.foundation
                     : sectionPaint(preview).background,
-                color:
-                  preview.editorialSurface || preview.cardRefinement
-                    ? "#F5F2F6"
-                    : sectionPaint(preview).sectionText,
+                color: darkPreview ? "#F5F2F6" : sectionPaint(preview).sectionText,
               }}
             >
               <p className="font-display uppercase">
                 Live preview {design.visible ? "" : "(hidden on homepage)"}
               </p>
               <EditorialHeading design={preview} preview />
-              {design.layout === "categories" ? (
+              {design.layout === "categories" && !openPhotos && !openComparison ? (
                 <CategoryCards
                   catalog={{ categories, products }}
                   design={{
@@ -737,7 +787,7 @@ export function HomepageDesignPanel({
                   headingLevel={3}
                 />
               ) : (
-                <div className={preview.cardRefinement ? "design-playground" : undefined}>
+                <div className={darkPreview ? "design-playground" : undefined}>
                   {previewUsesSamples && previewProducts.length > 0 && (
                     <p className="mb-3 text-sm">
                       Sample products for this style. The section currently has no matching
@@ -747,25 +797,25 @@ export function HomepageDesignPanel({
                   {previewProducts.length === 0 && (
                     <p>No products are available for this preview.</p>
                   )}
-                  <EditorialLayout design={preview} painted>
-                    {previewProducts.map((product, index) => (
-                      <DiscoveryCard
-                        key={product.id}
-                        product={product}
-                        {...(preview.cardRefinement ? { refinement: preview.cardRefinement } : {})}
-                        design={preview}
-                        lead={preview.layout === "mosaic" && index === 0}
-                        rank={preview.layout === "ranked" ? index + 1 : undefined}
-                        pinned={preview.featured.includes(product.id)}
-                        appearance={{
-                          ...value.categoryAppearance?.[product.category_id],
-                          ...value.productAppearance?.[product.id],
-                        }}
-                        topic={categories.find(({ id }) => id === product.category_id)?.name}
-                        buyLabel={productBuyLabel(value, product.id)}
+                  {openComparison ? (
+                    previewProducts.length >= 2 ? (
+                      <OpenMatchupPreview
+                        separator="OR"
+                        choices={[
+                          comparisonChoice(previewProducts[0]!, "left"),
+                          comparisonChoice(previewProducts[1]!, "right"),
+                        ]}
                       />
-                    ))}
-                  </EditorialLayout>
+                    ) : (
+                      <p>Two products are needed for a comparison.</p>
+                    )
+                  ) : openPhotos ? (
+                    <div className="open-photo-grid">{previewCards}</div>
+                  ) : (
+                    <EditorialLayout design={preview} painted>
+                      {previewCards}
+                    </EditorialLayout>
+                  )}
                 </div>
               )}
             </div>

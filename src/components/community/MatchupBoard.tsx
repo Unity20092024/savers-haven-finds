@@ -4,12 +4,14 @@ import "./MatchupBoard.css";
 export function MatchupBoard({
   separator,
   children,
+  open = false,
 }: {
+  open?: boolean;
   separator: "VS" | "OR";
   children: [ReactNode, ReactNode];
 }) {
   return (
-    <div className="matchup-board">
+    <div className="matchup-board" data-open={open || undefined}>
       {children}
       <span aria-hidden className="matchup-emblem" data-separator={separator}>
         <span className="matchup-emblem-gloss" />

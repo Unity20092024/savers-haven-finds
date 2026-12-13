@@ -155,7 +155,7 @@ export function DiscoveryCard({
     </div>
   );
   const media = (
-    <div className="editorial-media relative min-w-0">
+    <div className="editorial-media photo-sticker-anchor min-w-0">
       <div
         className={cn("editorial-image min-w-0", `editorial-shape-${shape}`)}
         style={{ "--editorial-image-ratio": ratio } as CSSProperties}

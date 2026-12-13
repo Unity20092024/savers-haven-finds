@@ -263,7 +263,7 @@ export function ProductFormModal({
               <>
                 <ProductAppearanceFields value={appearance} onChange={setAppearance} />
                 {!!images[0] && (
-                  <div className="relative max-w-56">
+                  <div className="photo-sticker-anchor max-w-56">
                     <AdminProductImage
                       reference={images[0]}
                       alt="Product appearance preview"

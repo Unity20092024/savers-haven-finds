@@ -198,17 +198,6 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.design-playground .refinement-card .image-sticker {
-  z-index: 2;
-  right: -5px;
-  top: -8px;
-  width: clamp(2.35rem, 10vw, 4.5rem);
-  filter: drop-shadow(0 3px 3px #100c19a0);
-}
-.design-playground .refinement-card .image-sticker-left {
-  left: -5px;
-  right: auto;
-}
 .design-playground [data-card-refinement="signature"] {
   background: #17151d;
 }
@@ -225,9 +214,12 @@
 .design-playground [data-card-refinement="signature"] .editorial-price {
   font-size: 1.28rem;
 }
+.design-playground [data-card-refinement="signature"] .editorial-media {
+  width: min(100%, 16.5rem);
+  margin-inline: auto;
+}
 .design-playground [data-card-refinement="signature"] .editorial-image img {
-  aspect-ratio: 4 / 3 !important;
-  max-height: 25rem;
+  aspect-ratio: 1 !important;
 }
 .design-playground .refinement-actions {
   padding: 4px 12px 12px;
@@ -323,6 +315,7 @@
 }
 .design-playground [data-card-refinement="photo"] .editorial-image img {
   aspect-ratio: 5 / 6 !important;
+  object-fit: cover;
 }
 .design-playground [data-card-refinement="photo"] {
   background: #201a2a;
@@ -383,8 +376,7 @@
   box-shadow: none;
   font-size: 0.7rem;
 }
-.design-playground .sample-matchup,
-.design-playground .sample-quiz {
+.design-playground .sample-quiz:not(:has(.personality-quiz)) {
   min-width: 0;
   padding: 12px;
   border-radius: 14px;
@@ -423,45 +415,82 @@
   background: var(--preview-lavender);
   color: #1d1328;
 }
-.design-playground .matchup-tile {
-  border-color: #a68ce8a0;
-  box-shadow:
-    inset 0 1px 0 #f5f2f62a,
-    var(--preview-shadow);
-}
-.design-playground .matchup-tile:nth-child(2) {
-  border-color: #18c9d88f;
-}
-.design-playground .matchup-caption,
-.design-playground .matchup-tile:nth-child(2) .matchup-caption {
-  color: var(--preview-text);
-  background: #211f29;
-  font-family: var(--font-sans);
-  font-weight: 750;
-  box-shadow: none;
-  font-size: clamp(0.8rem, 2.6vw, 1rem);
-}
-.design-playground .sample-quiz > section {
-  padding: 8px 0 0;
+.design-playground .open-editorial-section {
+  padding-inline: 4px;
   border: 0;
-  background: none;
+  border-radius: 0;
+}
+.design-playground .sample-engage .preview-section-heading h2 {
+  font-size: clamp(1.85rem, 7.7vw, 2.7rem);
+}
+.design-playground .sample-engage .sample-quiz {
+  min-width: 0;
+}
+.design-playground .sample-engage .sample-quiz:has(.personality-quiz) {
+  align-self: start;
+}
+.design-playground .sample-matchup-heading h3 {
+  max-width: 25ch;
+}
+.design-playground .sample-matchup {
+  min-width: 0;
+}
+.design-playground .matchup-votes {
+  display: block;
+  margin-top: 4px;
+  color: var(--preview-muted);
+  font-size: 0.78rem;
+}
+.design-playground .sample-matchup .preview-action {
+  white-space: normal;
+  align-items: start;
+  padding-block: 10px;
+}
+.design-playground .open-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+  padding: 8px 5px 4px;
+  align-items: start;
+}
+.design-playground .refinement-card[data-card-refinement="open-photo"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
-  color: var(--preview-text);
 }
-.design-playground .sample-quiz > section > p:first-child {
-  display: none;
+.design-playground [data-card-refinement="open-photo"] .refinement-detail {
+  padding: 0;
 }
-.design-playground .sample-quiz :is(h2, h3) {
-  font: 750 1.18rem/1.25 var(--font-sans);
+.design-playground [data-card-refinement="open-photo"] .editorial-media {
+  --photo-frame: #a68ce8;
+  transform: rotate(-2.2deg);
 }
-.design-playground .sample-quiz button {
-  background: #30243f;
-  border: 1px solid #a68ce888;
-  color: var(--preview-text);
-  border-radius: 8px;
+.design-playground [data-card-refinement="open-photo"]:nth-child(even) .editorial-media {
+  --photo-frame: #5aaebd;
+  transform: rotate(2.2deg);
 }
-.design-playground .sample-quiz button:hover {
-  background: #473760;
+.design-playground [data-card-refinement="open-photo"]:nth-child(4n + 3) .editorial-media {
+  --photo-frame: #d183ae;
+}
+.design-playground [data-card-refinement="open-photo"] .editorial-image {
+  border: clamp(4px, 1vw, 7px) solid var(--photo-frame);
+  border-radius: 10px;
+  box-shadow:
+    0 4px 0 #08070b,
+    0 10px 16px #08070b80;
+}
+.design-playground [data-card-refinement="open-photo"] .refinement-info {
+  padding: 12px 2px 0;
+  gap: 4px;
+}
+.design-playground [data-card-refinement="open-photo"] .refinement-info h3 {
+  font-size: clamp(0.95rem, 2.7vw, 1.17rem);
+}
+.design-playground [data-card-refinement="open-photo"] .refinement-category {
+  background: none;
+  color: var(--preview-muted);
+  padding: 0;
 }
 .design-playground .preview-quiz-note {
   font-size: 0.78rem;
@@ -473,6 +502,10 @@
   .design-playground [data-surface="foundation"] {
     padding-inline: 4px;
   }
+  .design-playground .open-editorial-section {
+    padding-inline: 4px;
+  }
+  .design-playground .sample-grid .open-photo-grid,
   .design-playground .sample-mini-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -496,6 +529,7 @@
   }
   .design-playground .sample-signature .refinement-detail .editorial-media {
     grid-area: 1 / 1 / span 3;
+    width: min(100%, 25rem);
   }
   .design-playground .sample-signature .refinement-info {
     padding: 12px 12px 0 4px;

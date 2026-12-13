@@ -57,8 +57,14 @@ export function ProductDetailModal({
           {/* Left Gallery Column */}
           <div className="border-b-4 border-ink bg-muted p-4 md:col-span-6 md:border-b-0 md:border-r-4">
             <div className="relative">
-              <ProductGallery key={product.id} title={product.title} images={gallery} />
-              <ProductImageDecorations appearance={appearance} topic={categoryName} />
+              <ProductGallery
+                key={product.id}
+                title={product.title}
+                images={gallery}
+                decorations={
+                  <ProductImageDecorations appearance={appearance} topic={categoryName} />
+                }
+              />
             </div>
           </div>
 

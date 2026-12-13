@@ -61,14 +61,14 @@ function ArticlePhoto({
 }) {
   if (!article.image_url) return null;
   return (
-    <div className="relative isolate overflow-hidden rounded-lg">
+    <div className="photo-sticker-anchor isolate">
       <img
         src={resolveProductImage(article.image_url)}
         alt={article.image_alt}
         loading="lazy"
         width={1200}
         height={750}
-        className="aspect-[16/10] w-full object-cover"
+        className="aspect-[16/10] w-full rounded-lg object-cover"
       />
       <ImageSticker
         kind={appearance.sticker}
@@ -77,7 +77,7 @@ function ArticlePhoto({
       />
       <TopicBadge topic={article.topic} appearance={appearance} />
       {overlay && (
-        <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black to-black/55 px-4 pb-8 pt-4 font-sans text-2xl font-bold text-white">
+        <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black to-black/55 rounded-b-lg px-4 pb-8 pt-4 font-sans text-2xl font-bold text-white">
           {overlay}
         </span>
       )}

@@ -134,13 +134,15 @@ function DealContent() {
           <ProductGallery
             title={product.title}
             images={getProductGallery(product.primary_image_url, product.gallery_images)}
-          />
-          <ProductImageDecorations
-            topic={category?.name}
-            appearance={{
-              ...design.categoryAppearance?.[product.category_id],
-              ...design.productAppearance?.[product.id],
-            }}
+            decorations={
+              <ProductImageDecorations
+                topic={category?.name}
+                appearance={{
+                  ...design.categoryAppearance?.[product.category_id],
+                  ...design.productAppearance?.[product.id],
+                }}
+              />
+            }
           />
         </div>
         <div className="space-y-4 bg-paper p-4 sm:p-6">

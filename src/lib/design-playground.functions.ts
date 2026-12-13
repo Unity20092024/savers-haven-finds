@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getPublicSiteSettingsFn, getStorefrontCatalog } from "./deals.functions";
 import { getPublishedArticlesFn } from "./articles.functions";
 import { loadCommunityActivities } from "./community-activities.functions";
+import { isMatchupFormat } from "./community-matchups";
 import { readDesign } from "./editorial";
 
 export const loadDesignPlayground = createServerFn({ method: "GET" })
@@ -26,6 +27,16 @@ export const loadDesignPlayground = createServerFn({ method: "GET" })
       loadCommunityActivities({ data: {} }).catch(() => null),
     ]);
     const design = readDesign(settings["homepage_design"]);
+    const matchup = community?.activities.find((activity) => isMatchupFormat(activity.poll_format));
+    const entry = matchup
+      ? await context.supabase
+          .from("community_entries")
+          .select("status")
+          .eq("member_id", context.userId)
+          .eq("activity_id", matchup.id)
+          .limit(1)
+          .maybeSingle()
+      : null;
     return {
       products: catalog.products
         .filter(
@@ -35,6 +46,13 @@ export const loadDesignPlayground = createServerFn({ method: "GET" })
         )
         .slice(0, 16),
       activities: community?.activities ?? [],
+      rollup: community?.rollup ?? [],
+      canVoteInMatchup:
+        !!matchup &&
+        !!entry &&
+        !entry.error &&
+        !entry.data &&
+        (!matchup.closes_at || Date.parse(matchup.closes_at) > Date.now()),
       categories: catalog.categories,
       design,
       editorial,

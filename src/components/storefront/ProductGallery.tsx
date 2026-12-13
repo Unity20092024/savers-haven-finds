@@ -1,8 +1,16 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function ProductGallery({ title, images }: { title: string; images: string[] }) {
+export function ProductGallery({
+  title,
+  images,
+  decorations,
+}: {
+  title: string;
+  images: string[];
+  decorations?: ReactNode;
+}) {
   const [index, setIndex] = useState(0);
   if (!images.length) return null;
   function move(delta: number) {
@@ -10,7 +18,7 @@ export function ProductGallery({ title, images }: { title: string; images: strin
   }
   return (
     <div>
-      <div className="relative aspect-square overflow-hidden bg-paper brutal-border brutal-shadow-sm">
+      <div className="photo-sticker-anchor aspect-square bg-paper brutal-border brutal-shadow-sm">
         <img
           src={images[index]}
           alt={`${title} view ${index + 1}`}
@@ -18,6 +26,7 @@ export function ProductGallery({ title, images }: { title: string; images: strin
           height={816}
           className="h-full w-full object-contain"
         />
+        {decorations}
         {images.length > 1 && (
           <>
             <button

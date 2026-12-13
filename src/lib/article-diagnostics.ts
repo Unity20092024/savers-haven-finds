@@ -43,10 +43,13 @@ export function articleDiagnostics(article: ArticleInput) {
               : block.kind === "convo"
                 ? block.messages.flatMap((message) => (message.photo ? [message.photo] : []))
                 : block.kind === "personality"
-                  ? block.outcomes.map((outcome) => ({
-                      url: outcome.image ?? "",
-                      alt: outcome.alt ?? "",
-                    }))
+                  ? [
+                      { url: block.coverImage ?? "", alt: block.coverAlt ?? "" },
+                      ...[
+                        ...block.outcomes,
+                        ...block.questions.flatMap(({ options }) => options),
+                      ].map(({ image, alt }) => ({ url: image ?? "", alt: alt ?? "" })),
+                    ]
                   : [];
     const missing = photos.filter(({ url, alt }) => url.trim() && !alt.trim()).length;
     if (missing)

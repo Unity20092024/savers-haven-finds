@@ -115,6 +115,7 @@ export const cardRefinements = [
   "spotlight",
   "tilted",
   "photo",
+  "open-photo",
   "mini",
 ] as const;
 export type CardRefinement = (typeof cardRefinements)[number];
@@ -128,6 +129,7 @@ export const editorialSurfaces = {
 const sectionSchema = z.object({
   paint: sectionPaintSchema.optional(),
   cardRefinement: z.enum(cardRefinements).optional(),
+  presentation: z.enum(["enclosed", "open-photos", "open-comparison"]).optional(),
   editorialSurface: z.enum(["foundation", "charcoal", "plum", "midnight"]).optional(),
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(160),

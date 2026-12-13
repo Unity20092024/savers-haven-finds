@@ -1,11 +1,12 @@
+import { ActivityEntry, MatchupChoices } from "@/components/community/ActivityParticipation";
+import { SharingActions } from "@/components/storefront/SharingActions";
 import { ArrowUpRight } from "lucide-react";
 import { DiscoveryHero, DiscoveryIntro } from "@/components/storefront/DiscoveryLanding";
 import { StorefrontHeader, StorefrontFooter } from "@/components/storefront/StorefrontHeader";
 import { PersonalityQuiz } from "@/components/articles/PersonalityQuiz";
 import type { PersonalityQuiz as Quiz } from "@/lib/articles";
 import { ArticleCard } from "@/components/articles/ArticleContent";
-import { MatchupBoard, matchupCaption, matchupTile } from "@/components/community/MatchupBoard";
-import { resolveProductImage } from "@/lib/product-images";
+import { OpenMatchupPreview } from "@/components/community/OpenMatchupPreview";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -58,7 +59,14 @@ function Playground() {
             {query.data === null && (
               <p role="alert">This playground is available to staging administrators.</p>
             )}
-            {query.data && <Concepts catalog={query.data} />}
+            {query.data && (
+              <Concepts
+                catalog={query.data}
+                onParticipation={async () => {
+                  await query.refetch();
+                }}
+              />
+            )}
           </div>
         </div>
       </main>
@@ -71,12 +79,18 @@ type Catalog = NonNullable<Awaited<ReturnType<typeof loadDesignPlayground>>>;
 type Direction = "up" | "down";
 type Votes = { up: number; down: number; direction: Direction | null };
 
-function Concepts({ catalog }: { catalog: Catalog }) {
+function Concepts({
+  catalog,
+  onParticipation,
+}: {
+  catalog: Catalog;
+  onParticipation: () => Promise<void>;
+}) {
   const { design, categories, products, isIsolated } = catalog;
   const [pending, setPending] = useState(false);
   const [votes, setVotes] = useState<Record<string, Votes>>({});
   const [selected, setSelected] = useState<ProductItem | null>(null);
-  const [separator, setSeparator] = useState<"VS" | "OR">("OR");
+  const [separator, setSeparator] = useState<"VS" | "OR">();
   useEffect(() => {
     if (!isIsolated) return;
     const key = getOrCreateVoterKey();
@@ -154,7 +168,8 @@ function Concepts({ catalog }: { catalog: Catalog }) {
         appearance={{
           badgeVisible: true,
           ...settings,
-          ...(variant === "signature" || (variant === "photo" && index === 0)
+          ...(variant === "signature" ||
+          ((variant === "photo" || variant === "open-photo") && index === 0)
             ? { sticker: settings.sticker ?? stickers[index % stickers.length] }
             : {}),
         }}
@@ -185,17 +200,22 @@ function Concepts({ catalog }: { catalog: Catalog }) {
   const matchup = catalog.activities.find(
     (activity) => activity.poll_format === "versus" || activity.poll_format === "either-or",
   );
-  const matchupOptions = matchup
-    ? matchup.options.slice(0, 2).map((label, index) => ({
-        label,
-        image: matchup.option_images?.[index],
-        href: `/community?activity=${matchup.id}`,
-      }))
-    : products.slice(1, 3).map((product) => ({
-        label: product.title,
-        image: product.primary_image_url,
-        href: `/deals/${product.slug}`,
-      }));
+  const matchupOptions = products.slice(1, 3).map((product, index) => ({
+    label: product.title,
+    image: product.primary_image_url,
+    href: `/deals/${product.slug}`,
+    appearance: {
+      ...(index === 0 ? { sticker: "heart" as const, stickerSide: "left" as const } : {}),
+      ...appearance(product),
+    },
+  }));
+  const matchupVotes =
+    matchup?.options.map(
+      (_, index) =>
+        catalog.rollup.find((row) => row.activity_id === matchup.id && row.choice === index + 1)
+          ?.votes ?? 0,
+    ) ?? [];
+  const matchupSeparator = separator ?? (matchup?.poll_format === "versus" ? "VS" : "OR");
 
   return (
     <>
@@ -215,8 +235,7 @@ function Concepts({ catalog }: { catalog: Catalog }) {
       </section>
       {products.length > 1 && (
         <section
-          className="sample-section sample-grid"
-          data-surface="midnight"
+          className="sample-section sample-grid open-editorial-section"
           aria-labelledby="sample-mini-heading"
         >
           <PreviewHeading
@@ -225,10 +244,8 @@ function Concepts({ catalog }: { catalog: Catalog }) {
             word="DISCOVER"
             href="/deals"
           />
-          <div className="sample-mini-grid">
-            {products
-              .slice(1, 5)
-              .map((product, index) => draw(product, index < 2 ? "medium" : "tilted", index))}
+          <div className="open-photo-grid">
+            {products.slice(1, 5).map((product, index) => draw(product, "open-photo", index))}
           </div>
         </section>
       )}
@@ -274,8 +291,7 @@ function Concepts({ catalog }: { catalog: Catalog }) {
         </section>
       )}
       <section
-        className="sample-section sample-engage"
-        data-surface="midnight"
+        className="sample-section sample-engage open-editorial-section"
         aria-labelledby="sample-community-heading"
       >
         <PreviewHeading
@@ -285,16 +301,20 @@ function Concepts({ catalog }: { catalog: Catalog }) {
           href="/community"
         />
         <div className="sample-engage-grid">
-          {matchupOptions.length === 2 && (
+          {(matchup || matchupOptions.length === 2) && (
             <section className="sample-matchup" aria-labelledby="sample-matchup-heading">
               <div className="sample-matchup-heading">
-                <h3 id="sample-matchup-heading">{matchup?.title ?? "Pick your side"}</h3>
+                <h3 id="sample-matchup-heading">
+                  {matchup?.prompt ||
+                    matchup?.title ||
+                    "One spot on your desk. Which find gets it?"}
+                </h3>
                 <div className="sample-matchup-switch" role="group" aria-label="Matchup artwork">
                   {(["OR", "VS"] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
-                      aria-pressed={mode === separator}
+                      aria-pressed={mode === matchupSeparator}
                       onClick={() => setSeparator(mode)}
                     >
                       {mode}
@@ -302,27 +322,63 @@ function Concepts({ catalog }: { catalog: Catalog }) {
                   ))}
                 </div>
               </div>
-              <MatchupBoard separator={separator}>
-                <MatchupPreviewChoice {...matchupOptions[0]!} />
-                <MatchupPreviewChoice {...matchupOptions[1]!} />
-              </MatchupBoard>
+              {matchup ? (
+                <>
+                  {catalog.canVoteInMatchup ? (
+                    <ActivityEntry
+                      key={matchup.id}
+                      id={matchup.id}
+                      kind={matchup.kind}
+                      options={matchup.options}
+                      choices={
+                        <MatchupChoices
+                          activity={matchup}
+                          votes={matchupVotes}
+                          interactive
+                          open
+                          separator={matchupSeparator}
+                        />
+                      }
+                      onDone={onParticipation}
+                    />
+                  ) : (
+                    <MatchupChoices
+                      activity={matchup}
+                      votes={matchupVotes}
+                      open
+                      separator={matchupSeparator}
+                    />
+                  )}
+                  <PreviewMatchupSharing activityId={matchup.id} title={matchup.title} />
+                </>
+              ) : (
+                <OpenMatchupPreview
+                  choices={[matchupOptions[0]!, matchupOptions[1]!]}
+                  separator={matchupSeparator}
+                />
+              )}
             </section>
           )}
           <section className="sample-quiz" aria-label="Discovery quiz">
-            {quiz ? (
-              <>
-                <p className="refinement-category">Quiz</p>
-                <h3>{quiz.title}</h3>
-                <p>{quiz.prompt}</p>
-                <a className="preview-action" href={`/community?activity=${quiz.id}`}>
-                  Take the quiz
-                </a>
-              </>
-            ) : (
-              <>
-                <p className="preview-quiz-note">Preview quiz</p>
-                <PersonalityQuiz quiz={discoveryQuiz} preview />
-              </>
+            <p className="preview-quiz-note">Preview quiz</p>
+            <PersonalityQuiz
+              quiz={{
+                ...discoveryQuiz,
+                coverImage: products[3]?.primary_image_url || undefined,
+                questions: discoveryQuiz.questions.map((question) => ({
+                  ...question,
+                  options: question.options.map((option, index) => ({
+                    ...option,
+                    image: products[index + 1]?.primary_image_url || undefined,
+                  })),
+                })),
+              }}
+              preview
+            />
+            {quiz && (
+              <a className="preview-action" href={`/community?activity=${quiz.id}`}>
+                Play {quiz.title}
+              </a>
             )}
           </section>
           {poll && (
@@ -392,30 +448,13 @@ function PreviewHeading({
   );
 }
 
-function MatchupPreviewChoice({
-  label,
-  image,
-  href,
-}: {
-  label: string;
-  image: string | undefined;
-  href: string;
-}) {
-  return (
-    <a className={matchupTile + " block"} href={href}>
-      {image && (
-        <img
-          src={resolveProductImage(image)}
-          alt=""
-          loading="lazy"
-          className="aspect-square w-full rounded-lg object-contain"
-          width={320}
-          height={320}
-        />
-      )}
-      <span className={matchupCaption}>{label}</span>
-    </a>
+function PreviewMatchupSharing({ activityId, title }: { activityId: string; title: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(
+    () => setUrl(new URL(`/community?activity=${activityId}`, window.location.href).href),
+    [activityId],
   );
+  return url ? <SharingActions url={url} title={title} /> : null;
 }
 
 const desk = "24107f42-5bfd-49af-96c7-c063eac1bb5c";
@@ -423,12 +462,15 @@ const home = "5ca4df37-c54d-4533-8b17-e1385908e270";
 const discoveryQuiz: Quiz = {
   kind: "personality",
   quizId: "ca5bc992-c150-49b6-bca4-22ad58a721da",
+  title: "What’s going in your cart?",
+  intro: "You’ve got $100 to spoil yourself. Where are you headed first?",
+  sticker: "heart-eyes",
   questions: [
     {
       prompt: "What would you upgrade first?",
       options: [
-        { title: "My desk setup", weights: { [desk]: 1 } },
-        { title: "My favorite corner", weights: { [home]: 1 } },
+        { title: "My desk setup", emoji: "⚡", weights: { [desk]: 1 } },
+        { title: "My favorite corner", emoji: "✨", weights: { [home]: 1 } },
       ],
     },
   ],

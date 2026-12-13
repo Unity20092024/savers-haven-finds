@@ -136,3 +136,71 @@
 .matchup-emblem[data-separator="VS"] .matchup-emblem-gloss {
   background: linear-gradient(155deg, #fff0a6 2%, #ffaf42 42%, #ff496d 64%, #a11d67);
 }
+
+.matchup-board[data-open] {
+  container-type: inline-size;
+  align-items: start;
+  gap: clamp(14px, 3.5vw, 26px);
+  padding: 12px 5px 4px;
+}
+.matchup-board[data-open] > .matchup-tile {
+  --matchup-frame: #a68ce8;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  text-align: start;
+}
+.matchup-board[data-open] > .matchup-tile:nth-child(2) {
+  --matchup-frame: #ef83b6;
+}
+.matchup-board[data-open] .matchup-photo {
+  aspect-ratio: 1;
+  border: clamp(4px, 1vw, 7px) solid var(--matchup-frame);
+  border-radius: 10px;
+  background: #211f29;
+  box-shadow:
+    0 4px 0 #08070b,
+    0 10px 16px #08070b80;
+  transform: rotate(-2.2deg);
+}
+.matchup-board[data-open] > :nth-child(2) .matchup-photo {
+  transform: rotate(2.2deg);
+}
+.matchup-board[data-open] .matchup-photo :is(img, .matchup-photo-placeholder) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  object-fit: contain;
+  box-shadow: none;
+  background: transparent;
+}
+.matchup-board[data-open] .matchup-photo-placeholder {
+  display: grid;
+  place-items: center;
+  color: #b9b5c2;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.matchup-board[data-open] .matchup-caption {
+  min-height: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: 700 clamp(0.9rem, 2.7vw, 1.1rem)/1.2 var(--font-sans);
+}
+.matchup-board[data-open] .matchup-tile:is([aria-pressed="true"], :has(:checked)) .matchup-photo {
+  border-color: #d5f34a;
+  outline: 2px solid #d5f34a;
+  outline-offset: 2px;
+}
+.matchup-board[data-open] .matchup-emblem {
+  inset-block-start: calc(25cqw + 3px);
+  width: clamp(4.15rem, 22vw, 8rem);
+}

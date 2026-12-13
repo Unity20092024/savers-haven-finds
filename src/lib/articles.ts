@@ -100,6 +100,11 @@ export const personalityQuiz = z
   .object({
     kind: z.literal("personality"),
     quizId: z.uuid(),
+    title: z.string().trim().max(120).optional(),
+    intro: z.string().trim().max(400).optional(),
+    coverImage: image.optional(),
+    coverAlt: z.string().max(180).optional(),
+    sticker: z.enum(cardStickers).optional(),
     outcomes: z
       .array(
         z.object({
@@ -120,6 +125,9 @@ export const personalityQuiz = z
             .array(
               z.object({
                 title: z.string().trim().min(1).max(160),
+                image: image.optional(),
+                alt: z.string().max(180).optional(),
+                emoji: z.string().trim().max(24).optional(),
                 weights: z.record(z.uuid(), z.number().int().min(0).max(10)),
               }),
             )

@@ -1,0 +1,139 @@
+.personality-quiz {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid #a68ce855;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #30243f, #24223f 56%, #211f29);
+  color: #f5f2f6;
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.personality-quiz .quiz-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #dacbff;
+  font-weight: 750;
+  font-size: 0.79rem;
+}
+.personality-quiz h2 {
+  margin: 0;
+  max-width: 25ch;
+  font: 400 clamp(1.35rem, 5.6vw, 2rem)/1.12 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.personality-quiz h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.personality-quiz :is(.quiz-intro, .quiz-result) {
+  color: #ded9e8;
+  font-size: 0.94rem;
+  white-space: pre-wrap;
+}
+.personality-quiz .quiz-cover {
+  margin: 5px 0;
+}
+.personality-quiz .quiz-cover img {
+  width: 100%;
+  height: clamp(7rem, 34vw, 12rem);
+  object-fit: cover;
+  object-position: center;
+  border-radius: 9px;
+  border: 2px solid #a68ce8;
+}
+.personality-quiz .quiz-kicker .image-sticker {
+  position: relative;
+  inset: auto;
+  width: 34px;
+  margin-inline-start: auto;
+}
+.personality-quiz .quiz-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  color: #ded9e8;
+  font-size: 0.77rem;
+  font-weight: 650;
+}
+.personality-quiz progress {
+  width: min(40%, 8rem);
+  height: 6px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #121116;
+  accent-color: #a68ce8;
+}
+.personality-quiz progress::-webkit-progress-bar {
+  background: #121116;
+}
+.personality-quiz progress::-webkit-progress-value {
+  background: #a68ce8;
+}
+.personality-quiz .quiz-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.personality-quiz .quiz-answer {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 1px solid #a68ce8;
+  padding: 6px;
+  background: #211f29;
+  color: #f5f2f6;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: start;
+}
+.personality-quiz .quiz-answer img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #15131d;
+}
+.personality-quiz .quiz-answer > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding-inline: 3px;
+}
+.personality-quiz .quiz-answer svg {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+.personality-quiz .quiz-answer:is(:hover, :focus-visible) {
+  background: #443353;
+  border-color: #f5f2f6;
+}
+.personality-quiz .quiz-answer:active {
+  background: #a68ce8;
+  color: #1d1328;
+}
+.personality-quiz :is(.quiz-back, .quiz-restart) {
+  justify-self: start;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  font-weight: 750;
+  text-decoration: underline;
+}
+.personality-quiz .quiz-restart {
+  background: #a68ce8;
+  color: #1d1328;
+  text-decoration: none;
+}
+.personality-quiz :is(button, a):focus-visible {
+  outline: 2px solid #18c9d8;
+  outline-offset: 3px;
+}

@@ -33,6 +33,8 @@ export const Route = createFileRoute("/api/public/media/$")({
             [{ kind: "convo", messages: [{ avatar: reference }] }],
             [{ kind: "convo", messages: [{ photo: { url: reference } }] }],
             [{ kind: "list", items: [{ photo: { url: reference } }] }],
+            [{ kind: "personality", coverImage: reference }],
+            [{ kind: "personality", questions: [{ options: [{ image: reference }] }] }],
             [{ kind: "personality", outcomes: [{ image: reference }] }],
           ];
           const filters = [

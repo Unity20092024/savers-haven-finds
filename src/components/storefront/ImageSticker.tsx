@@ -6,8 +6,8 @@ export function ImageSticker({
   side,
   size,
 }: {
-  kind: SectionDesign["cornerSticker"];
-  side: SectionDesign["artPosition"];
+  kind: SectionDesign["cornerSticker"] | undefined;
+  side?: SectionDesign["artPosition"] | undefined;
   size?: number | undefined;
 }) {
   if (!kind) return null;
@@ -26,7 +26,7 @@ export function ImageSticker({
       aria-hidden="true"
       data-sticker={kind}
       style={size ? { width: `min(${size}px, 32%)` } : undefined}
-      className={`image-sticker image-sticker-${kind} image-sticker-${side}`}
+      className={`image-sticker image-sticker-${kind} image-sticker-${side ?? "right"}`}
     >
       {Icon ? (
         <Icon
