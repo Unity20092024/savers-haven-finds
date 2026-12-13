@@ -17,6 +17,7 @@ import {
   productBuyLabel,
   sectionPaint,
   rankProducts,
+  type CardRefinement,
   type HomepageDesign,
   type SectionDesign,
 } from "@/lib/editorial";
@@ -31,7 +32,7 @@ import { ProductImageDecorations } from "./ProductImageDecorations";
 import type { CardAppearance } from "@/lib/card-appearance";
 import { toast } from "sonner";
 
-export type CardRefinement = "signature" | "mini" | "photo" | "spotlight";
+export type { CardRefinement } from "@/lib/editorial";
 
 type Collection = "featured" | "trending" | "hot" | "todays_deals";
 
@@ -110,13 +111,139 @@ export function DiscoveryCard({
   const horizontal =
     refinement === "spotlight" ||
     (!refinement && (design?.layout === "horizontal" || design?.layout === "ranked"));
-  const detailOnly = refinement === "mini" || refinement === "photo";
+  const detailOnly = refinement && refinement !== "signature";
   const spotlight = !refinement && design?.layout === "featured";
   const fullCard = refinement === "signature" || lead || spotlight || design?.cardSize === "large";
   const shape = refinement ? "rectangle" : (design?.shape ?? "rectangle");
   const ratio =
     shape === "square" || shape === "circle" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
   const Heading = headingLevel === 3 ? "h3" : "h2";
+  const checkout = (
+    <div className={refinement ? "refinement-checkout" : "ml-auto"}>
+      <p className="text-xs">Paid link</p>
+      {refinement ? (
+        <div className="refinement-buy-group">
+          <a
+            className="refinement-buy"
+            href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+          >
+            {buyLabel}
+          </a>
+          <a
+            className="refinement-buy refinement-buy-arrow"
+            href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+            aria-label={`Open retailer offer for ${product.title}`}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+          >
+            <ArrowUpRight size={20} aria-hidden />
+          </a>
+        </div>
+      ) : (
+        <a
+          href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          className="ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+        >
+          {buyLabel}
+          <ArrowUpRight size={14} aria-hidden />
+        </a>
+      )}
+    </div>
+  );
+  const media = (
+    <div className="editorial-media relative min-w-0">
+      <div
+        className={cn("editorial-image min-w-0", `editorial-shape-${shape}`)}
+        style={{ "--editorial-image-ratio": ratio } as CSSProperties}
+      >
+        {refinement && (!image || image === failedPreviewImage) ? (
+          <div className="refinement-image-placeholder" style={{ aspectRatio: ratio }}>
+            Image unavailable
+          </div>
+        ) : (
+          <img
+            src={image}
+            onError={refinement ? () => setFailedPreviewImage(image) : undefined}
+            alt=""
+            loading={lead ? "eager" : "lazy"}
+            width={816}
+            height={816}
+            className="block w-full object-cover"
+            style={{ aspectRatio: ratio }}
+          />
+        )}
+      </div>
+      <ProductImageDecorations
+        appearance={refinement ? { ...appearance, badgeVisible: false } : appearance}
+        section={design}
+        topic={topic}
+      />
+    </div>
+  );
+  const information = (
+    <div
+      className={cn(
+        "flex min-w-0 grow flex-col items-start gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-3",
+        refinement && "refinement-info",
+      )}
+    >
+      {pinned && (
+        <span className="rounded bg-brand-yellow px-1.5 py-0.5 text-ink text-[.65rem] font-bold uppercase">
+          Editor selected
+        </span>
+      )}
+      {rank !== undefined && (
+        <span className="text-xs font-mono font-bold">{String(rank).padStart(2, "0")}</span>
+      )}
+      {refinement &&
+        (appearance?.badgeVisible ?? design?.topicBadges ?? true) &&
+        (appearance?.badgeText || topic) && (
+          <span className="refinement-category">{appearance?.badgeText || topic}</span>
+        )}
+      <Heading
+        className={cn(
+          "font-display text-[0.98rem] leading-[1.12] wrap-anywhere group-hover:underline sm:text-lg",
+          (lead || spotlight) && "font-display text-xl tracking-tight sm:text-3xl lg:text-4xl",
+        )}
+      >
+        {product.title}
+      </Heading>
+      {(lead || spotlight || horizontal || refinement === "signature" || refinement === "mini") &&
+        (!refinement || product.short_description) && (
+          <p
+            className={cn(
+              "text-xs leading-snug sm:text-sm",
+              horizontal ? "line-clamp-1" : "line-clamp-2",
+            )}
+          >
+            {product.short_description}
+          </p>
+        )}
+      <span
+        className={cn(
+          "editorial-price font-display text-base sm:text-lg",
+          fullCard && "text-xl sm:text-2xl",
+        )}
+      >
+        {product.price_display}
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
+        {(!detailOnly || refinement === "spotlight") && product.merchant_name && (
+          <span className="wrap-anywhere">{product.merchant_name}</span>
+        )}
+        {(fullCard || shape === "circle") && (
+          <span className="inline-flex items-center gap-1">
+            <Eye size={14} aria-hidden /> {product.view_count}
+            <span className="sr-only">views</span>
+          </span>
+        )}
+      </span>
+    </div>
+  );
   const palette = design ? sectionPaint(design) : undefined;
   return (
     <article
@@ -154,106 +281,40 @@ export function DiscoveryCard({
         lead && "editorial-card-lead",
       )}
     >
-      <Link
-        to="/deals/$slug"
-        params={{ slug: product.slug }}
-        className={cn(
-          "flex grow flex-col focus-visible:outline-3 focus-visible:outline-offset-2",
-          refinement && "refinement-detail",
-          (horizontal || spotlight) && "flex-row items-center",
-        )}
-      >
-        <div className="editorial-media relative min-w-0">
-          <div
-            className={cn("editorial-image min-w-0", `editorial-shape-${shape}`)}
-            style={{ "--editorial-image-ratio": ratio } as CSSProperties}
+      {refinement === "spotlight" ? (
+        <>
+          <Link
+            className="refinement-horizontal-image"
+            to="/deals/$slug"
+            params={{ slug: product.slug }}
+            aria-label={`View ${product.title}`}
           >
-            {refinement && (!image || image === failedPreviewImage) ? (
-              <div className="refinement-image-placeholder" style={{ aspectRatio: ratio }}>
-                Image unavailable
-              </div>
-            ) : (
-              <img
-                src={image}
-                onError={refinement ? () => setFailedPreviewImage(image) : undefined}
-                alt=""
-                loading={lead ? "eager" : "lazy"}
-                width={816}
-                height={816}
-                className="block w-full object-cover"
-                style={{ aspectRatio: ratio }}
-              />
-            )}
-          </div>
-          <ProductImageDecorations
-            appearance={refinement === "mini" ? { ...appearance, badgeVisible: false } : appearance}
-            section={design}
-            topic={topic}
-          />
-        </div>
-        <div
+            {media}
+          </Link>
+          <Link
+            className="refinement-horizontal-copy"
+            to="/deals/$slug"
+            params={{ slug: product.slug }}
+          >
+            {information}
+          </Link>
+          {checkout}
+        </>
+      ) : (
+        <Link
+          to="/deals/$slug"
+          params={{ slug: product.slug }}
           className={cn(
-            "flex min-w-0 grow flex-col items-start gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-3",
-            refinement && "refinement-info",
+            "flex grow flex-col focus-visible:outline-3 focus-visible:outline-offset-2",
+            refinement && "refinement-detail",
+            (horizontal || spotlight) && "flex-row items-center",
           )}
         >
-          {pinned && (
-            <span className="rounded bg-brand-yellow px-1.5 py-0.5 text-ink text-[.65rem] font-bold uppercase">
-              Editor selected
-            </span>
-          )}
-          {rank !== undefined && (
-            <span className="text-xs font-mono font-bold">{String(rank).padStart(2, "0")}</span>
-          )}
-          {refinement === "mini" &&
-            (appearance?.badgeVisible ?? design?.topicBadges ?? true) &&
-            (appearance?.badgeText || topic) && (
-              <span className="refinement-category">{appearance?.badgeText || topic}</span>
-            )}
-          <Heading
-            className={cn(
-              "font-display text-[0.98rem] leading-[1.12] wrap-anywhere group-hover:underline sm:text-lg",
-              (lead || spotlight) && "font-display text-xl tracking-tight sm:text-3xl lg:text-4xl",
-            )}
-          >
-            {product.title}
-          </Heading>
-          {(lead ||
-            spotlight ||
-            horizontal ||
-            refinement === "signature" ||
-            refinement === "mini") &&
-            (!refinement || product.short_description) && (
-              <p
-                className={cn(
-                  "text-xs leading-snug sm:text-sm",
-                  horizontal ? "line-clamp-1" : "line-clamp-2",
-                )}
-              >
-                {product.short_description}
-              </p>
-            )}
-          <span
-            className={cn(
-              "editorial-price font-display text-base sm:text-lg",
-              fullCard && "text-xl sm:text-2xl",
-            )}
-          >
-            {product.price_display}
-          </span>
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
-            {!detailOnly && product.merchant_name && (
-              <span className="wrap-anywhere">{product.merchant_name}</span>
-            )}
-            {(fullCard || shape === "circle") && (
-              <span className="inline-flex items-center gap-1">
-                <Eye size={14} aria-hidden /> {product.view_count}
-                <span className="sr-only">views</span>
-              </span>
-            )}
-          </span>
-        </div>
-      </Link>
+          {media}
+          {information}
+        </Link>
+      )}
+
       {voting && <div className="px-2.5 pt-1 sm:px-4">{voting}</div>}
       {!detailOnly && (
         <div
@@ -305,42 +366,7 @@ export function DiscoveryCard({
               <Share2 size={16} aria-hidden />
             </button>
           )}
-          {(fullCard || shape === "circle" || refinement === "spotlight") && (
-            <div className={refinement ? "refinement-checkout" : "ml-auto"}>
-              <p className="text-xs">Paid link</p>
-              {refinement ? (
-                <div className="refinement-buy-group">
-                  <a
-                    className="refinement-buy"
-                    href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                  >
-                    {buyLabel}
-                  </a>
-                  <a
-                    className="refinement-buy refinement-buy-arrow"
-                    href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-                    aria-label={`Open retailer offer for ${product.title}`}
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                  >
-                    <ArrowUpRight size={20} aria-hidden />
-                  </a>
-                </div>
-              ) : (
-                <a
-                  href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  className="ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
-                >
-                  {buyLabel}
-                  <ArrowUpRight size={14} aria-hidden />
-                </a>
-              )}
-            </div>
-          )}
+          {(fullCard || shape === "circle") && checkout}
         </div>
       )}
       {discussion && (

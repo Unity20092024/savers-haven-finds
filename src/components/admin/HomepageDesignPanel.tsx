@@ -38,6 +38,8 @@ import {
   sectionColors,
   sectionPaint,
   sectionPalette,
+  cardRefinements,
+  editorialSurfaces,
   type HomepageDesignKey,
   imageRatios,
   imageShapes,
@@ -453,21 +455,50 @@ export function HomepageDesignPanel({
                 <select
                   className={field}
                   value={design.cardRefinement ?? ""}
-                  onChange={(event) => {
-                    const card = event.target.value;
+                  onChange={(event) =>
                     patch(
                       "cardRefinement",
-                      card === "mini" || card === "signature" ? card : undefined,
+                      cardRefinements.find((variant) => variant === event.target.value),
+                    )
+                  }
+                >
+                  <option value="">Current section style</option>
+                  <option value="signature">Featured dark</option>
+                  <option value="medium">Medium dark</option>
+                  <option value="compact">Compact dark</option>
+                  <option value="spotlight">Horizontal dark</option>
+                  <option value="tilted">Tilted dark editorial</option>
+                  <option value="photo">Editorial photo</option>
+                  <option value="mini">Tilted discovery (legacy selection)</option>
+                </select>
+                <span className="block text-sm">
+                  Card style is previewed here before homepage integration.
+                </span>
+              </label>
+              <label>
+                Dark section surface
+                <select
+                  className={field}
+                  value={design.editorialSurface ?? ""}
+                  onChange={(event) => {
+                    const surface = event.target.value;
+                    patch(
+                      "editorialSurface",
+                      surface === "foundation" ||
+                        surface === "charcoal" ||
+                        surface === "plum" ||
+                        surface === "midnight"
+                        ? surface
+                        : undefined,
                     );
                   }}
                 >
-                  <option value="">Current section style</option>
-                  <option value="mini">Colorful tilted cards</option>
-                  <option value="signature">Black and pink feature cards</option>
+                  <option value="">Use section default</option>
+                  <option value="foundation">Dark foundation</option>
+                  <option value="charcoal">Dark charcoal</option>
+                  <option value="plum">Deep plum</option>
+                  <option value="midnight">Midnight purple</option>
                 </select>
-                <span className="block text-sm">
-                  Saved as a design choice for review before homepage integration.
-                </span>
               </label>
               <label>
                 Desktop columns
@@ -671,8 +702,15 @@ export function HomepageDesignPanel({
             <div
               className="min-w-0 space-y-3 border-t-4 border-ink p-3"
               style={{
-                background: sectionPaint(preview).background,
-                color: sectionPaint(preview).sectionText,
+                background: preview.editorialSurface
+                  ? editorialSurfaces[preview.editorialSurface]
+                  : preview.cardRefinement
+                    ? editorialSurfaces.foundation
+                    : sectionPaint(preview).background,
+                color:
+                  preview.editorialSurface || preview.cardRefinement
+                    ? "#F5F2F6"
+                    : sectionPaint(preview).sectionText,
               }}
             >
               <p className="font-display uppercase">

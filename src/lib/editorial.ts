@@ -108,9 +108,27 @@ const sectionPaintSchema = z.object({
 });
 export type SectionPaint = z.infer<typeof sectionPaintSchema>;
 
+export const cardRefinements = [
+  "signature",
+  "medium",
+  "compact",
+  "spotlight",
+  "tilted",
+  "photo",
+  "mini",
+] as const;
+export type CardRefinement = (typeof cardRefinements)[number];
+export const editorialSurfaces = {
+  foundation: "#121116",
+  charcoal: "#211F29",
+  plum: "#30243F",
+  midnight: "#24223F",
+} as const;
+
 const sectionSchema = z.object({
   paint: sectionPaintSchema.optional(),
-  cardRefinement: z.enum(["mini", "signature"]).optional(),
+  cardRefinement: z.enum(cardRefinements).optional(),
+  editorialSurface: z.enum(["foundation", "charcoal", "plum", "midnight"]).optional(),
   title: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(160),
   word: z.string().trim().max(24),

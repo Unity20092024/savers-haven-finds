@@ -33,3 +33,11 @@ Reviewed DESIGN-SPEC.md and all nine original PNGs supplied by the owner. Refere
 Appearance & Design now saves a per-section card choice using the existing homepage design setting. Both options are available in the live admin preview. The public homepage continues to use its approved layout while the proposed treatments await review. Preview photography comes from the catalog and published articles, and an isolated article fixture fills the editorial section in the review captures. The shared VS/OR artwork uses the existing controls and publication model.
 
 No database migration is needed for the card-style selection. The hosted SEO, poll-format and matchup-media migrations remain separate pending work.
+
+## Dark editorial approval preview
+
+The dark editorial proposal continues from `021f95f`. It presents one continuous below-hero experience with the approved site header, marquee, artwork and top navigation. The public homepage still uses its approved rendering. No hosted database migration or live homepage settings change is needed for this preview.
+
+The Appearance & Design editor offers featured, medium, compact, horizontal, tilted and photo cards, along with four dark section surfaces. It uses the existing settings document and keeps saved legacy choices readable. The protected preview uses catalog products and excludes the temporary Test entry through a read-time filter. Featured cards retain their engagement actions. Both pink retailer links resolve to the same tracked offer. The community section reuses the layered VS/OR board and links to published activities when available.
+
+The proposed layout is at `/design-playground` on the `codex/ui-refinement` staging Worker and requires an administrator account. Captures use an isolated catalog and publish a sample article only in the isolated environment. Their engagement totals come from the isolated database. The live review uses available published content and identifies preview-only activities. Review and approve this route before integrating it into the homepage.

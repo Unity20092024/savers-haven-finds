@@ -3,7 +3,8 @@ import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getPublicSiteSettingsFn, getStorefrontCatalog } from "./deals.functions";
 import { getPublishedArticlesFn } from "./articles.functions";
-import { planHomepage, readDesign } from "./editorial";
+import { loadCommunityActivities } from "./community-activities.functions";
+import { readDesign } from "./editorial";
 
 export const loadDesignPlayground = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -18,18 +19,22 @@ export const loadDesignPlayground = createServerFn({ method: "GET" })
       _role: "admin",
     });
     if (role.error || role.data !== true) return null;
-    const [catalog, settings, editorial] = await Promise.all([
+    const [catalog, settings, editorial, community] = await Promise.all([
       getStorefrontCatalog(),
       getPublicSiteSettingsFn(),
-      getPublishedArticlesFn({ data: { limit: 3 } }),
+      getPublishedArticlesFn({ data: { limit: 2 } }),
+      loadCommunityActivities({ data: {} }).catch(() => null),
     ]);
     const design = readDesign(settings["homepage_design"]);
     return {
-      current: planHomepage(catalog.homepageSections, design, catalog.products)
-        .filter((section) => section.items.length > 0)
-        .slice(0, 2)
-        .map((section) => ({ ...section, items: section.items.slice(0, 3) })),
-      products: catalog.products.slice(0, 12),
+      products: catalog.products
+        .filter(
+          (product) =>
+            !/^test(?: product)?$/i.test(product.title.trim()) &&
+            !/^test(?:-product)?(?:-[a-f0-9]{4,})?$/i.test(product.slug),
+        )
+        .slice(0, 16),
+      activities: community?.activities ?? [],
       categories: catalog.categories,
       design,
       editorial,
