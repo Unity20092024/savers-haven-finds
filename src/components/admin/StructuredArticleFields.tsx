@@ -3,7 +3,7 @@ import { ArticleActivityPicker } from "./ArticleActivityPicker";
 import { StudioImageUpload } from "@/components/admin/StudioImageUpload";
 import type { ArticleListEntry } from "@/lib/articles";
 import { Button } from "@/components/ui/button";
-import type { ArticleBlock } from "@/lib/articles";
+import type { ArticleBlock, PersonalityQuiz } from "@/lib/articles";
 
 const field = "mt-1 block w-full min-w-0 rounded border border-ink/40 bg-white px-2 py-2";
 type Photo = { url: string; alt: string; caption: string };
@@ -69,9 +69,11 @@ function PhotoFields({
 export function StructuredArticleFields({
   block,
   change,
+  updateQuiz,
 }: {
   block: ArticleBlock;
   change: (block: ArticleBlock) => void;
+  updateQuiz: (quizId: string, patch: (current: PersonalityQuiz) => PersonalityQuiz) => void;
 }) {
   if (block.kind === "activity")
     return (
@@ -108,7 +110,9 @@ export function StructuredArticleFields({
           />
           <StudioImageUpload
             label="Upload quiz cover"
-            onUpload={(coverImage) => change({ ...block, coverImage })}
+            onUpload={(coverImage) =>
+              updateQuiz(block.quizId, (current) => ({ ...current, coverImage }))
+            }
           />
           <TextField
             label="Quiz cover alternative text"
@@ -163,7 +167,14 @@ export function StructuredArticleFields({
                 />
                 <StudioImageUpload
                   label="Upload result image"
-                  onUpload={(image) => patch({ image })}
+                  onUpload={(image) =>
+                    updateQuiz(block.quizId, (current) => ({
+                      ...current,
+                      outcomes: current.outcomes.map((entry) =>
+                        entry.id === outcome.id ? { ...entry, image } : entry,
+                      ),
+                    }))
+                  }
                 />
                 <TextField
                   label="Result image alternative text"
@@ -252,7 +263,17 @@ export function StructuredArticleFields({
                     />
                     <StudioImageUpload
                       label={`Upload answer ${optionIndex + 1} image`}
-                      onUpload={(image) => patchOption({ ...option, image })}
+                      onUpload={(image) =>
+                        updateQuiz(block.quizId, (current) => ({
+                          ...current,
+                          questions: current.questions.map((entry) => ({
+                            ...entry,
+                            options: entry.options.map((answer) =>
+                              answer.weights === option.weights ? { ...answer, image } : answer,
+                            ),
+                          })),
+                        }))
+                      }
                     />
                     <TextField
                       label="Answer image alternative text"

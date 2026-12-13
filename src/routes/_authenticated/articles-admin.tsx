@@ -10,7 +10,7 @@ import { z } from "zod";
 import { RecordEngagementPanel } from "@/components/admin/RecordEngagementPanel";
 import { SocialMetadataFields } from "@/components/admin/SocialMetadataFields";
 import { ColorSwatches, StickerThumbnails } from "@/components/admin/AppearanceOptions";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import {
   articleSchema,
   type Article,
   type ArticleBlock,
+  type PersonalityQuiz,
   type ArticleGlobal,
   type ArticleInput,
 } from "@/lib/articles";
@@ -263,10 +264,27 @@ function Editor({
       window.removeEventListener("beforeunload", warn);
     };
   }, [article, dirty, draftKey, pendingDraft]);
+  const currentBlocks = useRef(article.blocks);
+  useEffect(() => {
+    currentBlocks.current = article.blocks;
+  }, [article.blocks]);
+
   function setBlocks(blocks: ArticleInput["blocks"]) {
-    setPast((history) => [...history.slice(-19), article.blocks]);
+    const previous = currentBlocks.current;
+    currentBlocks.current = blocks;
+    setPast((history) => [...history.slice(-19), previous]);
     setFuture([]);
     setArticle((old) => ({ ...old, blocks }));
+  }
+
+  function updateQuiz(quizId: string, patch: (current: PersonalityQuiz) => PersonalityQuiz) {
+    const blocks = currentBlocks.current;
+    if (!blocks.some((block) => block.kind === "personality" && block.quizId === quizId)) return;
+    setBlocks(
+      blocks.map((block) =>
+        block.kind === "personality" && block.quizId === quizId ? patch(block) : block,
+      ),
+    );
   }
 
   const [globals, setGlobals] = useState(initialDefaults);
@@ -689,6 +707,7 @@ function Editor({
                 <StructuredArticleFields
                   block={block}
                   change={(next) => updateBlock(index, next)}
+                  updateQuiz={updateQuiz}
                 />
                 <div className="flex flex-wrap gap-3 text-sm font-bold">
                   <button
