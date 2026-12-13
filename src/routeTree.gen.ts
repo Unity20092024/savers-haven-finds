@@ -32,6 +32,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedArticlePreviewRouteImport } from './routes/_authenticated/article-preview'
 import { Route as AuthenticatedArticlesAdminRouteImport } from './routes/_authenticated/articles-admin'
 import { Route as AuthenticatedCommunityAdminRouteImport } from './routes/_authenticated/community-admin'
+import { Route as AuthenticatedDesignPlaygroundRouteImport } from './routes/_authenticated/design-playground'
 import { Route as AuthenticatedEngagementAdminRouteImport } from './routes/_authenticated/engagement-admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedStudioAdminRouteImport } from './routes/_authenticated/studio-admin'
@@ -163,6 +164,12 @@ const AuthenticatedCommunityAdminRoute =
     path: '/community-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDesignPlaygroundRoute =
+  AuthenticatedDesignPlaygroundRouteImport.update({
+    id: '/design-playground',
+    path: '/design-playground',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEngagementAdminRoute =
   AuthenticatedEngagementAdminRouteImport.update({
     id: '/engagement-admin',
@@ -254,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/design-playground': typeof AuthenticatedDesignPlaygroundRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/studio-admin': typeof AuthenticatedStudioAdminRoute
@@ -291,6 +299,7 @@ export interface FileRoutesByTo {
   '/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/design-playground': typeof AuthenticatedDesignPlaygroundRoute
   '/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/studio-admin': typeof AuthenticatedStudioAdminRoute
@@ -330,6 +339,7 @@ export interface FileRoutesById {
   '/_authenticated/article-preview': typeof AuthenticatedArticlePreviewRoute
   '/_authenticated/articles-admin': typeof AuthenticatedArticlesAdminRoute
   '/_authenticated/community-admin': typeof AuthenticatedCommunityAdminRoute
+  '/_authenticated/design-playground': typeof AuthenticatedDesignPlaygroundRoute
   '/_authenticated/engagement-admin': typeof AuthenticatedEngagementAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/studio-admin': typeof AuthenticatedStudioAdminRoute
@@ -369,6 +379,7 @@ export interface FileRouteTypes {
     | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
+    | '/design-playground'
     | '/engagement-admin'
     | '/moderation'
     | '/studio-admin'
@@ -406,6 +417,7 @@ export interface FileRouteTypes {
     | '/article-preview'
     | '/articles-admin'
     | '/community-admin'
+    | '/design-playground'
     | '/engagement-admin'
     | '/moderation'
     | '/studio-admin'
@@ -444,6 +456,7 @@ export interface FileRouteTypes {
     | '/_authenticated/article-preview'
     | '/_authenticated/articles-admin'
     | '/_authenticated/community-admin'
+    | '/_authenticated/design-playground'
     | '/_authenticated/engagement-admin'
     | '/_authenticated/moderation'
     | '/_authenticated/studio-admin'
@@ -653,6 +666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCommunityAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/design-playground': {
+      id: '/_authenticated/design-playground'
+      path: '/design-playground'
+      fullPath: '/design-playground'
+      preLoaderRoute: typeof AuthenticatedDesignPlaygroundRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/engagement-admin': {
       id: '/_authenticated/engagement-admin'
       path: '/engagement-admin'
@@ -753,6 +773,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedArticlePreviewRoute: typeof AuthenticatedArticlePreviewRoute
   AuthenticatedArticlesAdminRoute: typeof AuthenticatedArticlesAdminRoute
   AuthenticatedCommunityAdminRoute: typeof AuthenticatedCommunityAdminRoute
+  AuthenticatedDesignPlaygroundRoute: typeof AuthenticatedDesignPlaygroundRoute
   AuthenticatedEngagementAdminRoute: typeof AuthenticatedEngagementAdminRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedStudioAdminRoute: typeof AuthenticatedStudioAdminRoute
@@ -764,6 +785,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedArticlePreviewRoute: AuthenticatedArticlePreviewRoute,
   AuthenticatedArticlesAdminRoute: AuthenticatedArticlesAdminRoute,
   AuthenticatedCommunityAdminRoute: AuthenticatedCommunityAdminRoute,
+  AuthenticatedDesignPlaygroundRoute: AuthenticatedDesignPlaygroundRoute,
   AuthenticatedEngagementAdminRoute: AuthenticatedEngagementAdminRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedStudioAdminRoute: AuthenticatedStudioAdminRoute,

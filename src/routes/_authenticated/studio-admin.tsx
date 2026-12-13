@@ -111,6 +111,12 @@ function ViralLauncher() {
       href: "/community-admin?kind=versus",
     },
     {
+      title: "This OR That",
+      description: "Offer two image choices with an OR layout.",
+      Icon: Layers,
+      href: "/community-admin?kind=either-or",
+    },
+    {
       title: "Love It or Hate It",
       description: "Ask members to cast one of two reactions.",
       Icon: Heart,

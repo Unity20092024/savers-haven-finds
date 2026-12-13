@@ -31,6 +31,8 @@ import { ProductImageDecorations } from "./ProductImageDecorations";
 import type { CardAppearance } from "@/lib/card-appearance";
 import { toast } from "sonner";
 
+export type CardRefinement = "signature" | "mini" | "photo" | "spotlight";
+
 type Collection = "featured" | "trending" | "hot" | "todays_deals";
 
 export function StorefrontPage({
@@ -84,6 +86,7 @@ export function DiscoveryCard({
   pinned = false,
   appearance,
   buyLabel = defaultBuyLabel,
+  refinement,
 }: {
   product: ProductItem;
   design?: SectionDesign;
@@ -96,14 +99,19 @@ export function DiscoveryCard({
   pinned?: boolean;
   appearance?: CardAppearance | undefined;
   buyLabel?: string;
+  refinement?: CardRefinement;
 }) {
   const commentButton = useRef<HTMLButtonElement>(null);
   const [discussion, setDiscussion] = useState(false);
   const [actualCount, setActualCount] = useState<number>();
+  const [failedPreviewImage, setFailedPreviewImage] = useState<string>();
+  const image = resolveProductImage(product.primary_image_url);
   const commentCount = actualCount ?? product.comment_count;
-  const horizontal = design?.layout === "horizontal" || design?.layout === "ranked";
+  const horizontal =
+    refinement === "spotlight" || design?.layout === "horizontal" || design?.layout === "ranked";
+  const detailOnly = refinement === "mini" || refinement === "photo";
   const spotlight = design?.layout === "featured";
-  const fullCard = lead || spotlight || design?.cardSize === "large";
+  const fullCard = refinement === "signature" || lead || spotlight || design?.cardSize === "large";
   const shape = design?.shape ?? "rectangle";
   const ratio =
     shape === "square" || shape === "circle" ? "1" : (design?.ratio ?? "5:4").replace(":", "/");
@@ -112,7 +120,8 @@ export function DiscoveryCard({
   return (
     <article
       data-product={product.slug}
-      data-border={design?.border ?? "fine"}
+      data-card-refinement={refinement}
+      data-border={refinement ? "none" : (design?.border ?? "fine")}
       data-card-size={design?.cardSize ?? "auto"}
       style={
         palette && design
@@ -135,6 +144,7 @@ export function DiscoveryCard({
       }
       className={cn(
         "editorial-card group relative flex min-w-0 flex-col bg-paper text-ink",
+        refinement && "refinement-card",
         shape === "circle" && "editorial-card-circle",
         !fullCard && "editorial-card-compact-sticker",
         design && `editorial-accent-${design.accent}`,
@@ -148,6 +158,7 @@ export function DiscoveryCard({
         params={{ slug: product.slug }}
         className={cn(
           "flex grow flex-col focus-visible:outline-3 focus-visible:outline-offset-2",
+          refinement && "refinement-detail",
           (horizontal || spotlight) && "flex-row items-center",
         )}
       >
@@ -156,21 +167,29 @@ export function DiscoveryCard({
             className={cn("editorial-image min-w-0", `editorial-shape-${shape}`)}
             style={{ "--editorial-image-ratio": ratio } as CSSProperties}
           >
-            <img
-              src={resolveProductImage(product.primary_image_url)}
-              alt=""
-              loading={lead ? "eager" : "lazy"}
-              width={816}
-              height={816}
-              className="block w-full object-cover"
-              style={{ aspectRatio: ratio }}
-            />
+            {refinement && (!image || image === failedPreviewImage) ? (
+              <div className="refinement-image-placeholder" style={{ aspectRatio: ratio }}>
+                Image unavailable
+              </div>
+            ) : (
+              <img
+                src={image}
+                onError={refinement ? () => setFailedPreviewImage(image) : undefined}
+                alt=""
+                loading={lead ? "eager" : "lazy"}
+                width={816}
+                height={816}
+                className="block w-full object-cover"
+                style={{ aspectRatio: ratio }}
+              />
+            )}
           </div>
           <ProductImageDecorations appearance={appearance} section={design} topic={topic} />
         </div>
         <div
           className={cn(
             "flex min-w-0 grow flex-col items-start gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-3",
+            refinement && "refinement-info",
           )}
         >
           {pinned && (
@@ -189,16 +208,17 @@ export function DiscoveryCard({
           >
             {product.title}
           </Heading>
-          {(lead || spotlight || horizontal) && (
-            <p
-              className={cn(
-                "text-xs leading-snug sm:text-sm",
-                horizontal ? "line-clamp-1" : "line-clamp-2",
-              )}
-            >
-              {product.short_description}
-            </p>
-          )}
+          {(lead || spotlight || horizontal || refinement === "signature") &&
+            (!refinement || product.short_description) && (
+              <p
+                className={cn(
+                  "text-xs leading-snug sm:text-sm",
+                  horizontal ? "line-clamp-1" : "line-clamp-2",
+                )}
+              >
+                {product.short_description}
+              </p>
+            )}
           <span
             className={cn(
               "editorial-price font-display text-base sm:text-lg",
@@ -208,7 +228,7 @@ export function DiscoveryCard({
             {product.price_display}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs">
-            {product.merchant_name && (
+            {!detailOnly && product.merchant_name && (
               <span className="wrap-anywhere">{product.merchant_name}</span>
             )}
             {(fullCard || shape === "circle") && (
@@ -221,65 +241,87 @@ export function DiscoveryCard({
         </div>
       </Link>
       {voting && <div className="px-2.5 pt-1 sm:px-4">{voting}</div>}
-      <div className="flex min-w-0 flex-wrap items-center gap-1 px-2 pb-2 pt-1 sm:px-3">
-        <button
-          type="button"
-          ref={commentButton}
-          onClick={() => setDiscussion(true)}
-          aria-label={`Comments for ${product.title}${commentCount !== undefined ? `, ${commentCount}` : ""}`}
-          className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-brand-cyan"
+      {!detailOnly && (
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-1 px-2 pb-2 pt-1 sm:px-3",
+            refinement && "refinement-actions",
+          )}
         >
-          <MessageCircle size={16} aria-hidden />
-          {commentCount !== undefined && <span>{commentCount}</span>}
-        </button>
-        {onOpenDetail && (
           <button
             type="button"
-            onClick={() => onOpenDetail(product)}
-            aria-label={`View details for ${product.title}`}
-            className="grid size-9 place-items-center rounded-full hover:bg-brand-cyan"
+            ref={commentButton}
+            onClick={() => setDiscussion(true)}
+            aria-label={`Comments for ${product.title}${commentCount !== undefined ? `, ${commentCount}` : ""}`}
+            className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-xs font-bold hover:bg-brand-cyan"
           >
-            <Images size={17} aria-hidden />
+            <MessageCircle size={16} aria-hidden />
+            {commentCount !== undefined && <span>{commentCount}</span>}
           </button>
-        )}
-        {fullCard && <FavoriteButton product={product} />}
-        {fullCard && (
-          <button
-            type="button"
-            aria-label={`Share ${product.title}`}
-            className="grid size-9 place-items-center rounded-full hover:bg-brand-cyan"
-            onClick={async () => {
-              const url = new URL(`/deals/${product.slug}`, window.location.origin).href;
-              try {
-                if (navigator.share) await navigator.share({ title: product.title, url });
-                else {
-                  await navigator.clipboard.writeText(url);
-                  toast.success("Product link copied.");
-                }
-              } catch (error) {
-                if (!(error instanceof DOMException && error.name === "AbortError"))
-                  toast.error("Could not share the link.");
-              }
-            }}
-          >
-            <Share2 size={16} aria-hidden />
-          </button>
-        )}
-        {(fullCard || shape === "circle") && (
-          <div className="ml-auto">
-            <p className="text-xs">Paid link</p>
-            <a
-              href={getOutboundAffiliateHref(product.slug, "editorial-card")}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+          {onOpenDetail && (
+            <button
+              type="button"
+              onClick={() => onOpenDetail(product)}
+              aria-label={`View details for ${product.title}`}
+              className="grid size-9 place-items-center rounded-full hover:bg-brand-cyan"
             >
-              {buyLabel}
-              <ArrowUpRight size={14} aria-hidden />
-            </a>
-          </div>
-        )}
-      </div>
+              <Images size={17} aria-hidden />
+            </button>
+          )}
+          {fullCard && <FavoriteButton product={product} />}
+          {fullCard && (
+            <button
+              type="button"
+              aria-label={`Share ${product.title}`}
+              className="grid size-9 place-items-center rounded-full hover:bg-brand-cyan"
+              onClick={async () => {
+                const url = new URL(`/deals/${product.slug}`, window.location.origin).href;
+                try {
+                  if (navigator.share) await navigator.share({ title: product.title, url });
+                  else {
+                    await navigator.clipboard.writeText(url);
+                    toast.success("Product link copied.");
+                  }
+                } catch (error) {
+                  if (!(error instanceof DOMException && error.name === "AbortError"))
+                    toast.error("Could not share the link.");
+                }
+              }}
+            >
+              <Share2 size={16} aria-hidden />
+            </button>
+          )}
+          {(fullCard || shape === "circle" || refinement === "spotlight") && (
+            <div className={refinement ? "refinement-checkout" : "ml-auto"}>
+              <p className="text-xs">Paid link</p>
+              <a
+                href={getOutboundAffiliateHref(product.slug, "editorial-card")}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                className={
+                  refinement
+                    ? "refinement-buy"
+                    : "ml-auto inline-flex min-h-11 items-center gap-1 rounded bg-brand-yellow px-2 text-xs font-bold text-ink uppercase"
+                }
+              >
+                {refinement ? (
+                  <>
+                    <span>{buyLabel}</span>
+                    <span>
+                      <ArrowUpRight size={18} aria-hidden />
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {buyLabel}
+                    <ArrowUpRight size={14} aria-hidden />
+                  </>
+                )}
+              </a>
+            </div>
+          )}
+        </div>
+      )}
       {discussion && (
         <ProductCommentDialog
           product={product}

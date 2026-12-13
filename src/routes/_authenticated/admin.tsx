@@ -316,10 +316,11 @@ function AdminDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <nav
             aria-label="Admin tools"
-            className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+            className="grid w-full min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap"
           >
             <Button
               type="button"
+              className="min-h-11 min-w-0 justify-start whitespace-normal text-left sm:justify-center"
               variant={activeTab === "products" ? "brutalYellow" : "outline"}
               onClick={() => setActiveTab("products")}
             >
@@ -328,6 +329,7 @@ function AdminDashboard() {
             </Button>
             <Button
               type="button"
+              className="min-h-11 min-w-0 justify-start whitespace-normal text-left sm:justify-center"
               variant={activeTab === "categories" ? "brutalPink" : "outline"}
               onClick={() => setActiveTab("categories")}
             >
@@ -336,6 +338,7 @@ function AdminDashboard() {
             </Button>
             <Button
               type="button"
+              className="min-h-11 min-w-0 justify-start whitespace-normal text-left sm:justify-center"
               variant={activeTab === "site-settings" ? "brutalCyan" : "outline"}
               onClick={() => setActiveTab("site-settings")}
             >
@@ -343,6 +346,7 @@ function AdminDashboard() {
             </Button>
             <Button
               type="button"
+              className="min-h-11 min-w-0 justify-start whitespace-normal text-left sm:justify-center"
               variant={activeTab === "homepage" ? "brutalPink" : "outline"}
               onClick={() => setActiveTab("homepage")}
             >
@@ -350,6 +354,7 @@ function AdminDashboard() {
             </Button>
             <Button
               type="button"
+              className="min-h-11 min-w-0 justify-start whitespace-normal text-left sm:justify-center"
               variant={activeTab === "retailers" ? "brutalCyan" : "outline"}
               onClick={() => setActiveTab("retailers")}
             >
@@ -429,7 +434,7 @@ function AdminDashboard() {
             {data.products.map((product) => (
               <div
                 key={product.id}
-                className="flex gap-4 bg-paper p-4 brutal-border brutal-shadow-sm"
+                className="flex flex-col gap-3 bg-paper p-3 min-[375px]:flex-row sm:p-4 brutal-border brutal-shadow-sm"
               >
                 <AdminProductImage
                   reference={product.primary_image_url}
@@ -461,7 +466,7 @@ function AdminDashboard() {
                   </p>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div className="flex items-center gap-3 font-mono text-xs font-bold">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                       <span className="inline-flex items-center gap-1">
                         <ThumbsUp className="h-3.5 w-3.5" />
                         {product.thumbs_up}

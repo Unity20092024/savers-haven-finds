@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TriviaPlayer } from "@/components/community/TriviaPlayer";
 import { triviaQuestions } from "@/lib/community-trivia";
 import { ActivityEntry, MatchupChoices } from "@/components/community/ActivityParticipation";
-import { activityLabels, activityStatusLabels } from "@/lib/community-matchups";
+import { activityLabels, activityStatusLabels, isMatchupFormat } from "@/lib/community-matchups";
 import { SharingActions } from "@/components/storefront/SharingActions";
 import { searchCopy, socialCopy, socialHead, socialMetadataSchema } from "@/lib/social-metadata";
 import { PageAdvertising } from "@/components/storefront/AdPlacement";
@@ -158,7 +158,7 @@ function CommunityPage() {
           const trivia = activity.trivia_questions
             ? triviaQuestions.parse(activity.trivia_questions)
             : undefined;
-          const matchup = activity.poll_format === "versus" || activity.poll_format === "love-hate";
+          const matchup = isMatchupFormat(activity.poll_format);
           const closed = activity.closes_at !== null && Date.parse(activity.closes_at) <= now;
           const canVote = !!member && own.isSuccess && !past && !closed;
           const votes = activity.options.map(

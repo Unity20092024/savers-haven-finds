@@ -1,3 +1,5 @@
+import { resolveProductImage } from "@/lib/product-images";
+import { MatchupBoard, matchupCaption, matchupTile } from "./MatchupBoard";
 import { useState, type ReactNode } from "react";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
@@ -102,55 +104,44 @@ export function MatchupChoices({
 }) {
   const total = votes.reduce((sum, count) => sum + count, 0);
   const Tag = interactive ? "label" : "div";
+  const choice = (index: number) => {
+    const image = activity.option_images?.[index];
+    const count = votes[index] ?? 0;
+    return (
+      <Tag
+        className={`${matchupTile} flex flex-col ${interactive ? "cursor-pointer has-checked:border-[#c6ff00] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink" : ""}`}
+      >
+        {image && (
+          <img
+            alt=""
+            src={resolveProductImage(image)}
+            referrerPolicy="no-referrer"
+            className="aspect-square w-full min-w-0 rounded-md object-contain"
+            loading="lazy"
+            width={256}
+            height={256}
+          />
+        )}
+        <span className={matchupCaption + " mt-auto"}>
+          {interactive && (
+            <input className="shrink-0" name="choice" type="radio" value={index + 1} required />
+          )}
+          {activity.options[index]}
+        </span>
+        <span className="p-1 text-xs sm:text-sm">
+          {count} {count === 1 ? "vote" : "votes"}
+          {total > 0 ? ` · ${Math.round((count / total) * 100)}%` : ""}
+        </span>
+      </Tag>
+    );
+  };
   return (
     <fieldset className="min-w-0 space-y-2">
       <legend className="font-bold">{interactive ? "Choose one" : "Vote results"}</legend>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
-        {activity.options.map((option, index) => {
-          const image = activity.option_images?.[index];
-          const count = votes[index] ?? 0;
-          return (
-            <div key={option} className="contents">
-              {index === 1 && (
-                <span aria-hidden className="self-center font-display text-sm sm:text-lg">
-                  {activity.poll_format === "versus" ? "VS" : "OR"}
-                </span>
-              )}
-              <Tag
-                className={`flex min-w-0 flex-col gap-2 border-2 border-ink p-2 text-ink sm:p-3 ${index === 0 ? "bg-brand-cyan" : "bg-brand-pink"} ${interactive ? "cursor-pointer has-checked:bg-brand-yellow" : ""}`}
-              >
-                {image && (
-                  <img
-                    alt=""
-                    src={image}
-                    referrerPolicy="no-referrer"
-                    className="aspect-square w-full border border-ink object-cover"
-                    loading="lazy"
-                    width={256}
-                    height={256}
-                  />
-                )}
-                <span className="mt-auto flex min-h-11 items-center gap-1 break-words font-bold wrap-anywhere">
-                  {interactive && (
-                    <input
-                      className="shrink-0"
-                      name="choice"
-                      type="radio"
-                      value={index + 1}
-                      required
-                    />
-                  )}
-                  {option}
-                </span>
-                <span className="block text-sm">
-                  {count} {count === 1 ? "vote" : "votes"}
-                  {total > 0 ? ` · ${Math.round((count / total) * 100)}%` : ""}
-                </span>
-              </Tag>
-            </div>
-          );
-        })}
-      </div>
+      <MatchupBoard separator={activity.poll_format === "versus" ? "VS" : "OR"}>
+        {choice(0)}
+        {choice(1)}
+      </MatchupBoard>
     </fieldset>
   );
 }

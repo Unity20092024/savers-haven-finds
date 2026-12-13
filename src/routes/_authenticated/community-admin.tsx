@@ -1,3 +1,5 @@
+import { AdminNavigation } from "@/components/admin/AdminNavigation";
+import { MatchupBuilder } from "@/components/admin/MatchupBuilder";
 import { ManagementFilters } from "@/components/admin/ManagementFilters";
 import { ManagementPagination } from "@/components/admin/ManagementPagination";
 import { initialAdminPage } from "@/lib/admin-pagination";
@@ -12,7 +14,7 @@ import { StorefrontPage } from "@/components/storefront/Discovery";
 import {
   activityKinds,
   activityLabels,
-  matchupFormats,
+  isMatchupFormat,
   voteReactions,
 } from "@/lib/community-matchups";
 import { useMemberId } from "@/lib/community";
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/community-admin")({
   }),
   component: CommunityAdmin,
 });
-const field = "mt-1 block w-full rounded border border-ink bg-paper p-2";
+const field = "mt-1 block w-full min-w-0 rounded border border-ink bg-paper p-2";
 
 function CommunityAdmin() {
   const { user } = Route.useRouteContext();
@@ -54,7 +56,8 @@ function CommunityAdmin() {
   const [editingId, setEditingId] = useState<string>();
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const editing = data?.authorized ? data.activities.find(({ id }) => id === editingId) : undefined;
-  const isMatchup = kind === "versus" || kind === "love-hate";
+  const isMatchup = isMatchupFormat(kind);
+  const [builderRevision, setBuilderRevision] = useState(0);
   const [questions, setQuestions] = useState(() => [blankTriviaQuestion(), blankTriviaQuestion()]);
   const isTrivia = kind === "trivia";
   const waitingForMigration =
@@ -89,6 +92,7 @@ function CommunityAdmin() {
       {message && <p role="status">{message}</p>}
       {data?.authorized && (
         <>
+          <AdminNavigation current="Community Management" />
           {data.admin && (
             <section className="space-y-3 rounded-lg border-2 border-ink bg-paper p-4">
               <h2 ref={draftHeading} tabIndex={-1} className="font-display text-lg">
@@ -123,7 +127,7 @@ function CommunityAdmin() {
                   const rawDate = String(form.get("close") ?? "");
                   const date = rawDate ? new Date(rawDate).toISOString() : undefined;
                   const options =
-                    kind === "versus"
+                    kind === "versus" || kind === "either-or"
                       ? [String(form.get("choice-0") ?? ""), String(form.get("choice-1") ?? "")]
                       : kind === "love-hate"
                         ? [...voteReactions]
@@ -165,6 +169,7 @@ function CommunityAdmin() {
                       },
                     });
                     formElement.reset();
+                    setBuilderRevision((revision) => revision + 1);
                     if (isTrivia) setQuestions([blankTriviaQuestion(), blankTriviaQuestion()]);
                     setEditingId(undefined);
                   }, "Draft saved.");
@@ -216,37 +221,13 @@ function CommunityAdmin() {
                   </label>
                 )}
                 {isMatchup && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[0, 1].map((index) => (
-                      <fieldset className="min-w-0 space-y-2 border border-ink p-3" key={index}>
-                        <legend className="px-1 font-bold">
-                          {kind === "love-hate" ? voteReactions[index] : `Choice ${index + 1}`}
-                        </legend>
-                        {kind === "versus" && (
-                          <label className="block">
-                            Choice label
-                            <input
-                              name={`choice-${index}`}
-                              defaultValue={editing?.options[index]}
-                              className={field}
-                              maxLength={120}
-                              required
-                            />
-                          </label>
-                        )}
-                        <label className="block">
-                          HTTPS image URL (optional)
-                          <input
-                            name={`image-${index}`}
-                            defaultValue={editing?.option_images?.[index]}
-                            type="url"
-                            className={field}
-                            maxLength={1200}
-                          />
-                        </label>
-                      </fieldset>
-                    ))}
-                  </div>
+                  <MatchupBuilder
+                    key={builderRevision}
+                    format={kind}
+                    labels={editing?.options}
+                    images={editing?.option_images}
+                    canSave={!waitingForMigration}
+                  />
                 )}
                 {isTrivia && (
                   <TriviaQuestionsEditor questions={questions} onChange={setQuestions} />
@@ -318,13 +299,14 @@ function CommunityAdmin() {
                     <div className="flex flex-wrap gap-2">
                       {data.matchups &&
                         !activity.published &&
-                        matchupFormats.some((format) => format === activity.poll_format) && (
+                        isMatchupFormat(activity.poll_format) && (
                           <Button
                             type="button"
                             variant="outline"
                             disabled={busy}
                             onClick={() => {
-                              setKind(activity.poll_format === "versus" ? "versus" : "love-hate");
+                              if (isMatchupFormat(activity.poll_format))
+                                setKind(activity.poll_format);
                               setEditingId(activity.id);
                               requestAnimationFrame(() => draftHeading.current?.focus());
                             }}

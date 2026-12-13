@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/public/media/$")({
               (filter) => `blocks.cs.${JSON.stringify(JSON.stringify(filter))}`,
             ),
           ];
-          const [proof, activity, setting] = await Promise.all([
+          const [proof, activity, matchup, setting] = await Promise.all([
             records().or(filters.join(",")),
             supabaseAdmin
               .from("community_activities")
@@ -54,6 +54,12 @@ export const Route = createFileRoute("/api/public/media/$")({
               .or(
                 `social_metadata->>image.eq.${reference},social_metadata->x->>image.eq.${reference}`,
               )
+              .limit(1),
+            supabaseAdmin
+              .from("community_activities")
+              .select("id")
+              .eq("published", true)
+              .contains("option_images", [reference])
               .limit(1),
             supabaseAdmin
               .from("site_settings")
@@ -69,7 +75,7 @@ export const Route = createFileRoute("/api/public/media/$")({
             )
             .map(([id]) => id);
           let publishedProduct = false;
-          if (!proof.data?.length && !activity.data?.length) {
+          if (!proof.data?.length && !activity.data?.length && !matchup.data?.length) {
             for (let start = 0; start < productIds.length; start += 100) {
               const product = await supabaseAdmin
                 .from("products")
@@ -83,7 +89,12 @@ export const Route = createFileRoute("/api/public/media/$")({
               }
             }
           }
-          if (!proof.data?.length && !activity.data?.length && !publishedProduct)
+          if (
+            !proof.data?.length &&
+            !activity.data?.length &&
+            !matchup.data?.length &&
+            !publishedProduct
+          )
             return new Response("Not found", { status: 404 });
         } else if (rawPath.startsWith("products/editorial/")) {
           const { data: setting } = await supabaseAdmin

@@ -71,3 +71,7 @@ The [December 8 checklist](docs/admin-master-checklist.md) records the starting 
 - Added bounded management queries for products, articles, categories, community activities, audit records and affiliate administration.
 - Rehearsed the additive SEO migration and volume tests in isolation. Hosted enablement and crawler checks depend on a verified recovery point and approval for the shared database migration.
 - See the [development and verification record](docs/seo-studio-verification.md).
+
+## December 13 protected UI playground
+
+The four card families and below-hero comparison are ready for owner review in the protected playground. Homepage integration follows approval. Studio uploads, mobile admin layouts and the visual matchup editor are tracked in the [UI refinement review](docs/ui-refinement-playground.md).

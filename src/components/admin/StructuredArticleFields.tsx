@@ -47,6 +47,10 @@ function PhotoFields({
     <fieldset className="min-w-0 space-y-2 border border-ink/25 p-2">
       <legend>{label}</legend>
       <TextField label="Image URL" value={photo.url} change={(url) => change({ ...photo, url })} />
+      <StudioImageUpload
+        label={`Upload ${label.toLowerCase()}`}
+        onUpload={(url) => change({ ...photo, url })}
+      />
       <TextField
         label="Alternative text"
         value={photo.alt}
@@ -108,6 +112,10 @@ export function StructuredArticleFields({
                   label="Result image URL"
                   value={outcome.image ?? ""}
                   change={(image) => patch({ image })}
+                />
+                <StudioImageUpload
+                  label="Upload result image"
+                  onUpload={(image) => patch({ image })}
                 />
                 <TextField
                   label="Result image alternative text"
@@ -458,12 +466,6 @@ export function StructuredArticleFields({
                   photo={item.photo ?? blankPhoto}
                   change={(photo) => update(index, { ...item, photo })}
                 />
-                <StudioImageUpload
-                  label="Upload item photo"
-                  onUpload={(url) =>
-                    update(index, { ...item, photo: { ...(item.photo ?? blankPhoto), url } })
-                  }
-                />
                 {item.photo && (
                   <Button
                     type="button"
@@ -582,10 +584,18 @@ export function StructuredArticleFields({
           value={block.frontImage ?? ""}
           change={(frontImage) => change({ ...block, frontImage })}
         />
+        <StudioImageUpload
+          label="Upload front image"
+          onUpload={(frontImage) => change({ ...block, frontImage })}
+        />
         <TextField
           label="Back image URL"
           value={block.backImage ?? ""}
           change={(backImage) => change({ ...block, backImage })}
+        />
+        <StudioImageUpload
+          label="Upload back image"
+          onUpload={(backImage) => change({ ...block, backImage })}
         />
       </>
     );
@@ -625,6 +635,10 @@ export function StructuredArticleFields({
                 value={message.avatar ?? ""}
                 change={(avatar) => update({ avatar })}
               />
+              <StudioImageUpload
+                label="Upload speaker avatar"
+                onUpload={(avatar) => update({ avatar })}
+              />
               <label className="block">
                 Message alignment
                 <select
@@ -659,10 +673,6 @@ export function StructuredArticleFields({
                   label="Conversation photo"
                   photo={message.photo ?? blankPhoto}
                   change={(photo) => update({ photo })}
-                />
-                <StudioImageUpload
-                  label="Upload conversation photo"
-                  onUpload={(url) => update({ photo: { ...(message.photo ?? blankPhoto), url } })}
                 />
                 {message.photo && (
                   <Button

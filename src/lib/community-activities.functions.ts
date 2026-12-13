@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { activityKinds, matchupImage, voteReactions } from "./community-matchups";
+import { activityKinds, isMatchupFormat, matchupImage, voteReactions } from "./community-matchups";
 
 import { triviaAnswers, triviaDraft, triviaKeys, triviaResult } from "./community-trivia";
 
@@ -145,7 +145,7 @@ export const createCommunityActivity = createServerFn({ method: "POST" })
     });
     if (!role.data) throw new Error("Administrator access required.");
     const db = await getAdmin();
-    if (data.kind === "versus" || data.kind === "love-hate") {
+    if (isMatchupFormat(data.kind)) {
       const result = await db.rpc("save_community_matchup", {
         p_format: data.kind,
         p_title: data.title,

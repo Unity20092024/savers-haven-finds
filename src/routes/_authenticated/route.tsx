@@ -8,7 +8,9 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) {
       throw redirect({
         to: "/auth",
-        search: location.pathname === "/admin" ? { next: "/admin" } : {},
+        search: ["/admin", "/design-playground"].includes(location.pathname)
+          ? { next: location.pathname }
+          : {},
       });
     }
     return { user: data.user };

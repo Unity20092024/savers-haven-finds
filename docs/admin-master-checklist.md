@@ -55,3 +55,9 @@ See [the resource usage and recovery report](resource-usage-and-recovery.md) for
 ## December 11 SEO Studio and catalog scale
 
 The [SEO Studio verification and admin audit](seo-studio-verification.md) tracks the indexed catalog, record editors, social previews, URL permanence, crawler output and pagination work. Shared Supabase migration and hosted authenticated verification remain pending.
+
+## December 13 UI refinement
+
+- Review the protected four-concept playground before integrating homepage layouts.
+- Evaluate universal Studio media selection and upload coverage, narrow admin navigation, and the VS/OR matchup builder.
+- Track the hosted SEO and matchup migrations separately. See the [UI refinement review](ui-refinement-playground.md).

@@ -13,8 +13,39 @@ export function StudioImageUpload({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState("");
+  async function upload(file: File) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const photo = await prepareCommunityPhoto(file);
+      const body = new FormData();
+      body.append("photo", photo, "studio.jpg");
+      const saved = await uploadStudioMedia({ data: body });
+      setPreview(saved.preview);
+      onUpload(saved.reference);
+      setNotice("Image uploaded.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div className="min-w-0 space-y-2">
+    <div
+      className="min-w-0 max-w-full space-y-2"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.files.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const file = event.dataTransfer.files[0];
+        if (file) void upload(file);
+      }}
+    >
       <label className="block">
         {label}
         <input
@@ -22,26 +53,10 @@ export function StudioImageUpload({
           accept="image/*"
           disabled={busy}
           className="block w-full min-w-0 max-w-full text-sm"
-          onChange={async (event) => {
+          onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
-            if (!file) return;
-            setBusy(true);
-            setError("");
-            setNotice("");
-            try {
-              const photo = await prepareCommunityPhoto(file);
-              const body = new FormData();
-              body.append("photo", photo, "studio.jpg");
-              const saved = await uploadStudioMedia({ data: body });
-              setPreview(saved.preview);
-              onUpload(saved.reference);
-              setNotice("Image uploaded.");
-            } catch (error) {
-              setError(error instanceof Error ? error.message : "Upload failed.");
-            } finally {
-              setBusy(false);
-            }
+            if (file) void upload(file);
           }}
         />
       </label>

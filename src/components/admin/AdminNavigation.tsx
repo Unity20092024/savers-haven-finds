@@ -29,7 +29,7 @@ export function AdminNavigation({ current }: { current: string }) {
       aria-label="Administration areas"
       className="min-w-0 space-y-3 border-2 border-ink bg-paper p-3"
     >
-      <div className="flex flex-wrap gap-2 text-sm font-bold">
+      <div className="flex min-w-0 flex-wrap gap-2 text-sm font-bold wrap-anywhere">
         <a className="underline" href="/admin">
           Admin Dashboard
         </a>
