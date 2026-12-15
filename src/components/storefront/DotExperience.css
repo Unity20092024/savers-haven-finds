@@ -234,9 +234,10 @@
 }
 .dot-experience .editorial-card {
   --dot-edge: #49d3e1;
-  background: var(--transfer-panel);
-  color: var(--transfer-cream);
-  border: 1px solid color-mix(in srgb, var(--dot-edge) 60%, #121116);
+  --dot-card-surface: var(--transfer-panel);
+  background: var(--dot-card-surface) !important;
+  color: var(--dot-card-text, var(--transfer-cream)) !important;
+  border: 1px solid color-mix(in srgb, var(--dot-edge) 60%, #121116) !important;
   border-radius: clamp(15px, 2vw, 28px);
   box-shadow:
     4px 6px 0 #08070c,
@@ -244,15 +245,15 @@
 }
 .dot-experience .editorial-card:nth-child(4n + 2) {
   --dot-edge: #f57ab6;
-  background: linear-gradient(150deg, #3f2244, #211829 59%);
+  --dot-card-surface: linear-gradient(150deg, #3f2244, #211829 59%);
 }
 .dot-experience .editorial-card:nth-child(4n + 3) {
   --dot-edge: #d5f34a;
-  background: linear-gradient(150deg, #323844, #20152a 59%);
+  --dot-card-surface: linear-gradient(150deg, #323844, #20152a 59%);
 }
 .dot-experience .editorial-card:nth-child(4n + 4) {
   --dot-edge: #ac95f2;
-  background: linear-gradient(150deg, #3c2b64, #191324 59%);
+  --dot-card-surface: linear-gradient(150deg, #3c2b64, #191324 59%);
 }
 .dot-experience .editorial-card .editorial-image {
   border: 2px solid var(--dot-edge);
@@ -360,7 +361,7 @@
 .dot-experience
   .dot-home
   .editorial-card:not(.editorial-card-row, .editorial-card-lead, .editorial-card-spotlight) {
-  background: var(--dot-edge);
+  --dot-card-surface: var(--dot-edge);
   --dot-card-text: #181121;
   color: var(--dot-card-text);
 }
