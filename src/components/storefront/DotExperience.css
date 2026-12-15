@@ -270,7 +270,12 @@
 .dot-experience .editorial-card .text-ink {
   color: inherit;
 }
-.dot-experience .editorial-card :is(button, a)[class*="bg-brand-"] {
+.dot-experience
+  .editorial-card
+  :is(button, a):is(.bg-brand-cyan, .bg-brand-lime, .bg-brand-pink, .bg-brand-yellow) {
+  color: var(--transfer-ink);
+}
+.dot-experience .editorial-card button:hover:is([class~="hover:bg-brand-cyan"]) {
   color: var(--transfer-ink);
 }
 .dot-experience .editorial-card .editorial-price {
