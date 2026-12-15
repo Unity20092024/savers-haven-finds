@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { dotPreviewHost } from "./lib/dot-experience";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -52,7 +53,18 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      if (new URL(request.url).hostname !== dotPreviewHost) return normalized;
+      const headers = new Headers(normalized.headers);
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      if (headers.get("content-type")?.includes("text/html")) {
+        headers.set("Cache-Control", "private, no-store");
+      }
+      return new Response(normalized.body, {
+        status: normalized.status,
+        statusText: normalized.statusText,
+        headers,
+      });
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

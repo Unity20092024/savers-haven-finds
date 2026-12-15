@@ -1,5 +1,7 @@
+import { motion, useReducedMotion } from "motion/react";
+import { EditorialDebate, EditorialStage } from "@/components/storefront/EditorialTransfer";
 import { HomeCommunityPhotos } from "@/components/community/HomeCommunityPhotos";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdPlacement } from "@/components/storefront/AdPlacement";
 import { HomeArticleSection } from "@/components/articles/HomeArticleSection";
@@ -67,6 +69,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { dotPreview } = Route.useRouteContext();
+  const reduceMotion = useReducedMotion();
+  const Section = dotPreview ? motion.section : "section";
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storefrontQueryOptions);
   const { articles: articleLists, now } = Route.useLoaderData();
@@ -163,6 +168,14 @@ function Index() {
     }
   }
 
+  const showcased = dotPreview
+    ? data.products.filter(
+        ({ slug, title, primary_image_url }) =>
+          primary_image_url &&
+          !/^test(?: product)?$/i.test(title.trim()) &&
+          !/^test(?:-product)?(?:-[a-f0-9]{4,})?$/i.test(slug),
+      )
+    : data.products;
   const usedArticles = new Set<string>();
   const communityPhotos = design.communityPhotos ?? {
     visible: true,
@@ -185,20 +198,61 @@ function Index() {
       .map((section) => ({ kind: "articles" as const, order: section.order, section })),
   ].sort((first, second) => first.order - second.order);
   return (
-    <div className="landing-page min-h-screen bg-background text-foreground">
+    <div
+      className={
+        dotPreview
+          ? "dot-home min-h-screen"
+          : "landing-page min-h-screen bg-background text-foreground"
+      }
+    >
       <StorefrontHeader />
 
       <main>
-        <div className="landing-shell">
-          <DiscoveryHero />
-          <DiscoveryIntro
-            promotions={design.editorialPromotions}
-            collections={design.discoveryCollections}
-            homeHref={homeCategory ? `/categories/${homeCategory.slug}` : undefined}
-          />
-        </div>
+        {dotPreview ? (
+          <div className="dot-hero-shell">
+            <EditorialStage
+              products={[...showcased.slice(2, 5), ...showcased.slice(0, 2), ...showcased.slice(5)]}
+            />
+          </div>
+        ) : (
+          <div className="landing-shell">
+            <DiscoveryHero />
+            <DiscoveryIntro
+              promotions={design.editorialPromotions}
+              collections={design.discoveryCollections}
+              homeHref={homeCategory ? `/categories/${homeCategory.slug}` : undefined}
+            />
+          </div>
+        )}
 
         <div id="deals-wall" className="mx-auto max-w-[1440px] px-4 sm:px-6">
+          {dotPreview && (
+            <section className="dot-shop" aria-labelledby="dot-shop-title">
+              <span className="transfer-kicker">Shop the finds</span>
+              <h2 id="dot-shop-title">
+                What are you <span>looking for?</span>
+              </h2>
+              <form action="/search" role="search">
+                <input
+                  name="q"
+                  type="search"
+                  aria-label="Search catalog"
+                  placeholder="Try headphones, gifts or desk finds"
+                />
+                <button type="submit" className="transfer-pill" data-tone="cyan">
+                  Search
+                </button>
+              </form>
+              <nav aria-label="Shop by category">
+                <a href="/deals">All finds</a>
+                {data.categories.map((category) => (
+                  <a key={category.id} href={`/categories/${category.slug}`}>
+                    {category.name}
+                  </a>
+                ))}
+              </nav>
+            </section>
+          )}
           {pageSections.map((entry) => {
             if (entry.kind === "photos")
               return (
@@ -229,15 +283,21 @@ function Index() {
             if (categorySection ? data.categories.length === 0 : items.length === 0) return null;
             const palette = sectionPaint(section);
             return (
-              <section
+              <Section
                 key={key}
+                {...(dotPreview && !reduceMotion
+                  ? {
+                      initial: { opacity: 0.84, y: 16 },
+                      whileInView: { opacity: 1, y: 0 },
+                      viewport: { once: true, amount: 0.14 },
+                      transition: { type: "spring" as const, stiffness: 250, damping: 24 },
+                    }
+                  : {})}
                 className="homepage-color-section relative isolate min-w-0 space-y-4 py-6 sm:space-y-5 sm:py-9"
-                style={
-                  {
-                    "--homepage-section": palette.background,
-                    color: palette.sectionText,
-                  } as CSSProperties
-                }
+                style={{
+                  ...{ "--homepage-section": palette.background },
+                  color: palette.sectionText,
+                }}
                 id={`homepage-${key}`}
                 data-editorial-section={key}
               >
@@ -257,6 +317,7 @@ function Index() {
                       <DiscoveryCard
                         key={product.id}
                         product={product}
+                        {...(dotPreview ? { imageSizes: "(max-width: 650px) 44vw, 400px" } : {})}
                         design={section}
                         lead={section.layout === "mosaic" && index === 0}
                         rank={section.layout === "ranked" ? index + 1 : undefined}
@@ -286,9 +347,26 @@ function Index() {
                     ))}
                   </EditorialLayout>
                 )}
-              </section>
+              </Section>
             );
           })}
+          {dotPreview && (
+            <EditorialDebate
+              products={showcased.slice(0, 8)}
+              votes={Object.fromEntries(
+                data.products.map((product) => [
+                  product.id,
+                  {
+                    up: product.thumbs_up,
+                    down: product.thumbs_down,
+                    direction: userVotes[product.id] ?? null,
+                  },
+                ]),
+              )}
+              pending={!!pendingProductId}
+              onVote={(product, direction) => void handleVote(product.id, direction)}
+            />
+          )}
           {data.products.length === 0 && <p>No deals posted yet.</p>}
         </div>
       </main>

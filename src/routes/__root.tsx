@@ -1,3 +1,7 @@
+import { DotPreviewGate } from "@/components/storefront/DotPreviewGate";
+import { onDotPreview } from "@/lib/dot-experience";
+import "@/components/storefront/EditorialTransfer.css";
+import "@/components/storefront/DotExperience.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -72,8 +76,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  beforeLoad: () => ({ dotPreview: onDotPreview() }),
+  head: ({ match }) => ({
     meta: [
+      ...(match.context.dotPreview ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "SAVERS HAVEN — Loud Curated Deals & Affiliate Finds" },
@@ -126,7 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, dotPreview } = Route.useRouteContext();
   const router = useRouter();
 
   useEffect(() => {
@@ -134,6 +140,7 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event === "SIGNED_OUT") {
+        queryClient.setQueryData(["dot-preview-access"], "guest");
         queryClient.removeQueries({ queryKey: ["admin-dashboard"] });
         queryClient.removeQueries({ queryKey: ["admin-product-image"] });
       } else {
@@ -147,7 +154,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      {/* Required: nested routes render here. Removing {dotPreview ? <DotPreviewGate><Outlet /></DotPreviewGate> : <Outlet />} breaks all child routes. */}
       <Outlet />
       <Toaster position="bottom-right" />
     </QueryClientProvider>

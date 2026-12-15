@@ -11,7 +11,8 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { next?: string } => {
     const next = search["next"];
     return typeof next === "string" &&
-      (next === "/community" ||
+      (next === "/" ||
+        next === "/community" ||
         /^\/community\?activity=[0-9a-f-]{36}$/.test(next) ||
         next === "/admin" ||
         next === "/account#submit-a-deal" ||

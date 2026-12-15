@@ -1,3 +1,4 @@
+import { EditorialProductPhoto } from "./EditorialProductPhoto";
 import { PageAdvertising } from "./AdPlacement";
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -88,6 +89,7 @@ export function DiscoveryCard({
   appearance,
   buyLabel = defaultBuyLabel,
   refinement,
+  imageSizes,
 }: {
   product: ProductItem;
   design?: SectionDesign;
@@ -101,6 +103,7 @@ export function DiscoveryCard({
   appearance?: CardAppearance | undefined;
   buyLabel?: string;
   refinement?: CardRefinement;
+  imageSizes?: string;
 }) {
   const commentButton = useRef<HTMLButtonElement>(null);
   const [discussion, setDiscussion] = useState(false);
@@ -164,6 +167,18 @@ export function DiscoveryCard({
           <div className="refinement-image-placeholder" style={{ aspectRatio: ratio }}>
             Image unavailable
           </div>
+        ) : imageSizes ? (
+          <EditorialProductPhoto
+            reference={product.primary_image_url}
+            sizes={imageSizes}
+            onError={() => setFailedPreviewImage(image)}
+            alt=""
+            loading={lead ? "eager" : "lazy"}
+            width={816}
+            height={816}
+            className="block w-full object-cover"
+            style={{ aspectRatio: ratio }}
+          />
         ) : (
           <img
             src={image}
