@@ -154,8 +154,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing {dotPreview ? <DotPreviewGate><Outlet /></DotPreviewGate> : <Outlet />} breaks all child routes. */}
-      <Outlet />
+      {dotPreview ? (
+        <DotPreviewGate>
+          <Outlet />
+        </DotPreviewGate>
+      ) : (
+        <Outlet />
+      )}
       <Toaster position="bottom-right" />
     </QueryClientProvider>
   );
